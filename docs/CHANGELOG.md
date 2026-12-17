@@ -1,5 +1,13 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành · Mốc C (Bổ sung Kanji Tập 2 cho Bài 11–20 & nâng cấp an toàn)
+
+- Trích xuất, đối chiếu mục lục gốc và tích hợp trọn bộ **Kanji Tập 2** (`「できる日本語」準拠 漢字たまご 中級2`, `source: "k2"`, 103 trang PDF, SHA-256 `16122973b16446cde616290bdbce62145e506b2d77bde6a4f238cf5dcf2d5d51`) cho đủ 10 bài (Bài 11–20, 40 nhóm, **352 chữ đích** từ № 357 đến № 708, **53 mục chỉ đọc `読める`**, **957 mục tiêu luyện mới**), không đưa PDF hay ảnh trang sách vào Git hay `dist/`.
+- Bảo toàn đủ **293 chữ Kanji SGK cũ** ở Bài 11–20: gộp cùng bài **31 chữ** (giữ nguyên ID, `sense`, nguồn `s` và mục tiêu cũ, bổ sung `ref` của `k2`), thêm mới **321 chữ Kanji `k2`** và **53 mục chỉ đọc `read`** (`targets: []`), tách bạch hoàn toàn Tập 1 (`k`) và Tập 2 (`k2`) trong chi tiết nguồn trong khi gom chung nhãn lọc `Sách Kanji`.
+- Bổ sung công cụ sinh dữ liệu tái lập và bất biến theo băm (`tools/kanji2.mjs`), nâng bộ dữ liệu nhẹ `course/index.json` lên phiên bản **12.0** (21 tệp xác minh, **5.406 mục**, **13,21 MiB**, tăng 0,80 MiB so với bản 11.0 nhẹ) và khóa kiểm chứng trong `tools/pages.mjs`.
+- Nâng cấp an toàn cho người học cũ (`app/src/books.ts`, `app/src/collectionView.tsx`, `app/src/batchImport.tsx`): tự động di chuyển `confirmed` khi gói mới chỉ bổ sung nguồn `k2` mà không đổi nghĩa/đáp án/đề, giữ nguyên sao/ghi chú/lịch FSRS, vẫn khóa yêu cầu xác nhận lại khi nghĩa/đáp án thay đổi; thêm lối cập nhật trực tiếp **"Cập nhật từ bộ có sẵn"** kèm nút **"Để sau"** và tự bỏ qua gói cá nhân có phiên bản cao hơn.
+- Bổ sung kiểm thử đơn vị `tests/upgradeC3.test.ts` và cập nhật `tests/pagesLight.test.ts`, `tests/sourceFilters.test.ts`.
+
 ## Chưa phát hành · Mốc B (Bản web nhẹ, chỉ giữ kiến thức và chức năng học – ôn)
 
 - Tách chỉ mục nhẹ `course/index.json` (`mode: "knowledge"`, `schema: 2`, ~11 KiB) cho bộ 11.0, bỏ danh sách 461 ảnh trang sách khỏi phát hành online và kiểm soát `tools/pages.mjs` đúng 21 tệp dữ liệu (~12,42 MiB, kiểm SHA-256, byte, `digest(pack)`, tổng 5.032 mục, chặn mọi `.jpg`/`.pdf`/`dist/course/pages/` trong `dist/`). Giữ nguyên 100% nội dung, ID và băm của 20 gói `course/books/01.json`–`20.json`.

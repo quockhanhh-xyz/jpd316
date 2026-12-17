@@ -103,11 +103,19 @@ test('A5 Bài 1: đếm chính xác nguồn, khớp cùng một ref cho 定員 v
   assert.equal(matchingRefs(sanka[0],emptySourceFilter,sources).length,3)
 })
 
-test('A5: Bài 20 Kanji từ SGK không tự gắn nguồn Sách Kanji, giữ nhóm 0 và kiểm đủ 20 bài + planMix',()=>{
+test('A5+C: Bài 20 tách bạch Kanji từ SGK với Sách Kanji Tập 2 (k2), giữ nhóm 0 và kiểm đủ 20 bài + planMix',()=>{
   const m20=loadLesson(20)
   const k20=m20.units.filter(u=>u.kind==='kanji'||u.kind==='read')
   assert.ok(k20.length>0)
-  assert.deepEqual(sourceOptions(k20,m20.book.pack.sources).map(x=>x.key),['s'])
+  assert.deepEqual(sourceOptions(k20,m20.book.pack.sources).map(x=>x.key),['s','k'])
+  // Các mục Kanji chỉ có nguồn SGK ở Bài 20 không tự gắn nguồn Sách Kanji
+  const sgkOnly20=k20.filter(u=>u.refs.every(r=>r.source==='s'))
+  assert.ok(sgkOnly20.length>0)
+  assert.deepEqual(sourceOptions(sgkOnly20,m20.book.pack.sources).map(x=>x.key),['s'])
+  // Tập 2 (k2) hiển thị nhãn 'Sách Kanji' nhưng vẫn giữ tên tập riêng 漢字たまご 中級2
+  const k2Units20=k20.filter(u=>u.refs.some(r=>r.source==='k2'))
+  assert.equal(k2Units20.filter(u=>u.kind==='kanji').length,35)
+  assert.ok(m20.book.pack.sources.find(s=>s.id==='k2')?.title.includes('中級2'))
 
   let hasGroup0=false
   const allModels=Array.from({length:20},(_,i)=>loadLesson(i+1))

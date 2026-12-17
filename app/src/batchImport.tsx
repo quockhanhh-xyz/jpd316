@@ -1,7 +1,7 @@
 import {includedFile} from './included.ts'
 import {resumePlace} from './progress.ts'
-import {useRef,useState} from 'react'
-import {Link} from 'react-router-dom'
+import {useCallback,useEffect,useRef,useState} from 'react'
+import {Link,useLocation} from 'react-router-dom'
 import {changes,cardGuard,code} from './books.ts'
 import {useBooks} from './bookContext.tsx'
 import {useReview} from './reviewContext.tsx'
@@ -13,20 +13,40 @@ type Row={file:File,plan?:Plan,error?:string}
 const message=(e:unknown)=>e instanceof Error?e.message:'Không đọc được tệp.'
 export function BatchImport({disable,busyOther,onStart}:{disable:(v:boolean)=>void,busyOther:boolean,onStart:()=>void}){
   const {models,reading,install,stored,library}=useBooks(),{data}=useReview()
+  const loc=useLocation()
   const [rows,set]=useState<Row[]>([]),[choices,choose]=useState<Record<string,string>>({})
-  const [status,tell]=useState(''),[done,finish]=useState(0),[busy,wait]=useState(false)
-  const input=useRef<HTMLInputElement>(null),box=useRef<HTMLHeadingElement>(null),lock=useRef(false)
+  const [status,tell]=useState(''),[done,finish]=useState(0),[busy,wait]=useState(false),[skippedNewer,setSkippedNewer]=useState<string[]>([])
+  const input=useRef<HTMLInputElement>(null),box=useRef<HTMLHeadingElement>(null),lock=useRef(false),autoRan=useRef(false)
   const baseline=useRef<Book[]>([])
-  function reset(){
-    set([]);choose({});finish(0);tell('');disable(false)
+  const reset=useCallback(()=>{
+    set([]);choose({});finish(0);tell('');setSkippedNewer([]);disable(false)
     requestAnimationFrame(()=>input.current?.focus())
-  }
-  async function preview(files:File[],included=false){
+  },[disable])
+  const preview=useCallback(async(files:File[],included=false)=>{
     if(lock.current)return
     if(!files.length&&!included){reset();return}
-    lock.current=true;onStart();disable(true);set([]);choose({});tell('');finish(0);wait(true)
+    lock.current=true;onStart();disable(true);set([]);choose({});tell('');setSkippedNewer([]);finish(0);wait(true)
     try{
-      if(included&&library)for(const l of library.lessons)files.push((await includedFile(l)).file)
+      const newerCustom:string[]=[]
+      if(included&&library){
+        for(const l of library.lessons){
+          const cur=stored.find(b=>b.id===l.id)
+          if(cur){
+            if(cur.hash===l.hash)continue
+            if(l.version.localeCompare(cur.pack.datasetVersion,'en',{numeric:true})<0){
+              newerCustom.push(cur.pack.title+' (v'+cur.pack.datasetVersion+')')
+              continue
+            }
+          }
+          files.push((await includedFile(l)).file)
+        }
+        setSkippedNewer(newerCustom)
+        if(!files.length){
+          tell(newerCustom.length?'Giữ nguyên gói cá nhân mới hơn ('+newerCustom.length+' bài). Không có bài nào cần cập nhật.':'Tất cả bài đã ở bản mới nhất.')
+          disable(false)
+          return
+        }
+      }
       if(files.length>20||files.reduce((n,f)=>n+f.size,0)>48*1024*1024)throw Error('Chọn tối đa 20 gói, tổng 48 MiB. Hãy chia thành lô nhỏ hơn.')
       baseline.current=stored
       const results:Row[]=[],seen=new Map<string,Row>()
@@ -54,7 +74,13 @@ export function BatchImport({disable,busyOther,onStart}:{disable:(v:boolean)=>vo
       set(results.sort((a,b)=>(a.plan?.pack.lesson??'').localeCompare(b.plan?.pack.lesson??'','en',{numeric:true})))
     }catch(e){tell(message(e));disable(false)}
     finally{wait(false);lock.current=false;requestAnimationFrame(()=>box.current?.focus())}
-  }
+  },[library,stored,data.cards,disable,onStart,reset])
+  useEffect(()=>{
+    if(loc.state?.autoIncluded&&library&&!autoRan.current&&!busyOther){
+      autoRan.current=true
+      void preview([],true)
+    }
+  },[loc.state?.autoIncluded,library,busyOther,preview])
   const changesOnly=rows.flatMap(r=>r.plan&&!r.plan.same&&!r.error?[r.plan]:[])
   const blocked=rows.some(r=>r.error)||changesOnly.some(p=>p.conflicts.some(c=>!safe.safeParse(choices[p.pack.deckId+'/'+code(c.e)]).success))
   async function commit(){
@@ -79,7 +105,8 @@ export function BatchImport({disable,busyOther,onStart}:{disable:(v:boolean)=>vo
     <small>Tối đa 20 gói, tổng 48 MiB để giới hạn bộ nhớ khi xem trước. Mỗi gói tối đa 12 MiB. Chọn các tệp JSON cùng lúc.</small>
     {busy&&<p role="status">Đang xử lý lô…</p>}
     <h2 ref={box} tabIndex={-1} role="status">{done?'Đã lưu '+done+' bài · '+models.length+' bài sẵn sàng học':rows.length?'Xem trước '+rows.length+' tệp · '+changesOnly.length+' thay đổi':status?'Chưa thể nhập lô':''}</h2>
-    {status&&<p role="alert">{status}</p>}
+    {status&&<p role="status">{status}</p>}
+    {!!skippedNewer.length&&<p className="muted">Giữ nguyên gói cá nhân mới hơn: {skippedNewer.join(', ')}</p>}
     {!!done&&first&&<div className="srsActions"><Link className="primary" to={begin?url(placeFor(first,first.activities[0].id,first.activities[0].lines[0].id)):resume?url(resumePlace(resume,models.find(m=>m.deck.id===resume.id))):'/'} state={{resume:!!resume}}>{begin?'Bắt đầu Bài 1':'Học tiếp'}</Link><Link className="textlink" to="/library">Thư viện</Link></div>}
     {!!rows.length&&<>
       <p>Không tự thêm thẻ. Lịch có mục tiêu thay đổi có thể cần xác nhận lại. Bỏ tệp sẽ kiểm lại cả lô và đặt lại quyết định.</p>

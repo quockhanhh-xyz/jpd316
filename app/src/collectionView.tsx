@@ -1,4 +1,4 @@
-import {useEffect} from 'react'
+import {useEffect,useState} from 'react'
 import {Link,useNavigate} from 'react-router-dom'
 import {hasImages,online} from './included.ts'
 import {ArrowRight,BookOpen,LibraryBig} from 'lucide-react'
@@ -38,7 +38,12 @@ export function Personal({search=false}:{search?:boolean}){
       navigate(next,{state:{resume:true}})
     }
   },[loaded,next,navigate,search])
-  const changed=library?.lessons.filter(l=>stored.some(b=>b.id===l.id&&b.hash!==l.hash))
+  const [deferUpdate,setDeferUpdate]=useState(false)
+  const changed=library?.lessons.filter(l=>{
+    const s=stored.find(b=>b.id===l.id)
+    if(!s||s.hash===l.hash)return false
+    return l.version.localeCompare(s.pack.datasetVersion,'en',{numeric:true})>=0
+  })
   const count=library?.lessons.filter(l=>models.some(m=>m.deck.id===l.id)).length
   const withImages=hasImages(library)
   return <main className="page personal">
@@ -62,7 +67,7 @@ export function Personal({search=false}:{search?:boolean}){
       </div>
     </section>
     {online&&<p className="muted">Tiến độ lưu riêng trong trình duyệt này. Hãy <Link className="inlineLink" to="/review/backup">sao lưu</Link> trước khi đổi máy hoặc xóa dữ liệu.</p>}
-    {!!changed?.length&&<div className="srsActions noticeText">{changed.length} bài khác bộ kèm. Giữ bản đang học đến khi bạn quyết định. <Link className="textlink" to="/import">Xem cập nhật có sẵn</Link></div>}
+    {!!changed?.length&&!deferUpdate&&<div className="srsActions noticeText"><span>Có bản cập nhật mới cho {changed.length} bài (giữ nguyên tiến độ, ghi chú và lịch ôn).</span><Link className="secondary" to="/import" state={{autoIncluded:true}}>Cập nhật từ bộ có sẵn</Link><button type="button" className="textlink" onClick={()=>setDeferUpdate(true)}>Để sau</button></div>}
     {library&&withImages&&<section>
       <h2 id="shelf" tabIndex={-1}>Đọc sách</h2>
       <div className="volumes">{library.sources.map(s=><article key={s.id} className="card volume">

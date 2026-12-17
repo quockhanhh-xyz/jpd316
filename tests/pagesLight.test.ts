@@ -10,16 +10,17 @@ import {resolveLegacyPage} from '../app/src/legacyPage.ts'
 const sha=(buf:Buffer)=>createHash('sha256').update(buf).digest('hex')
 const approved=readFileSync('tools/pages.mjs','utf8').match(/approved='([a-f0-9]{64})'/)?.[1]
 
-test('Chỉ mục bản nhẹ hợp lệ (21 tệp, 5.032 mục) và từ chối pages rỗng / sai schema / sai băm',async()=>{
+test('Chỉ mục bản nhẹ hợp lệ (21 tệp, 5.406 mục, đủ 4 nguồn w/s/k/k2) và từ chối pages rỗng / sai schema / sai băm',async()=>{
   const rawBuf=readFileSync('course/index.json')
   assert.equal(sha(rawBuf),approved,'SHA-256 của course/index.json phải khớp khóa phát hành')
   const raw=JSON.parse(rawBuf.toString('utf8'))
   const parsed=parseIndex(raw)
+  assert.equal(parsed.version,'12.0')
   assert.equal(parsed.mode,'knowledge')
   assert.equal(parsed.schema,2)
   assert.equal(hasImages(parsed),false)
   assert.equal(parsed.lessons.length,20)
-  assert.deepEqual(Object.fromEntries(parsed.sources.map(s=>[s.id,s.totalPages])),{w:198,s:155,k:108})
+  assert.deepEqual(Object.fromEntries(parsed.sources.map(s=>[s.id,s.totalPages])),{w:198,s:155,k:108,k2:103})
 
   // Từ chối mảng pages giả/rỗng trong bản nhẹ
   const fakePages=structuredClone(raw)
@@ -64,7 +65,7 @@ test('Chỉ mục bản nhẹ hợp lệ (21 tệp, 5.032 mục) và từ chối
     assert.equal(pack.lesson,lesson.lesson)
     totalItems+=pack.items.length
   }
-  assert.equal(totalItems,5032)
+  assert.equal(totalItems,5406)
   assert.ok(totalBytes<15*1024*1024,'Tổng dữ liệu bản nhẹ phải dưới 15 MiB')
 })
 
@@ -101,6 +102,17 @@ test('resolveLegacyPage ánh xạ đúng trang 1 bài, trang chung 2 bài và tr
 
   const k59=resolveLegacyPage('k',59,models,library)
   assert.deepEqual(k59.matches.map(m=>m.lesson?.number),[5,6])
+
+  // Kanji Tập 2 (k2): trang bảng Bài 11 và cuối Bài 20
+  const k2Start=resolveLegacyPage('k2',7,models,library)
+  assert.equal(k2Start.validPage,true)
+  assert.deepEqual(k2Start.matches.map(m=>m.lesson?.number),[11])
+  assert.ok(k2Start.matches[0].items.length>=9)
+
+  const k2End=resolveLegacyPage('k2',94,models,library)
+  assert.equal(k2End.validPage,true)
+  assert.deepEqual(k2End.matches.map(m=>m.lesson?.number),[20])
+  assert.ok(k2End.matches[0].items.length>=8)
 
   // Trang không gắn trực tiếp bài nào / ngoài biên / nguồn lạ
   const k108=resolveLegacyPage('k',108,models,library)

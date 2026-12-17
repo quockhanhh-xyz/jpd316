@@ -1,7 +1,7 @@
 import {difference,rebuild} from './history.ts'
 import {z} from 'zod'
 import {openStudy} from './storage.ts'
-import {safe,canonical,digest,semantic,valueOf,type Book,type Pack,type Patch,type Unit} from './pack.ts'
+import {safe,canonical,consent,digest,semantic,valueOf,type Book,type Pack,type Patch,type Unit} from './pack.ts'
 import type {Place} from './model.ts'
 
 export const headSchema=z.strictObject({id:z.string(),stamp:z.uuid(),rev:z.number().int().positive()})
@@ -50,8 +50,25 @@ export async function changes(pack:Pack,old?:Book,rollback=false){
       if(!safe.safeParse(value).success)throw Error('Hãy chọn cách xử lý cho từng trường.')
       if(value!==next||e.deleted&&value===e.value)result.push({...e,base:next,value,deleted:e.deleted&&value===e.value,rev:e.rev+1,at:Date.now()})
     }
+    const migrated={...(old?.confirmed??{})}
+    if(old){
+      for(const newUnit of pack.items){
+        const oldUnit=base.get(newUnit.id)
+        if(!oldUnit||oldUnit.sense!==newUnit.sense)continue
+        const oldSources=oldUnit.refs.map(r=>r.source)
+        const newSources=new Set(newUnit.refs.map(r=>r.source))
+        if(!oldSources.every(s=>newSources.has(s)))continue
+        for(const nt of newUnit.targets){
+          const ot=oldUnit.targets.find(t=>t.id===nt.id)
+          if(!ot||old.confirmed[ot.id]!==consent(oldUnit,ot))continue
+          const sameCore=semantic(oldUnit,ot)===semantic(newUnit,nt)&&ot.task===nt.task&&ot.prompt===nt.prompt&&
+            canonical(ot.distractors.map(d=>d.text).sort())===canonical(nt.distractors.map(d=>d.text).sort())
+          if(sameCore)migrated[nt.id]=consent(newUnit,nt)
+        }
+      }
+    }
     return {id:pack.deckId,pack,hash,stamp:crypto.randomUUID(),at:Date.now(),rev:(old?.rev??0)+1,
-      previous:old?.stamp,preferred:old?.preferred,personal:old?.personal??[],archived:old?.archived??[],confirmed:old?.confirmed??{},edits:result} satisfies Book
+      previous:old?.stamp,preferred:old?.preferred,personal:old?.personal??[],archived:old?.archived??[],confirmed:migrated,edits:result} satisfies Book
   }
   return {pack,old,hash,same:hash===old?.hash,diffs,conflicts,split,merged,resolve}
 }

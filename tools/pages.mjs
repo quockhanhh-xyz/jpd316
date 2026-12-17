@@ -8,7 +8,7 @@ import {packFile,digest} from '../app/src/pack.ts'
 import {parseIndex} from '../app/src/included.ts'
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
-export const approved='d5b77497ed34068134ae7792bd087eb2f3f82ebeec3778fa3c1521afb5056743'
+export const approved='db5796663e5e953857cc1ed2ed096176cde829369e1b6a483c68091f30dbca5f'
 const expected=new Set()
 async function list(dir,skipPages=false){
   const paths=[]
@@ -38,11 +38,11 @@ async function publish(path,meta){
   return data
 }
 const catalog=parseIndex(JSON.parse(await publish('course/index.json',{sha256:approved})))
-assert.equal(catalog.version,'11.0')
+assert.equal(catalog.version,'12.0')
 assert.equal(catalog.mode,'knowledge')
 assert.equal(catalog.schema,2)
 assert.equal(catalog.lessons.length,20)
-assert.deepEqual(Object.fromEntries(catalog.sources.map(s=>[s.id,s.totalPages])),{w:198,s:155,k:108})
+assert.deepEqual(Object.fromEntries(catalog.sources.map(s=>[s.id,s.totalPages])),{w:198,s:155,k:108,k2:103})
 for(const s of catalog.sources)assert.equal('pages' in s,false,'Không giữ mảng pages giả trong bản nhẹ')
 let items=0
 let courseBytes=Buffer.byteLength(await readFile('course/index.json'))
@@ -58,10 +58,10 @@ for(const [i,lesson] of catalog.lessons.entries()){
   assert.equal(pack.lesson,lesson.lesson)
   items+=pack.items.length
 }
-assert.equal(items,5032)
+assert.equal(items,5406)
 assert.equal(expected.size,21)
 assert.deepEqual(new Set(inputs),expected)
-assert.ok(courseBytes<15*1024*1024,'Dữ liệu bộ 11.0 vượt trần 15 MiB: '+courseBytes)
+assert.ok(courseBytes<15*1024*1024,'Dữ liệu bộ học vượt trần 15 MiB: '+courseBytes)
 
 const licenses=[]
 for(const pkg of ['@fontsource-variable/noto-sans-jp','@fontsource/be-vietnam-pro','react','react-dom','scheduler','react-router','react-router-dom','cookie','set-cookie-parser','lucide-react','zod','ts-fsrs','tailwindcss']){
