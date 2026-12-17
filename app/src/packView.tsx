@@ -160,9 +160,9 @@ function Mission({a,b,p,answerOpen,entry,anchor}:{a:Activity,b:Book,p:Place,answ
       {options.vi&&<p>{l.vi}</p>}</div>)}
     <div className="bookForm"><DraftBox a={a} b={b} onText={write}/>
       <div className="srsActions">
-        <button className="textlink" disabled={!!state?.returnTo} aria-pressed={spoken} onClick={()=>mark(b,p,'spoken')}>{spoken?'Đã tự nói':'Tôi đã tự nói'}</button>
-        <button className="secondary" disabled={!!state?.returnTo||!answer.trim()} onClick={()=>mark(b,p,'written')}>Gửi câu viết</button>
-        {log?.written?.includes(a.id)&&<small>Đã gửi câu viết · Tự đối chiếu</small>}
+        <button className="textlink" disabled={!!state?.returnTo} aria-pressed={spoken} onClick={()=>mark(b,p,'spoken')}>{spoken?'Đã đánh dấu luyện nói':'Đã luyện nói'}</button>
+        <button className="secondary" disabled={!!state?.returnTo||!answer.trim()} onClick={()=>mark(b,p,'written')}>Lưu câu viết</button>
+        {log?.written?.includes(a.id)&&<small>Đã lưu câu viết · Tự đối chiếu</small>}
       </div>
       <details><summary>Gợi ý</summary><Annotated text={a.hint} pack={b.pack}/></details>
       <button className="secondary" onClick={()=>{show(!open);if(!state?.returnTo)mark(b,{...p,step:open?'read':'sample'})}}>{open?'Đóng lời giải':'Xem lời giải'}</button>
@@ -173,6 +173,17 @@ function Mission({a,b,p,answerOpen,entry,anchor}:{a:Activity,b:Book,p:Place,answ
 function Detail({m,x,p}:{m:StudyModel,x:Unit,p:Place}){
   const loc=useLocation(),back=useNavigate()
   const {models}=useBooks()
+  const panelRef=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    if(!loc.state?.openVerify)return
+    const verify=panelRef.current?.querySelector<HTMLDetailsElement>('details.verify')
+    if(!verify)return
+    verify.open=true
+    requestAnimationFrame(()=>{
+      verify.scrollIntoView({block:'center'})
+      verify.querySelector<HTMLElement>('summary')?.focus({preventScroll:true})
+    })
+  },[loc.key,loc.state?.openVerify,x.id])
   const comparisons=loc.state?.returnTo?[]:models.filter(v=>v.book.id!==m.book.id).flatMap(v=>v.units
     .filter(t=>t.kind==='kanji'&&x.ja.includes(t.ja)||x.kind==='word'&&t.kind==='word'&&t.ja===x.ja)
     .map(t=>({v,t})))
@@ -186,7 +197,7 @@ function Detail({m,x,p}:{m:StudyModel,x:Unit,p:Place}){
     u.kind==='kanji'&&(x.ja.includes(u.ja)||x.examples.some(e=>e.ja.includes(u.ja)))||
       x.ja===u.ja&&x.kind!=='grammar'
   ))
-  return <section className="card sheet" data-item={x.id}>
+  return <section ref={panelRef} className="card sheet" data-item={x.id}>
     <Gloss x={x} pack={b.pack}/>
     {r&&<p className="sourceLine">{r.label} · {r.form} · Nhóm {r.group} · Mục {r.order}</p>}
     <Link className="textlink" to={origin} replace onClick={e=>{

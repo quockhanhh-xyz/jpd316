@@ -66,7 +66,7 @@ export function DayPlan(){
    <Link className="textlink" to="/review">Ôn hôm nay · Lịch chung</Link>
    <p><strong>{q.ready.length}</strong> thẻ có thể ôn · {q.limited.length} bị giới hạn</p>
    {Number.isFinite(q.wake)&&<p>Mốc tiếp theo · {time(q.wake)}</p>}
-   {!data.cards.length&&<p>Trong bài học, xác nhận mục tiêu rồi chọn kỹ năng để đưa vào lịch.</p>}
+   {!data.cards.length&&<p>Trong bài học, xác nhận thẻ rồi chọn dạng thẻ để đưa vào lịch.</p>}
    <Link className="textlink" to="/again">Cần luyện lại · {wrong} lỗi mở · {unknown} chưa nhớ</Link>
   </div>
   {current&&action.to!==readingPath&&<Link className="textlink" to={readingPath!} state={{resume:true}}>Học dở · {title(current.id)} · {stageLabel(current.journey!)}</Link>}

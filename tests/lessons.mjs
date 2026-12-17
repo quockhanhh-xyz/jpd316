@@ -122,7 +122,7 @@ export async function lessons(api){
  assert.ok((await snap()).mistakes.every(x=>x.fixed))
  await shot('corrected')
  await visit('/library','.bookHero');await link('Học mới')
- await click('Bắt đầu học (5)');await click('Học mục đầu tiên');await ready('.gloss')
+ await click('Học 5 mục tiếp theo');await click('Học mục đầu tiên');await ready('.gloss')
  await click('Mục tiếp theo');await idle()
  const v=(await snap()).reading[0]
  assert.equal(v.journey.index,1);assert.equal(v.journey.ids.length,5)
@@ -141,7 +141,7 @@ export async function lessons(api){
  assert.equal(n,5)
  await f('[data-activity]').last().click()
  await ready('.scriptLine')
- await click('Tôi đã tự nói');await idle();await shot('fifth')
+ await click('Đã luyện nói');await idle();await shot('fifth')
  const fifth=api.page.url()
  await f('.scriptLine a').nth(1).click()
  await ready('.gloss')

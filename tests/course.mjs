@@ -178,7 +178,7 @@ export async function course(api){
    return f('.bookHero').filter({hasText:m.book.pack.title})
  }
  await (await library(three)).getByText('Học mới',{exact:true}).click()
- await click('Bắt đầu học (5)')
+ await click('Học 5 mục tiếp theo')
  const ids=(await journey()).ids
  for(let i=0;i<2;i++){
    await click('Học mục đầu tiên');await ready('.gloss')
@@ -195,7 +195,7 @@ export async function course(api){
    if(!i){
      await click('Học 5 mục tiếp theo');await idle()
      assert.ok(!(await journey()).ids.some(x=>ids.includes(x)))
-   }else await click('Kết thúc lượt học')
+   }else await click('Kết thúc buổi học')
  }
  await idle()
  for(const m of [three,four]){
@@ -211,7 +211,7 @@ export async function course(api){
    if(m===three){
      await click('Xem lời giải');await idle()
      assert.ok(!(await snap()).reading.find(r=>r.id===m.deck.id).answered.includes(m.book.pack.activities.at(-1).id))
-     await click('Gửi câu viết');await idle()
+     await click('Lưu câu viết');await idle()
      const row=(await snap()).reading.find(r=>r.id===m.deck.id)
      assert.equal(row.written.length,1);assert.ok(!row.spoken)
    }

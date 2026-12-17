@@ -67,21 +67,23 @@ export function JourneyPanel({m,p,track}:{m:StudyModel,p:Place,track?:Reading}){
       <button className="textlink" onClick={()=>go(path)}>Tiếp tục học</button>
       <Link className="secondary" to={'/practice/'+b.id} state={{only:m.bank.filter(q=>path.ids.includes(q.itemId)).map(q=>q.id),from:p,journey:path.token,topic:path.activity,groupSize:path.ids.length}}>Tự nhớ nhóm này</Link>
     </>}
-    <button className="textlink" onClick={()=>mark(b,p,false,null)}>Kết thúc lượt học</button>
+    <button className="textlink" onClick={()=>mark(b,p,false,null)}>Kết thúc buổi học</button>
     </>}
     <button className="secondary" onClick={()=>{show(!open);set(p.activity);chooseSource('');filter('');switchMode(studyGroups[0]);reset()}}>{open?'Đóng lựa chọn':'Học mới'}</button>
     </div>
-    {open&&<div className="card sheet bookForm"><h2>Chọn một lượt ngắn</h2>
-      <label>Tình huống<select value={activity} onChange={e=>{set(e.target.value);filter('');chooseSource('');reset()}}>{pack.activities.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
-      <label>Phạm vi<select value={mode} onChange={e=>{switchMode(e.target.value);reset()}}>{studyGroups.map(s=><option key={s}>{s}</option>)}</select></label>
-      <label>Loại kiến thức<select value={kind} onChange={e=>{chooseKind(e.target.value);reset()}}><option value="">Mọi loại</option><option value="word">Từ vựng</option><option value="kanji">Kanji</option><option value="grammar">Ngữ pháp</option></select></label>
-      <label>Nguồn<select value={source} onChange={e=>{chooseSource(e.target.value);filter('');reset()}}><option value="">Theo tình huống</option>{[...new Set(m.units.flatMap(x=>x.refs.map(r=>r.source)))].map(k=><option key={k} value={k}>{sourceText(k)}</option>)}</select></label>
-      {source&&<label>Nhóm nguồn<select value={group} onChange={e=>{filter(e.target.value);reset()}}><option value="">Toàn nguồn</option>{groups.map(k=><option key={k}>{k}</option>)}</select>Chọn theo nguồn thay cho phạm vi tình huống. Đoạn mở đầu dùng tình huống đã chọn.</label>}
-      <label>Số mục<input type="number" value={size} min="1" max="100" onChange={e=>{limit(Math.max(0,Math.min(100,Math.floor(Number(e.target.value)))));reset()}}/></label>
-      <div className="srsActions">{items.map(x=><button key={x.id} className="pick" aria-pressed={ids.includes(x.id)} onClick={()=>{ask(false);select(ids.includes(x.id)?ids.filter(id=>id!==x.id):[...ids,x.id])}}>{ids.includes(x.id)?(ids.indexOf(x.id)+1)+' · ':''}{x.ja}</button>)}</div>
-      {!items.length&&<p>Đã hết mục phù hợp. Đổi hoạt động hoặc chọn phần cần luyện lại.</p>}
-      {replace&&<p role="alert">Bắt đầu lượt khác sẽ thay điểm dừng của nhóm hiện tại. Các phiên luyện và ghi chú vẫn còn. <button className="textlink" onClick={()=>ask(false)}>Hủy</button></p>}
-      <button disabled={!ids.length||ids.length>100} className="primary" onClick={()=>path&&!done&&!replace?ask(true):start(ids,scope,size||ids.length)}>{replace?'Thay lượt đang học':'Bắt đầu học ('+ids.length+')'}</button>
+    {open&&<div className="card sheet bookForm"><h2>Chọn số mục học</h2>
+      {!items.length&&<p>Đã hết mục phù hợp. Mở Tùy chỉnh để đổi hoạt động hoặc chọn phần cần luyện lại.</p>}
+      {replace&&<p role="alert">Bắt đầu buổi học khác sẽ thay điểm dừng của nhóm hiện tại. Các phiên luyện và ghi chú vẫn còn. <button className="textlink" onClick={()=>ask(false)}>Hủy</button></p>}
+      <button disabled={!ids.length||ids.length>100} className="primary" onClick={()=>path&&!done&&!replace?ask(true):start(ids,scope,size||ids.length)}>{replace?'Học nhóm khác':'Học '+ids.length+' mục tiếp theo'}</button>
+      <details className="advanced"><summary>Tùy chỉnh</summary>
+        <label>Tình huống<select value={activity} onChange={e=>{set(e.target.value);filter('');chooseSource('');reset()}}>{pack.activities.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+        <label>Phạm vi<select value={mode} onChange={e=>{switchMode(e.target.value);reset()}}>{studyGroups.map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>Loại kiến thức<select value={kind} onChange={e=>{chooseKind(e.target.value);reset()}}><option value="">Mọi loại</option><option value="word">Từ vựng</option><option value="kanji">Kanji</option><option value="grammar">Ngữ pháp</option></select></label>
+        <label>Nguồn<select value={source} onChange={e=>{chooseSource(e.target.value);filter('');reset()}}><option value="">Theo tình huống</option>{[...new Set(m.units.flatMap(x=>x.refs.map(r=>r.source)))].map(k=><option key={k} value={k}>{sourceText(k)}</option>)}</select></label>
+        {source&&<label>Nhóm nguồn<select value={group} onChange={e=>{filter(e.target.value);reset()}}><option value="">Toàn nguồn</option>{groups.map(k=><option key={k}>{k}</option>)}</select>Chọn theo nguồn thay cho phạm vi tình huống. Đoạn mở đầu dùng tình huống đã chọn.</label>}
+        <label>Số mục<input type="number" value={size} min="1" max="100" onChange={e=>{limit(Math.max(0,Math.min(100,Math.floor(Number(e.target.value)))));reset()}}/></label>
+        <div className="srsActions">{items.map(x=><button key={x.id} className="pick" aria-pressed={ids.includes(x.id)} onClick={()=>{ask(false);select(ids.includes(x.id)?ids.filter(id=>id!==x.id):[...ids,x.id])}}>{ids.includes(x.id)?(ids.indexOf(x.id)+1)+' · ':''}{x.ja}</button>)}</div>
+      </details>
     </div>}
     {path&&(path.stamp===b.stamp||comparison?.same)&&done&&<div className="sheet card"><h2>Nhóm vừa học</h2><p>{units.map(x=>x.ja).join(' · ')}</p>
       <p>Đã xem trong lượt {path.visited?.length??0} mục · Đã thử {summary.tried.size} câu · Chưa nhớ {summary.unknown.size} · Sai {summary.wrong.size+summary.fixed.size} · Đã sửa {summary.fixed.size}</p>

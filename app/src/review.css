@@ -61,11 +61,21 @@
 .enrollBox[open]{display:flex;flex-direction:column;gap:13px;text-align:left}
 .enrollBox::backdrop{background:#0b211fc2}
 .enrollBox>.titleLine{justify-content:space-between;flex-wrap:nowrap}
+.enrollLocked{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 14px;border-radius:12px;background:var(--peach);color:var(--accent);font-size:14px}
+.enrollLocked strong{font-weight:600}
+.enrollBar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.enrollNote{color:var(--muted);font-size:13px}
 .enrollList{overflow:auto;min-height:min(100px,15vh);flex:1 1 auto}
-.enrollList label{padding:12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.enrollList label{padding:12px;min-height:44px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.enrollList label.locked{cursor:default;color:var(--muted)}
+.enrollList label.locked small{color:var(--accent);font-weight:600}
 .enrollList label:has(:checked){background:var(--wash);color:var(--active)}
 .enrollList label small{margin-left:auto;flex:none;color:var(--muted)}
 .enrollList b{font-size:18px}
+.srsSteps{margin:0;padding-left:20px;display:grid;gap:6px;color:var(--ink);font-size:15px}
+.prefsHint{margin:4px 0 8px;color:var(--muted);font-size:13px}
+.reviewPrefs details.advanced{width:100%;margin:4px 0}
+.reviewPrefs details.advanced>div{display:grid;gap:10px;padding-top:8px}
 .enrollTotal{font-size:13px;color:var(--active);font-weight:600}
 .enrollBox>.primary{align-self:flex-start}
 .enrollDone{display:grid;justify-items:start;gap:15px}

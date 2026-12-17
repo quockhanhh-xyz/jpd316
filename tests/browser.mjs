@@ -226,6 +226,7 @@ try{
   assert.equal(await find('.panel').count(),1)
   console.log('OK two themes at 1440, 1280, 1152 @1.25, 360; resizing and IME')
   const last=page.url()
+  await link('Cài đặt').click()
   await link('Dữ liệu trên máy').click()
   await ready('.picker')
   async function choose(file){

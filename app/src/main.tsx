@@ -58,12 +58,11 @@ function Header(){
   const mixed=section==='results'?runs.find(r=>r.id===pageId)?.editions:undefined
   const sectionLabel=section==='study'?'Đang học':section==='errors'?'Sổ lỗi':section==='results'?'Kết quả':'Đang luyện'
   return <header className="top"><div className="bar">
-    <Link to="/" className="brand" aria-label="JPD316 · Trang chủ"><span className="logo"><span/><BookOpen size={28} strokeWidth={2.2}/></span>JPD316<small style={{fontSize:11}}>v1.3</small></Link>
+    <Link to="/" className="brand" aria-label="JPD316 · Trang chủ"><span className="logo"><span/><BookOpen size={28} strokeWidth={2.2}/></span>JPD316</Link>
     <nav aria-label="Điều hướng chính">
       <NavLink to="/"><House/>Trang chủ</NavLink><NavLink to="/library"><LibraryBig/>Thư viện</NavLink>
       <NavLink to={mixed?'/mix':deck.id!=='station-demo'?'/practice/'+deck.id:models.length?'/choose-practice':'/practice'}><NotebookPen/>Luyện tập</NavLink>
       <NavLink to="/review"><CalendarDays/>Ôn hôm nay</NavLink>
-      <NavLink className="dataLink" to="/data"><Database/>Dữ liệu trên máy</NavLink>
     </nav>
     <div className="actions flex items-center">
       <button className="icon" aria-label={options.dark?'Chế độ sáng':'Chế độ tối'} title={options.dark?'Chế độ sáng':'Chế độ tối'} onClick={()=>toggle('dark')}>{options.dark?<Sun/>:<Moon/>}</button>
@@ -94,7 +93,7 @@ function Home(){
   const position=l.activity.dialogue.findIndex(x=>x.id===saved?.sentence)+1
   return <main className="page home">
     <Intake trial/>
-    <p className="muted">Bạn có thể chọn nhiều gói cùng lúc. Tiến độ lưu trong trình duyệt này, theo hồ sơ và địa chỉ đang mở. Hãy xuất bản sao trước khi đổi máy.</p>
+    <p className="muted">Bạn có thể chọn nhiều gói cùng lúc. Tiến độ lưu trên trình duyệt này. Hãy xuất bản sao trước khi đổi máy.</p>
     <section className="hero">
       <img className="sceneArt" src={station} alt="Tàu đang đỗ bên sân ga có đồng hồ treo dưới mái che"/>
       <div className="heroCopy">
@@ -125,11 +124,20 @@ function Library(){
     <Link to="/data" className="localRow"><ShieldCheck/><div><h3>Danh mục đối chiếu</h3><p>Chỉ đọc trong thẻ trình duyệt hiện tại.</p></div><ChevronRight/></Link></main>
 }
 function SettingsPage(){
+  const {library,models}=useBooks()
   const choices=[['dark','Giao diện tối','Dùng màu nền tối trên mọi trang.'],['ruby','Furigana','Hiện cách đọc phía trên chữ Nhật.'],['vi','Nghĩa Việt','Hiện bản dịch của tin nhắn, ví dụ và mục từ.']] as const
   return <main className="page compact"><h1>Cài đặt</h1><p className="lead">Tùy chỉnh cách đọc trên trình duyệt này.</p>
     <Link className="textlink" to="/data"><Database size={18}/>Dữ liệu trên máy</Link><section className="card prefs">{choices.map(([key,label,message])=><div key={key}><div><h3>{label}</h3><p>{message}</p></div><OptionSwitch name={key} label={label}/></div>)}</section>
-    <p className="hint"><Monitor size={20}/> Điểm dừng và lựa chọn hiển thị chỉ dùng trên cùng trình duyệt, hồ sơ và địa chỉ.</p>
-    <div className="srsActions"><Continue/><Link className="textlink" to="/review/settings">Cài đặt ôn</Link><Link className="textlink" to="/review/backup">Sao lưu và phục hồi</Link></div></main>
+    <p className="hint"><Monitor size={20}/> Điểm dừng và lựa chọn hiển thị chỉ dùng trên trình duyệt này.</p>
+    <div className="srsActions"><Continue/><Link className="textlink" to="/review/settings">Cài đặt ôn</Link><Link className="textlink" to="/review/backup">Sao lưu và phục hồi</Link></div>
+    <section className="card versionInfo"><h2>Phiên bản</h2>
+      <p>Ứng dụng · v1.3</p>
+      {library&&<p>Bộ học liệu · Bộ {library.version}</p>}
+      {!!models.length&&<details><summary>Phiên bản từng bài ({models.length})</summary>
+        <ul>{models.map(m=><li key={m.deck.id}>{m.book.pack.title} · v{m.book.pack.datasetVersion}</li>)}</ul>
+      </details>}
+    </section>
+  </main>
 }
 function App(){
   const loc=useLocation()

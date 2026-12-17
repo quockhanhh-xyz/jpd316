@@ -1,5 +1,13 @@
 # Nhật ký thay đổi
 
+## 1.3.1 · Chưa phát hành
+
+- Làm rõ trạng thái khóa trong hộp Đưa vào lịch ôn: hiển thị nhãn "Chưa xác nhận", thông báo số thẻ bị khóa kèm nút "Mở phần kiểm tra" đi thẳng tới mục kiểm tra và tự mở phần xác nhận, khóa nút "Chọn tất cả" khi chưa có thẻ nào được xác nhận.
+- Thu gọn thẻ bài ở trang chủ: nguồn sách hiển thị gọn một dòng theo tên ngắn kèm tag khi thiếu nguồn và chi tiết trong tooltip; phân biệt trực quan ba nút Mở bài (primary), Luyện tập (secondary) và Thẻ ôn (kiểu nhấn thứ ba hỗ trợ chế độ tối); sửa link sao lưu nội tuyến không bể dòng.
+- Dọn các nút và thông tin thừa trên trang chủ và thanh điều hướng; chuyển thông tin phiên bản ứng dụng, bộ học liệu và từng bài xuống mục Phiên bản ở cuối Cài đặt; giữ lối vào Dữ liệu trên máy trong Cài đặt.
+- Cải thiện trang Ôn hôm nay và Cài đặt ôn: trạng thái trống gồm 3 bước cùng nút "Mở Bài 1", đổi nhãn hàng chờ và hạn mức dễ hiểu hơn, chuyển mục tiêu ghi nhớ (%) và ghi chú FSRS-7 vào mục Nâng cao.
+- Đơn giản hóa bảng bắt đầu buổi học ngắn (mặc định nút "Học N mục tiếp theo", đưa tùy chọn lọc vào Tùy chỉnh), đổi nhãn lưu câu viết/luyện nói tránh hiểu nhầm có người chấm và thống nhất thuật ngữ hiển thị.
+
 ## 1.3.0 · GitHub Pages · 17/12/2026
 
 - Phát hành web theo phạm vi đã được chủ dự án xác nhận. Bộ 11.0 gồm 20 bài, 5.032 mục và 461 trang thuộc ba sách. Không dùng hồ sơ cá nhân làm dữ liệu khởi tạo.

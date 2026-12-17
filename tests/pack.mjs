@@ -210,7 +210,7 @@ async function collision(){
   await idle()
   assert.equal((await snap()).reviewEvents.length,0)
   await visit('/review/cards','.managed')
-  assert.equal(await f('.managed').filter({hasText:'Cần kiểm tra'}).count(),1)
+  assert.equal(await f('.managed').filter({hasText:'Chưa xác nhận'}).count(),1)
   await visit('/review','.srsHero')
   await click('Mở phiên khác')
   await click('Hiện đáp án');await click('Nhớ')

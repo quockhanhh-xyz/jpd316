@@ -2,7 +2,7 @@
 
 **[Vào học ngay](https://quockhanhh-xyz.github.io/jpd316/)** · [Chọn bài và đọc sách](https://quockhanhh-xyz.github.io/jpd316/#/) · [Tổng ôn](https://quockhanhh-xyz.github.io/jpd316/#/mix) · [Ôn hôm nay](https://quockhanhh-xyz.github.io/jpd316/#/review)
 
-Mở bằng Chrome, Edge hoặc Safari hiện đại có kết nối mạng. Người học không cần tài khoản, tải mã nguồn, cài Node.js hay chạy lệnh. Lần đầu trang kiểm tra 20 bài rồi mở Bài 1. Những lần sau dùng cùng đường dẫn để trở lại phiên ôn, buổi luyện hoặc vị trí đang học. Bấm **JPD316** ở góc trên để về kệ. **Sao chép link học** lấy đường dẫn chung cho bạn bè.
+Mở bằng Chrome, Edge hoặc Safari hiện đại có kết nối mạng. Người học không cần tài khoản, tải mã nguồn, cài Node.js hay chạy lệnh. Lần đầu trang kiểm tra 20 bài rồi mở Bài 1. Những lần sau dùng cùng đường dẫn để trở lại phiên ôn, buổi luyện hoặc vị trí đang học. Bấm **JPD316** ở góc trên để về kệ.
 
 ## Học và ôn
 

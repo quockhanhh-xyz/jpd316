@@ -32,7 +32,7 @@ export function quarantine(c:Scheduled,templates:Templates){
   const t=templates.get(c.id)
   if(!t||c.id!==c.card.cardId||t.semantic!==c.semantic)return 'Thiếu mã hoặc nghĩa đã thay đổi. Lịch cũ được giữ để đối chiếu.'
   if(t.duplicate)return 'Lịch đọc trùng. Chọn một lịch hoạt động trong Quản lý thẻ.'
-  if(t.blocked)return 'Cần xác nhận lại mục tiêu trong bài học. Hạn cũ được giữ nguyên.'
+  if(t.blocked)return 'Cần xác nhận lại thẻ trong bài học. Hạn cũ được giữ nguyên.'
   if(c.model!==model||c.library!==library)return 'Cần kiểm tra phiên bản bộ lập lịch.'
   return ''
 }

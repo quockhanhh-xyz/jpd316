@@ -72,9 +72,9 @@ export function Approve({b,units}:{b:Book,units:Unit[]}){
   function confirm(list:typeof cards){
     void save(revise(b,{confirmed:{...b.confirmed,...Object.fromEntries(list.map(({t,stamp})=>[t.id,stamp]))}}),b)
   }
-  return <details className="verify"><summary>Kiểm tra trước khi ôn · {pending.length}/{cards.length} mục tiêu chờ xác nhận</summary>
+  return <details className="verify"><summary>Kiểm tra trước khi ôn · {pending.length}/{cards.length} thẻ chờ xác nhận</summary>
     <p>Đọc đề, đáp án và đối chiếu nguồn. Xác nhận của bạn chỉ áp dụng cho bản nội dung này. Bạn sẽ chọn thẻ riêng ở bước tiếp theo.</p>
-    {!!pending.length&&<button className="secondary" onClick={()=>confirm(pending)}>Xác nhận {pending.length} mục tiêu</button>}
+    {!!pending.length&&<button className="secondary" onClick={()=>confirm(pending)}>Xác nhận {pending.length} thẻ</button>}
     {cards.map(({x,t,stamp})=><div className="target" key={t.id}><b>{t.task} · {t.prompt}</b><p>{t.answers.join(' / ')} · {t.why}</p>
       <small>{x.refs.map(r=>r.label).join(' · ')}{t.reverse&&' · Có chiều ngược'}</small>
       {b.confirmed[t.id]===stamp?<strong> ✓ Đã xác nhận</strong>:<button className="textlink" onClick={()=>confirm([{x,t,stamp}])}>Xác nhận riêng</button>}</div>)}

@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
+import {Fragment,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {Link,useLocation,useNavigate,useParams} from 'react-router-dom'
 import {BookOpen,ChevronLeft,ChevronRight,ZoomIn,ZoomOut} from 'lucide-react'
 import {useBooks} from './bookContext.tsx'
@@ -18,12 +18,25 @@ export function Prepare({id,children}:{id:string,children:ReactNode}){
   </div>:<p role="status">Đang chuẩn bị bài để lưu tiến độ…</p>}</main>
 }
 const address=(source:string,page:number)=>'/reader/'+source+'/'+page
-export function Origins({id}:{id:string}){
+export function Origins({id,compact=false}:{id:string,compact?:boolean}){
   const {library,models}=useBooks()
   const l=library?.lessons.find(x=>x.id===id)
   if(!library||!l)return null
   const pack=models.find(m=>m.book.id===id)?.book.pack
   if(!pack?.sources.some(x=>library.sources.some(s=>s.sha256===x.sha256)))return null
+  if(compact)return <div className="origins compact">{l.origins.map((o,i)=>{
+    const source=library.sources.find(s=>s.id===o.source)!
+    const short=source.title.split(' · ')[0]
+    const tag=o.status!=='Có trong bản quét'?o.status.toLowerCase():''
+    const tip=o.detail||undefined
+    return <Fragment key={source.id}>
+      {i>0&&<span className="originSep" aria-hidden="true">·</span>}
+      <span className="originItem" title={tip}>
+        {o.start?<Link to={address(o.source,o.start)} state={{back:true}} title={tip}>{short}</Link>:<span>{short}</span>}
+        {tag&&<span className="originTag">({tag})</span>}
+      </span>
+    </Fragment>
+  })}</div>
   return <div className="origins">{l.origins.map(o=>{
     const source=library.sources.find(s=>s.id===o.source)!
     const text=source.title+' · '+o.status

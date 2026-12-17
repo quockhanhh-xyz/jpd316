@@ -7,12 +7,17 @@ import {State} from 'ts-fsrs'
 import station from './art/station.png'
 import {useStudy,Segment,OptionSwitch,Continue,SearchBox} from './ui.tsx'
 import {matches,url} from './model.ts'
+import {placeFor} from './pack.ts'
+import {resumePlace} from './progress.ts'
 import {subjects} from './demo/drills.ts'
 import {labelsSrs,preferred,type Template} from './reviewCards.ts'
 import {dateName,day,phase,queue,quarantine,time,due,type Scheduled,type Settings} from './reviewPlan.ts'
 import {ratings} from './scheduler.ts'
 import {useReview,Notice} from './reviewContext.tsx'
 import {Enroll} from './enroll.tsx'
+
+const statusLabels:Record<string,string>={'Cần kiểm tra':'Chưa xác nhận','Bị giới hạn':'Chờ vì hết hạn mức'}
+const showStatus=(s:string)=>statusLabels[s]??s
 
 export const pathSrs=(id:string)=>'/review/run/'+id
 export function BackReview(){
@@ -26,7 +31,7 @@ export function NextTime(){
     q.limited.length?'Đã chạm hạn mức. Có thể chọn ôn thêm hôm nay.':'Chưa có hạn nào tiếp theo.'} {today?'Còn '+today+' thẻ sẽ đến giờ trong hôm nay.':''}</span></p>
 }
 export function Today(){
-  const {models,demo}=useBooks()
+  const {models,demo,library,reading}=useBooks()
   const {loaded,busy,data,result,now,send,engine}=useReview()
   const navigate=useNavigate()
   if(!loaded)return <main className="page" role="status">Đang đọc lịch…</main>
@@ -36,6 +41,12 @@ export function Today(){
   const current=list.find(s=>!s.ended)
   const latest=list.find(s=>s.ended)
   const peak=Math.max(1,...q.forecast.map(f=>f.count))
+  const firstModel=models.find(m=>m.deck.id===library?.lessons[0].id)??models[0]
+  const firstPath=(()=>{
+    if(!firstModel)return '/library'
+    const r=reading.find(x=>x.id===firstModel.deck.id),pack=firstModel.book.pack,a=pack.activities[0]
+    return url(r?resumePlace(r,firstModel):placeFor(pack,a.id,a.lines[0].id))
+  })()
   async function start(){
     const id=crypto.randomUUID()
     if(await send({type:'start',id}))navigate(pathSrs(id))
@@ -51,9 +62,18 @@ export function Today(){
       <section className="card srsHero">{!models.length&&<img src={station} alt=""/>}
         <div className="srsCopy">
           <div className="eyebrow"><CalendarDays size={17}/>{dateName(q.today)} · Giờ Việt Nam</div>
-          {!data.cards.length?<><h2>Chọn thẻ đầu tiên</h2><p>Mở một mục đã kiểm tra trong bài và chọn <b>Đưa vào lịch ôn</b>. Bạn cũng có thể chọn nhiều mục ở đây.</p>
-            <div className="srsActions">{models.length?<Link className="textlink" to="/library">Chọn bài trong Thư viện</Link>:<Continue/>}<Enroll/></div></>:
-            <>{!q.ready.length&&<p>{latest?'Đã ôn xong lượt hiện tại.':'Chưa có thẻ đến hạn trong lượt này.'}</p>}<h2 aria-live="polite"><strong>{q.ready.length}</strong> thẻ có thể ôn</h2>
+          {!data.cards.length?<><h2>Bắt đầu ôn theo lịch</h2>
+            <ol className="srsSteps">
+              <li>Mở một bài học.</li>
+              <li>Xác nhận thẻ ở mục <b>Kiểm tra trước khi ôn</b>.</li>
+              <li>Bấm <b>Đưa vào lịch ôn</b> và chọn thẻ bạn muốn ôn.</li>
+            </ol>
+            <div className="srsActions">
+              <Link className="primary" to={firstPath} state={firstModel?{resume:true}:undefined}>Mở Bài 1 <ArrowRight size={17}/></Link>
+              {!models.length&&<Continue/>}
+              <Enroll/>
+            </div></>:
+            <>{!q.ready.length&&<p>{latest?'Đã ôn xong phiên hiện tại.':'Chưa có thẻ đến hạn lúc này.'}</p>}<h2 aria-live="polite"><strong>{q.ready.length}</strong> thẻ có thể ôn</h2>
               <p>{q.waiting} thẻ chờ xử lý · {q.attempts.length} lượt đã chấm hôm nay</p>
               <div className="srsActions">
                 {current&&<Link className="primary" to={pathSrs(current.id)}>Tiếp tục ôn <ArrowRight size={17}/></Link>}
@@ -64,14 +84,14 @@ export function Today(){
         </div>
       </section>
       <section className="card queueCard"><h2>Hàng chờ</h2>
-        {[[count(State.Learning,State.Relearning),'Học và học lại đến giờ'],[count(State.Review),'Ôn cũ đến giờ'],[count(State.New),'Mới có thể bắt đầu'],[q.future.length,'Chưa đến giờ']].map(([n,title])=>
+        {[[count(State.Learning,State.Relearning),'Đang học, đến giờ ôn lại'],[count(State.Review),'Ôn lại đến hạn'],[count(State.New),'Thẻ mới sẵn sàng'],[q.future.length,'Chưa đến giờ']].map(([n,title])=>
           <div key={title}><span>{title}</span><b>{n}</b></div>)}
-        <p>Tạm dừng {q.paused.length} · Bị giới hạn {q.limited.length} · Cần kiểm tra {q.held.length}</p>
+        <p>Tạm dừng {q.paused.length} · Chờ vì hết hạn mức {q.limited.length} · Chưa xác nhận {q.held.length}</p>
       </section>
     </div>
     {q.limited.length>0&&<div className="reviewNotice titleLine"><span>{q.limited.length} thẻ đang chờ vì giới hạn ngày. Mở thêm cả hai nhóm đến hết hôm nay.</span>
       <button className="secondary" disabled={busy} onClick={()=>send({type:'extra'})}>Ôn thêm hôm nay</button></div>}
-    {models.length>0&&<details className="byLesson"><summary>Thẻ theo từng bài · {models.length} bài và bài thử</summary><div className="srsActions">{[demo,...models.map(m=>m.deck)].map(d=><span key={d.id}>{d.lesson.title} · {q.ready.filter(c=>c.id.startsWith(d.id+'/')).length}/{data.cards.filter(c=>c.id.startsWith(d.id+'/')).length} thẻ có thể ôn</span>)}</div></details>}
+    {models.length>0&&<details className="byLesson"><summary>Thẻ theo từng bài · {models.length} bài</summary><div className="srsActions">{[demo,...models.map(m=>m.deck)].map(d=><span key={d.id}>{d.lesson.title} · {q.ready.filter(c=>c.id.startsWith(d.id+'/')).length}/{data.cards.filter(c=>c.id.startsWith(d.id+'/')).length} thẻ có thể ôn</span>)}</div></details>}
     <div className="srsGrid">
       <section className="card forecast"><h2><ChartNoAxesColumn size={20}/>Lịch 7 ngày tới</h2>
         <p>Chỉ đếm thẻ đang có hạn đã lưu. Tách riêng {q.overdue.length} thẻ quá hạn từ ngày trước.</p>
@@ -80,8 +100,8 @@ export function Today(){
       </section>
       <section className="card queueCard"><h2>Hạn mức ngày</h2>
         <div><span>Thẻ mới</span><b>{q.newCount} / {p.newLimit??'∞'}</b></div>
-        <div><span>Lượt ôn cũ</span><b>{q.oldCount} / {p.oldLimit??'∞'}</b></div>
-        <p>{p.extra===q.today?'Đã mở thêm đến hết hôm nay. ':''}Mục tiêu ghi nhớ {+(p.retention*100).toFixed(4)}%. Bước học ngắn và học lại được tính riêng.</p>
+        <div><span>Thẻ ôn lại</span><b>{q.oldCount} / {p.oldLimit??'∞'}</b></div>
+        {p.extra===q.today&&<p>Đã mở thêm đến hết hôm nay.</p>}
         {latest&&<Link className="textlink" to={pathSrs(latest.id)}>Kết quả gần nhất <ArrowRight size={16}/></Link>}
       </section>
     </div>
@@ -102,15 +122,18 @@ function Preferences({prefs:p}:{prefs:Settings}){
     if(!(retention>0&&retention<1)){warn(true);return}
     if(await send({type:'settings',values:{newLimit:values.newLimit,oldLimit:values.oldLimit,retention}}))location.hash='/review'
   }}>
-    {(['newLimit','oldLimit'] as const).map(key=><fieldset key={key}><legend>{key==='newLimit'?'Thẻ mới mỗi ngày':'Lượt ôn cũ mỗi ngày'}</legend>
-      <div className="srsActions"><input type="number" aria-label={key==='newLimit'?'Thẻ mới':'Lượt ôn cũ'} min="0" max={Number.MAX_SAFE_INTEGER} step="1" required disabled={values[key]===null}
+    {(['newLimit','oldLimit'] as const).map(key=><fieldset key={key}><legend>{key==='newLimit'?'Số thẻ mới mỗi ngày':'Số thẻ ôn lại mỗi ngày'}</legend>
+      <p className="prefsHint">{key==='newLimit'?'Số thẻ chưa học bao giờ được mở tối đa mỗi ngày.':'Số thẻ đã học trước đó được gọi ôn lại tối đa trong ngày.'}</p>
+      <div className="srsActions"><input type="number" aria-label={key==='newLimit'?'Thẻ mới':'Thẻ ôn lại'} min="0" max={Number.MAX_SAFE_INTEGER} step="1" required disabled={values[key]===null}
         value={Number.isNaN(values[key])?'':values[key]??''} onChange={e=>set({...values,[key]:e.target.value===''?NaN:Number(e.target.value)})}/>
         <label><input type="checkbox" checked={values[key]===null} onChange={e=>set({...values,[key]:e.target.checked?null:key==='newLimit'?15:100})}/> Không giới hạn</label></div>
     </fieldset>)}
-    <p>Đặt 0 để dừng một nhóm. Chỉ tính thẻ mới ở lần chấm đầu và lượt có trạng thái Ôn cũ trước khi chấm. Học và học lại vẫn xuất hiện đúng giờ. Hoàn tác trả lại suất. Ngày đổi lúc 0 giờ Việt Nam.</p>
-    <label>Mục tiêu ghi nhớ (%) <input type="number" value={goal} onChange={e=>change(e.target.value)} min="0" max="100" step="any" required/></label>
-    {invalid&&<p role="alert">Nhập số lớn hơn 0 và nhỏ hơn 100.</p>}
-    <p>Mục tiêu cao thường dẫn tới ôn nhiều hơn. FSRS-7 áp dụng từ lần chấm tiếp theo, giữ nguyên mọi hạn đã lưu. Mặc định 90%.</p>
+    <p>Đặt 0 để tạm dừng một nhóm. Hoàn tác sẽ trả lại suất. Ngày mới tính từ 0 giờ Việt Nam.</p>
+    <details className="advanced" open={invalid||undefined}><summary>Nâng cao</summary><div>
+      <label>Mục tiêu ghi nhớ (%) <input type="number" value={goal} onChange={e=>change(e.target.value)} min="0" max="100" step="any" required/></label>
+      {invalid&&<p role="alert">Nhập số lớn hơn 0 và nhỏ hơn 100.</p>}
+      <p>Mức cao hơn thường dẫn tới ôn dày hơn. FSRS-7 áp dụng từ lần chấm tiếp theo, giữ nguyên mọi hạn đã lưu. Mặc định 90%.</p>
+    </div></details>
     <button className="primary" disabled={busy}>Lưu cài đặt</button>
   </form>
 }
@@ -169,13 +192,13 @@ export function Manage(){
     <div className="card srsFilters"><SearchBox q={q} set={search}/>
       <select aria-label="Nhóm" value={group} onChange={e=>filter(e.target.value)}><option value="">Mọi nhóm</option>{(['word','kanji','grammar'] as const).map(k=><option value={k} key={k}>{subjects[k]}</option>)}</select>
       <select aria-label="Kỹ năng" value={skill} onChange={e=>choose(e.target.value)}><option value="">Mọi kỹ năng</option>{Object.entries(labelsSrs).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>
-      <select aria-label="Trạng thái" value={status} onChange={e=>select(e.target.value)}><option value="">Mọi trạng thái</option>{[...phase,'Có thể ôn','Chưa đến giờ','Tạm dừng','Bị giới hạn','Cần kiểm tra'].map(s=><option key={s}>{s}</option>)}</select>
+      <select aria-label="Trạng thái" value={status} onChange={e=>select(e.target.value)}><option value="">Mọi trạng thái</option>{[...phase,'Có thể ôn','Chưa đến giờ','Tạm dừng','Bị giới hạn','Cần kiểm tra'].map(s=><option key={s} value={s}>{showStatus(s)}</option>)}</select>
     </div>
     <p>{rows.length} thẻ · Giờ Việt Nam. Mở một thẻ để xem hai mặt và lịch sử.</p>
     <div className="manageList">{rows.map(({c,t,label,reason})=>{
       const history=data.events.filter(e=>e.cardId===c.id).sort((a,b)=>b.after.rev-a.after.rev)
       return <details className="card managed" key={c.id}>
-        <summary><strong lang="ja">{t?.item.ja??c.id}</strong> · {t&&labelsSrs[t.skill]} <span>{label} · {phase[c.card.state]} · {time(due(c))}</span></summary>
+        <summary><strong lang="ja">{t?.item.ja??c.id}</strong> · {t&&labelsSrs[t.skill]} <span>{showStatus(label)} · {phase[c.card.state]} · {time(due(c))}</span></summary>
         {reason?<p role="alert">{reason} <Link className="textlink" to="/library">Mở bản hiện hành để kiểm tra và chọn lại kỹ năng</Link></p>:t&&<>
           <div className="titleLine"><h3>{t.front}</h3>
             <button className="secondary" disabled={busy} onClick={()=>send({type:'pause',card:c})}>{c.paused?<Play size={15}/>:<Pause size={15}/>}{c.paused?'Bật lại':'Tạm dừng'}</button></div>

@@ -383,6 +383,8 @@ async function settings(newLimit,oldLimit='100',goal='90'){
     await checkbox.setChecked(value===null)
     if(value!==null)await find('.reviewPrefs input[type=number]').nth(i).fill(value)
   }
+  const advanced=find('.reviewPrefs details.advanced')
+  if(!(await advanced.evaluate(e=>e.open)))await advanced.locator('summary').click()
   await find('.reviewPrefs input[type=number]').last().fill(goal)
   await btn('Lưu cài đặt')
   await ready('.srsHero')
