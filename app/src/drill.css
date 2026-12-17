@@ -94,9 +94,15 @@ progress::-webkit-progress-value{background:var(--green);border-radius:10px}
 .examMap .secondary{min-width:130px}
 .flashFace{padding:25px 10px 40px;letter-spacing:0}
 .flashFace h1{font-size:50px;font-weight:550}
+.flashFace h1 rt{font-size:max(.42em,13px)}
 .flashFace h1[lang=vi]{font-size:32px}
+.flashReading{font-size:19px;color:var(--muted);margin-top:14px;font-weight:450;line-height:1.5}
+.flashReading+.backFace{margin-top:4px}
+.flashReadingInline{font-size:18px;color:var(--muted);font-weight:400;margin-left:10px}
 .backFace{font-size:25px;color:var(--green);margin-top:16px}
 .flashFace p{font-size:16px;margin-top:10px;font-weight:400}
+.flashHints{margin-top:12px;text-align:center;font-size:12px;color:var(--muted)}
+@media(max-width:720px){.flashHints{display:none}}
 .flash .drillActions{justify-content:center}
 .flash [aria-pressed=true]{color:var(--accent);background:var(--peach)}
 .pairBoard h1{margin-bottom:6px}

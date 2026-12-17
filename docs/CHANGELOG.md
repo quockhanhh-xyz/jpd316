@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## 1.3.3 · Chưa phát hành
+
+- Chế độ Thẻ ghi nhớ hiển thị cách đọc (kana) của từ vựng có chữ Hán: mặt trước chiều Chữ → Nghĩa hiện ruby theo công tắc Furigana; mặt sau luôn hiện dòng cách đọc ngay trên nghĩa (và cạnh từ tiếng Nhật ở chiều ngược).
+- Bổ sung phím tắt cho chế độ Thẻ ghi nhớ (Space/Enter lật thẻ, ←/→ chuyển thẻ, 1 Chưa nhớ, 2 Đã nhớ, S đánh dấu sao) sau toàn bộ bộ lọc IME hiện có và kèm dòng gợi ý ẩn trên màn hình hẹp.
+- Bổ sung kiểm thử trình duyệt cho phím tắt Thẻ ghi nhớ và hiển thị cách đọc khi bật/tắt Furigana.
+
 ## 1.3.2 · Chưa phát hành
 
 - Thống nhất lối vào Luyện tập trên thanh menu với công tắc chuyển nhanh "Một bài | Nhiều bài" ở đầu trang chọn bài luyện, thiết lập luyện một bài và trang Luyện nhiều bài; bỏ các liên kết lặp trên trang chủ và DrillLinks, thống nhất tên "Luyện nhiều bài" ở mọi nơi.

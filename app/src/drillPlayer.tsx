@@ -6,7 +6,7 @@ import {useLayoutEffect,useRef} from 'react'
 import {Enroll} from './enroll.tsx'
 import {Link,Navigate,useParams,useLocation} from 'react-router-dom'
 import {ArrowLeft,ArrowRight,Check,ChevronLeft,ChevronRight,Flag,Layers3,Moon,Pause,RotateCcw,Shuffle,Star,Sun,X} from 'lucide-react'
-import {useStudy} from './ui.tsx'
+import {Segment,useStudy} from './ui.tsx'
 import {useDrills} from './drillContext.tsx'
 import {compatible,latest,question,type Command,type Run} from './drillSession.ts'
 import {face,modes,solution,targetKey} from './drillPlan.ts'
@@ -75,17 +75,26 @@ function ExamMap({r,act}:{r:Run,act:Send}){
 function Flashcard({r,act}:{r:Run,act:Send}){
   const q=question(r),id=q.id
   const revealed=r.flipped.includes(id),rating=r.first[id]
-  const {stars,star}=useDrills()
+  const {stars,star,sources}=useDrills()
+  const {deck}=useStudy()
   const key=targetKey(q)
   const f=face(q,r.filter)
+  const direction=r.filter.direction
+  const isMeaning=direction==='meaning',isReverse=direction==='reverse'
+  const answer=solution(q,r.filter)
+  const rawKana=q.skill==='use'?'':(sources.find(m=>m.deck.id===q.deckId)?.units.find(x=>x.id===q.itemId)?.kana??deck.items.find(x=>x.id===q.itemId)?.kana??'')
+  const term=isReverse?answer:f.prompt
+  const kana=rawKana&&rawKana!==term?rawKana:''
   return <section className="card flash">
     <div className="titleLine"><span className="eyebrow"><Layers3 size={17}/>{subjects[q.group]}</span><div className="flex gap-2">
       {r.order.length>1&&<button className="icon" aria-label="Xáo trộn" onClick={()=>act({type:'shuffle'})}><Shuffle size={19}/></button>}
       <button className="icon" aria-pressed={stars.includes(key)} aria-label="Đánh dấu sao" onClick={()=>star(key)}><Star size={20} fill={stars.includes(key)?'currentColor':'none'}/></button></div></div>
     <p className="task">{f.task}</p>
-    <div className="flashFace" tabIndex={0} aria-label="Nội dung thẻ"><h1 lang={r.filter.direction==='reverse'?'vi':'ja'}>{f.prompt}</h1>
+    <div className="flashFace" tabIndex={0} aria-label="Nội dung thẻ"><h1 lang={isReverse?'vi':'ja'}>{isMeaning&&kana?<Segment part={{text:f.prompt,kana}}/>:f.prompt}</h1>
       {!revealed&&<SentenceCue r={r}/>}
-      {revealed&&<><div className="backFace">{solution(q,r.filter)}</div>
+      {revealed&&<>
+        {isMeaning&&kana&&<div className="flashReading" lang="ja">{kana}</div>}
+        <div className="backFace" lang={isMeaning?'vi':'ja'}>{answer}{isReverse&&kana&&<span className="flashReadingInline" lang="ja">{kana}</span>}</div>
         {q.skill!=='use'&&<p><Annotated text={q.why} id={q.deckId}/></p>}<WorkedExample q={q}/><Enroll items={[q.itemId]} anchor={r.contexts[id].anchor}/></>}
     </div>
     <div className="drillActions"><button className={revealed?'textlink':'primary'} onClick={()=>act({type:'flip'})}><RotateCcw size={17}/>{revealed?'Xem mặt trước':'Lật thẻ'}</button>
@@ -95,11 +104,12 @@ function Flashcard({r,act}:{r:Run,act:Send}){
     <div className="runNav"><button className="textlink" disabled={!r.cursor} onClick={()=>act({type:'goto',index:r.cursor-1})}><ChevronLeft size={16}/>Trước</button>
       <button className="textlink" onClick={()=>act({type:'finish'})}>Kết thúc</button>
       <button className="textlink" disabled={r.cursor===r.order.length-1} onClick={()=>act({type:'next'})}>Sau <ChevronRight size={16}/></button></div>
+    <p className="flashHints">Phím tắt: Space lật · ← → chuyển thẻ · 1 chưa nhớ · 2 đã nhớ · S đánh dấu sao</p>
   </section>
 }
 function Active({r}:{r:Run}){
   const {options,toggle,deck}=useStudy()
-  const {send,sources}=useDrills()
+  const {send,sources,star}=useDrills()
   const composing=useRef(false)
   const pointerDuringIme=useRef(false)
   const settled=useRef(0)
@@ -151,6 +161,31 @@ function Active({r}:{r:Run}){
       }
       if(e.repeat||(e.key==='Enter'&&performance.now()<settled.current)){
         e.preventDefault();e.stopPropagation()
+      }
+    }}
+    onKeyDown={e=>{
+      if(mode!=='cards')return
+      const native=e.nativeEvent
+      if(e.defaultPrevented||e.repeat||e.ctrlKey||e.altKey||e.metaKey||composing.current||native.isComposing||native.keyCode===229)return
+      const el=e.target instanceof HTMLElement?e.target:null
+      if(el?.closest('dialog[open]')||document.querySelector('dialog[open]'))return
+      const editable=!!el?.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]')||!!el?.isContentEditable
+      if(editable)return
+      const interactive=!!el?.closest('a,button,summary')
+      if(e.key===' '||e.key==='Enter'){
+        if(interactive)return
+        e.preventDefault()
+        act({type:'flip'})
+        return
+      }
+      if(e.key==='ArrowLeft'){
+        if(r.cursor>0){e.preventDefault();act({type:'goto',index:r.cursor-1})}
+      }else if(e.key==='ArrowRight'){
+        if(r.cursor<r.order.length-1){e.preventDefault();act({type:'next'})}
+      }else if(e.key==='1'||e.key==='2'){
+        if(r.flipped.includes(id)&&!r.first[id]){e.preventDefault();act({type:'rate',known:e.key==='2'})}
+      }else if(e.key==='s'||e.key==='S'){
+        e.preventDefault();star(targetKey(q))
       }
     }}
     onClickCapture={e=>{

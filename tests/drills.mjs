@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 
 const clean=process.argv.includes('--clean')
+const station=JSON.parse(await readFile('app/src/demo/station.json','utf8'))
 const port=clean?4184:process.argv.includes('--preview')?4173:5173
 let server
 const root='http://127.0.0.1:'+port+'/'
@@ -260,7 +261,38 @@ async function cards(){
   await openSetup('Ghép cặp')
   await btn('Đã đánh dấu')
   assert.ok(await role('Bắt đầu luyện').isDisabled())
-  console.log('OK flashcards, both directions, star, reload, no automatic credit, single pair blocked')
+  await openSetup('Thẻ ghi nhớ','Từ vựng')
+  await begin()
+  const meaningQ=await currentQ()
+  const kanaItem=station.items.find(x=>x.id===meaningQ.itemId)
+  assert.ok(kanaItem?.kana&&kanaItem.kana!==kanaItem.ja)
+  assert.equal(await find('.flashFace h1 rt').textContent(),kanaItem.kana)
+  await find('.flashFace').focus()
+  await page.keyboard.press('Space')
+  await ready('.backFace')
+  assert.equal(await find('.flashReading').textContent(),kanaItem.kana)
+  await page.keyboard.press('2')
+  assert.equal(await find('.drillActions [role="status"]').textContent(),'Đã nhớ')
+  await page.keyboard.press('ArrowRight')
+  await page.waitForFunction(()=>document.querySelector('.progressText')?.textContent?.includes('Thẻ 2 /'))
+  await btn('Kết thúc')
+  await ready('.summaryBox')
+  await page.goto(root+'#/settings')
+  await page.getByRole('switch',{name:'Furigana'}).click()
+  await openSetup('Thẻ ghi nhớ','Từ vựng')
+  await begin()
+  const noRubyQ=await currentQ()
+  const noRubyItem=station.items.find(x=>x.id===noRubyQ.itemId)
+  assert.equal(await find('.flashFace h1 rt').count(),0)
+  await find('.flashFace').focus()
+  await page.keyboard.press('Space')
+  await ready('.backFace')
+  assert.equal(await find('.flashReading').textContent(),noRubyItem.kana)
+  await btn('Kết thúc')
+  await ready('.summaryBox')
+  await page.goto(root+'#/settings')
+  await page.getByRole('switch',{name:'Furigana'}).click()
+  console.log('OK flashcards, both directions, star, reload, no automatic credit, single pair blocked, kana and keyboard shortcuts')
 }
 async function guide(){
   await openSetup('Học có hướng dẫn','Ngữ pháp')
