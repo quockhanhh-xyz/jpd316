@@ -190,7 +190,7 @@ function App(){
       {!loc.pathname.startsWith('/practice/run/')&&<Header/>}
       {error&&<p role="alert" className="warning">Trình duyệt đang chặn lưu hoặc hết dung lượng. Bạn vẫn có thể học tạm nhưng có thể mất điểm dừng hoặc cài đặt khi đóng trang.</p>}
       {warning&&<div role="status" className="warning">{warning} <button onClick={()=>setWarning('')}>Đóng</button></div>}
-      <Navigation/><Routes>{signal&&<Route path="/reader/:source/:page" element={<Reader/>}/>}<Route path="/mix" element={<MixView/>}/><Route path="/again" element={<NeedsPractice/>}/><Route path="/" element={<Home/>}/><Route path="/library" element={<Library/>}/>
+      <Navigation/><Routes><Route path="/reader/:source/:page" element={<Reader/>}/><Route path="/mix" element={<MixView/>}/><Route path="/again" element={<NeedsPractice/>}/><Route path="/" element={<Home/>}/><Route path="/library" element={<Library/>}/>
         <Route path="/choose-practice" element={<ChoosePractice/>}/>
         <Route path="/review" element={<Today/>}/><Route path="/review/cards" element={<Manage/>}/>
         <Route path="/review/settings" element={<ReviewSettings/>}/><Route path="/review/backup" element={<Backup/>}/>

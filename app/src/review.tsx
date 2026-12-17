@@ -155,7 +155,8 @@ export function Explanation({t,c,compact=false}:{t:Template,c:Scheduled,compact?
   const compound=unit?.compounds.find(x=>x.text===t.front)??unit?.compounds[0]
   const example=lines.find(x=>x.id===origin.sentence)!
   const activeRef=unit?.refs.find(r=>r.id===origin.anchor)??unit?.refs[0]
-  const refLine=activeRef&&model?[sourceLabelForRef(activeRef,model.book.pack.sources),sectionOf(activeRef,model.book.pack.sources).label,groupLabel(activeRef.group)].join(' · '):''
+  const refPrinted=activeRef?[...new Set(activeRef.places.map(pl=>pl.printed).filter(Boolean))]:[]
+  const refLine=activeRef&&model?[sourceLabelForRef(activeRef,model.book.pack.sources),sectionOf(activeRef,model.book.pack.sources).label,groupLabel(activeRef.group),refPrinted.length?'tr. '+refPrinted.join(', '):''].filter(Boolean).join(' · '):''
   const showReading=!!t.reading&&t.reading!==t.term&&t.reading!==t.answer&&t.reading!==t.front
   const showMeaning=!!t.meaning&&t.meaning!==t.answer&&t.meaning!==t.front
   const extraPlaces=t.places.filter(p=>p!==origin)

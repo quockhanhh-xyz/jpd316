@@ -1,5 +1,13 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành · Mốc B (Bản web nhẹ, chỉ giữ kiến thức và chức năng học – ôn)
+
+- Tách chỉ mục nhẹ `course/index.json` (`mode: "knowledge"`, `schema: 2`, ~11 KiB) cho bộ 11.0, bỏ danh sách 461 ảnh trang sách khỏi phát hành online và kiểm soát `tools/pages.mjs` đúng 21 tệp dữ liệu (~12,42 MiB, kiểm SHA-256, byte, `digest(pack)`, tổng 5.032 mục, chặn mọi `.jpg`/`.pdf`/`dist/course/pages/` trong `dist/`). Giữ nguyên 100% nội dung, ID và băm của 20 gói `course/books/01.json`–`20.json`.
+- Tách `Prepare` ra mô-đun riêng `app/src/prepare.tsx`; siết `vite.config.ts` không cho phục vụ `/course/pages/*.jpg`; bỏ theo dõi 461 ảnh `course/pages/*.jpg` khỏi Git (`git rm --cached`) và thêm `/course/pages/` vào `.gitignore` trong khi giữ nguyên bản gốc cục bộ.
+- Cập nhật trải nghiệm thay thế trình đọc ảnh: kệ tập trung vào bài học, thêm lối tắt `Từ vựng · Ngữ pháp · Kanji` ngay trên thẻ bài, bỏ khối "Đọc sách" / nút "Đọc từ đầu" ở bản nhẹ, thay liên kết ảnh bằng chỉ dẫn nguồn dạng chữ có số trang in đối chiếu.
+- Biến đường dẫn cũ `#/reader/:source/:page` thành bộ định tuyến nguồn có ích: dẫn thẳng tới bài liên quan (kèm mục kiến thức trên trang), cho chọn khi trang nằm giữa hai bài (ví dụ `s/27`, `s/9`, `k/59`), hoặc trả về thư viện/vị trí trước khi trang không xác định — không gọi ảnh JPEG, không 404 và không điều hướng nhầm Bài 1.
+- Bổ sung kiểm thử `tests/pagesLight.test.ts` và cập nhật `tests/pages.mjs`, `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`.
+
 ## Chưa phát hành · Mốc A (Đồng bộ nguồn & rút gọn màn ôn)
 
 - Thống nhất mô hình lọc nguồn/phần/nhóm dùng chung (`app/src/sourceFilters.ts`) trên màn học bài, học nhóm mới, luyện một bài, luyện nhiều bài và quản lý thẻ: tách rõ `Nguồn` (SGK / Workbook / Sách Kanji), `Phần` (hợp nhất nhãn đồng nghĩa, đặt đường tra liên nguồn thành "Liên kết trong bài"), và `Nhóm` (hỗ trợ nhóm 0 = Mở đầu); khớp cùng một `ref` cho mọi điều kiện và giữ lựa chọn con còn hợp lệ khi đổi nguồn.

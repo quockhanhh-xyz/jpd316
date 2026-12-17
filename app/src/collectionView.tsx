@@ -1,6 +1,6 @@
 import {useEffect} from 'react'
 import {Link,useNavigate} from 'react-router-dom'
-import {online} from './included.ts'
+import {hasImages,online} from './included.ts'
 import {ArrowRight,BookOpen,LibraryBig} from 'lucide-react'
 import {BookList,Intake} from './shelf.tsx'
 import {Origins} from './reader.tsx'
@@ -40,13 +40,14 @@ export function Personal({search=false}:{search?:boolean}){
   },[loaded,next,navigate,search])
   const changed=library?.lessons.filter(l=>stored.some(b=>b.id===l.id&&b.hash!==l.hash))
   const count=library?.lessons.filter(l=>models.some(m=>m.deck.id===l.id)).length
+  const withImages=hasImages(library)
   return <main className="page personal">
     {search&&<><h1>Tìm trong thư viện</h1><BookList/></>}
     <section className="welcome card">
       <div>
         <div className="kicker"><LibraryBig size={17}/> {online?'Thư viện JPD316':'Thư viện cá nhân'}</div>
         {!search&&<h1>{library?'Tiếng Nhật trung cấp':'Học liệu đã lưu'}</h1>}
-        <p>{library?count+' bài trong bộ · '+library.sources.length+' cuốn sách':models.length+' bài đã lưu'} · {loaded?due+' thẻ có thể ôn':'Đang mở lịch…'}</p>
+        <p>{library?count+' bài học'+(withImages?' · '+library.sources.length+' cuốn sách':''):models.length+' bài đã lưu'} · {loaded?due+' thẻ có thể ôn':'Đang mở lịch…'}</p>
         {!search&&current&&<p>{review?'Đang ôn theo lịch':next===practice?'Phiên luyện dở · Câu '+(run.cursor+1)+'/'+run.order.length:current.book.pack.title}</p>}
         {!search&&next&&loaded&&<div className="srsActions">
           <Link data-resume-study="" className="primary" to={next} state={{resume:true}}>{latest||run||session?'Học tiếp':current?.deck.id===library?.lessons[0].id?'Bắt đầu Bài 1':'Mở bài'} <ArrowRight size={18}/></Link>
@@ -62,7 +63,7 @@ export function Personal({search=false}:{search?:boolean}){
     </section>
     {online&&<p className="muted">Tiến độ lưu riêng trong trình duyệt này. Hãy <Link className="inlineLink" to="/review/backup">sao lưu</Link> trước khi đổi máy hoặc xóa dữ liệu.</p>}
     {!!changed?.length&&<div className="srsActions noticeText">{changed.length} bài khác bộ kèm. Giữ bản đang học đến khi bạn quyết định. <Link className="textlink" to="/import">Xem cập nhật có sẵn</Link></div>}
-    {library&&<section>
+    {library&&withImages&&<section>
       <h2 id="shelf" tabIndex={-1}>Đọc sách</h2>
       <div className="volumes">{library.sources.map(s=><article key={s.id} className="card volume">
         <div className="spine" aria-hidden="true"><BookOpen size={24}/></div>
@@ -81,6 +82,7 @@ export function Personal({search=false}:{search?:boolean}){
         const l=library?.lessons.find(x=>x.id===p.deckId)
         const {eligible,remaining}=progress(m.bank,runs,r)
         const answered=eligible.size-remaining.length
+        const tabPath=(tab:'word'|'grammar'|'kanji')=>url({...placeFor(p,p.activities[0].id,p.activities[0].lines[0].id),tab})
         return <article key={p.deckId} className="card chapter" data-lesson={l?.number}>
           <Link to={lessonPath(m)} state={{resume:true}} className="lessonName">
             {l&&<span>{String(l.number).padStart(2,'0')}</span>}
@@ -88,6 +90,11 @@ export function Personal({search=false}:{search?:boolean}){
           </Link>
           <p>{r||answered?'Đang học':'Chưa học'} · {answered}/{eligible.size} mục đã trả lời</p>
           <progress max={eligible.size||1} value={answered} aria-label="Số mục đã trả lời"/>
+          <div className="chapterTabs" aria-label="Lối tắt phần học">
+            <Link to={tabPath('word')}>Từ vựng</Link>
+            <Link to={tabPath('grammar')}>Ngữ pháp</Link>
+            <Link to={tabPath('kanji')}>Kanji</Link>
+          </div>
           <Origins id={p.deckId} compact/>
           <div className="srsActions">
             <Link className="primary" to={lessonPath(m)} state={{resume:true}}>{r?'Học tiếp':'Mở bài'} <ArrowRight size={16}/></Link>

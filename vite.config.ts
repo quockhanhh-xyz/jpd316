@@ -33,7 +33,7 @@ function boundary(preview:boolean): Connect.NextHandleFunction {
     const built = /^\/assets\/[\w.-]+\.(js|css|woff2|png)$/.test(path)
     const dev = /^\/(@vite\/client|@react-refresh|src\/[\w/-]+\.(ts|tsx|css)|src\/demo\/station\.json|src\/art\/station\.png)$/.test(path)
       || /^(\.vite\/deps\/[\w.-]+\.js(?:\.map)?|@fontsource(?:-variable)?\/[\w-]+\/(?:files\/)?[\w.-]+\.(css|woff2)|vite\/dist\/client\/env\.mjs)$/.test(relative)
-    const course = /^\/course\/(index\.json|books\/(0[1-9]|1[0-9]|20)\.json|pages\/[wks]\d{1,3}\.jpg)$/.test(path)
+    const course = /^\/course\/(index\.json|books\/(0[1-9]|1[0-9]|20)\.json)$/.test(path)
     if (safe && (core || (preview ? built || course || path==='/licenses.txt' : dev))) return next()
     res.statusCode = 404
     res.end()

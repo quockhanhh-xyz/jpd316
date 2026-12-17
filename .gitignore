@@ -40,10 +40,8 @@ Thumbs.db
 
 !app/src/art/station.png
 
-# Only approved course pages are versioned.
-!course/pages/[ksw][0-9].jpg
-!course/pages/[ksw][0-9][0-9].jpg
-!course/pages/[ksw][0-9][0-9][0-9].jpg
+# Book page scans stay local only (not tracked or published in the lightweight web edition).
+/course/pages/
 *.jpd316*
 JPD316-*.json
 *.exe

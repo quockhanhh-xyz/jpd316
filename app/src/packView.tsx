@@ -1,7 +1,8 @@
 import {internal,keep,recall} from './navigation.tsx'
 import {useStudyFrame,type Filters,type View} from './studyFrame.ts'
 import {ChevronLeft,ChevronRight,SlidersHorizontal,X} from 'lucide-react'
-import {PageLinks,Prepare,Origins} from './reader.tsx'
+import {PageLinks,Origins} from './reader.tsx'
+import {Prepare} from './prepare.tsx'
 import {Annotated} from './annotation.tsx'
 import {useEffect,useMemo,useState,useRef} from 'react'
 import {Link,useLocation,useNavigate,useParams} from 'react-router-dom'
@@ -200,7 +201,10 @@ function Detail({m,x,p}:{m:StudyModel,x:Unit,p:Place}){
   ))
   return <section ref={panelRef} className="card sheet" data-item={x.id}>
     <Gloss x={x} pack={b.pack}/>
-    {r&&<p className="sourceLine">{sourceLabelForRef(r,b.pack.sources)} · {sectionOf(r,b.pack.sources).label} · {groupLabel(r.group)} · Mục {r.order}</p>}
+    {r&&(()=>{
+      const printed=[...new Set(r.places.map(l=>l.printed).filter(Boolean))]
+      return <p className="sourceLine">{sourceLabelForRef(r,b.pack.sources)} · {sectionOf(r,b.pack.sources).label} · {groupLabel(r.group)} · Mục {r.order}{printed.length?' · tr. '+printed.join(', '):''}</p>
+    })()}
     <Link className="textlink" to={origin} replace onClick={e=>{
       if(loc.state?.base?.includes('/scene/')&&internal(loc.state.backKey)&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();back(-1)}
     }} state={{returnTo:loc.state?.returnTo,edition:loc.state?.edition,returnQuestion:loc.state?.returnQuestion,backKey:loc.state?.backKey,focus:'origin'}}>← Về câu trong bài</Link><PageLinks pack={b.pack} item={x}/>
