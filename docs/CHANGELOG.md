@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành · Mốc A (Đồng bộ nguồn & rút gọn màn ôn)
+
+- Thống nhất mô hình lọc nguồn/phần/nhóm dùng chung (`app/src/sourceFilters.ts`) trên màn học bài, học nhóm mới, luyện một bài, luyện nhiều bài và quản lý thẻ: tách rõ `Nguồn` (SGK / Workbook / Sách Kanji), `Phần` (hợp nhất nhãn đồng nghĩa, đặt đường tra liên nguồn thành "Liên kết trong bài"), và `Nhóm` (hỗ trợ nhóm 0 = Mở đầu); khớp cùng một `ref` cho mọi điều kiện và giữ lựa chọn con còn hợp lệ khi đổi nguồn.
+- Bổ sung nút **Luyện phần này** ngay cạnh số mục trong danh sách học: truyền đúng phạm vi đã lọc sang màn luyện qua bộ nhớ tab (`handoff`), ánh xạ sang ID câu đã duyệt trong ngân hàng cùng phiên bản, gợi ý chế độ thay thế khi thiếu câu cho Ghép cặp/Luyện viết, cảnh báo an toàn nếu mất ngữ cảnh sau tải lại và giữ nguyên danh sách/bộ lọc/vị trí khi quay về.
+- Thu gọn màn ôn thẻ FSRS (`reviewPlayer.tsx`, `review.tsx`, `review.css`, `experience.css`): bố cục một cột gọn trong tầm mắt, đáp án không lặp từ/nghĩa, 4 nút chấm hai dòng (`Quên / Khó / Nhớ / Dễ` + khoảng ôn dự kiến thật) trên một hàng ở desktop và 2 × 2 ở màn hẹp, đưa ví dụ/giải thích vào "Ví dụ và giải thích" và giờ Việt Nam đầy đủ/phím tắt vào "Cách chấm"; dọn các đoạn nhắc lặp trên giao diện.
+- Bổ sung bộ kiểm thử đơn vị `tests/sourceFilters.test.ts` phủ toàn bộ 20 bài bộ 11.0, các ca nghiệm thu A5 và lọc nguồn trong Luyện nhiều bài.
+
 ## 1.3.3 · 17/12/2026
 
 - Chế độ Thẻ ghi nhớ hiển thị cách đọc (kana) của từ vựng có chữ Hán: mặt trước chiều Chữ → Nghĩa hiện ruby theo công tắc Furigana; mặt sau luôn hiện dòng cách đọc ngay trên nghĩa (và cạnh từ tiếng Nhật ở chiều ngược).

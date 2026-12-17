@@ -4,6 +4,7 @@ import {equivalent} from './retry.ts'
 import type {Bank,Question} from './demo/drills.ts'
 import type {Journey,Reading} from './books.ts'
 import type {StudyModel} from './pack.ts'
+import {unitMatchesFilter} from './sourceFilters.ts'
 
 export function progress(bank:Bank,runs:Run[],track?:Reading,token?:string){
   const current=new Map(bank.filter(q=>q.approved).map(q=>[q.id,q]))
@@ -47,10 +48,12 @@ export function resumePlace(track:Reading,model?:StudyModel){
 }
 export const stageLabel=(p:Journey)=>p.index<0?'Đọc tình huống':p.index===p.ids.length?'Tổng kết':'Mục '+(p.index+1)+'/'+p.ids.length
 export const studyGroups=['Học mục chưa xem','Đã xem nhưng chưa tự trả lời','Cần luyện lại','Tự chọn'] as const
-export function candidates(m:StudyModel,stats:ReturnType<typeof progress>,scope:{activity:string,source?:string,group?:string,kind?:string},mode:string){
-  const {activity,group,source,kind}=scope
+export function candidates(m:StudyModel,stats:ReturnType<typeof progress>,scope:{activity:string,source?:string,section?:string,group?:string,kind?:string},mode:string){
+  const {activity,group,source,section,kind}=scope
+  const sf={source:source??'',section:section??'',group:group??''}
+  const bySource=!!(sf.source||sf.section||sf.group)
   return m.units.filter(x=>stats.eligible.has(x.id)&&(!kind||x.kind===kind)&&
-    (source||group?x.refs.some(r=>(!source||r.source===source)&&(!group||String(r.group)===group)):(x.activities??[x.activity]).includes(activity))&&
+    (bySource?unitMatchesFilter(x,sf,m.book.pack.sources):(x.activities??[x.activity]).includes(activity))&&
     (mode===studyGroups[0]?!stats.seen.has(x.id)&&!stats.answered.has(x.id)&&!stats.needs.has(x.id)&&!x.targets.some(t=>m.bank.some(q=>q.id===t.id&&stats.self.has(issueKey(q)))):
     mode===studyGroups[1]?stats.seen.has(x.id)&&!stats.answered.has(x.id):mode===studyGroups[2]?stats.needs.has(x.id):true))
 }

@@ -36,7 +36,7 @@
 .srsArchive summary,.managed summary{cursor:pointer;font-weight:600;color:var(--active)}
 .srsArchive a{margin-top:10px}
 .reviewNotice{border-radius:12px;padding:12px 16px;background:var(--peach);color:var(--accent);font-size:14px}
-.srsFilters{display:grid;padding:18px;grid-template-columns:1.6fr 1fr 1.25fr 1.1fr;gap:14px}
+.srsFilters{display:grid;padding:18px;grid-template-columns:1.5fr repeat(4,minmax(0,1fr));gap:12px}
 .srsFilters .search{width:100%;min-width:0}
 .srsFilters select,.reviewPrefs input[type=number],.srsDraft{border:1px solid var(--line);background:var(--card);padding:10px 12px;border-radius:10px;min-width:0;width:100%;min-height:44px;color:var(--ink)}
 .manageList,.reviewPrefs,.srsResult{display:grid;gap:16px}
@@ -80,39 +80,54 @@
 .enrollBox>.primary{align-self:flex-start}
 .enrollDone{display:grid;justify-items:start;gap:15px}
 .enrollDone svg{color:var(--green)}
-.srsRun{max-width:840px;gap:16px}
+.srsRun{max-width:760px;gap:14px}
 .srsCard{padding:24px 32px}
 .srsCard .eyebrow{background:var(--wash);color:var(--active);padding:5px 12px;border-radius:10px;font-size:13px}
 .srsPrompt{text-align:center;margin:12px 0}
 .srsPrompt h1,.srsResult h1{outline:none}
-.srsPrompt h1{font-size:clamp(28px,4vw,46px);letter-spacing:.01em;line-height:1.45;text-wrap:balance}
-.questionSide .srsPrompt{margin:45px 0 26px}
-.questionSide .srsPrompt h1{font-size:clamp(34px,6vw,66px);margin-bottom:14px}
+.srsPrompt h1{font-size:clamp(30px,4.5vw,48px);letter-spacing:.01em;line-height:1.4;text-wrap:balance}
+.questionSide .srsPrompt{margin:40px 0 24px}
+.questionSide .srsPrompt h1{font-size:clamp(34px,6vw,64px);margin-bottom:12px}
 .srsPrompt h1:lang(vi){font-size:clamp(26px,4vw,36px)}
 .srsDraft{display:block;max-width:480px;margin:0 auto 22px;text-align:center;font-size:18px;padding:13px}
-.reveal{margin:0 auto 28px}
+.srsDraftEcho{text-align:center;color:var(--muted);font-size:14px;margin-bottom:8px}
+.reveal{margin:0 auto 24px}
 .reveal kbd,.srsRatings kbd{font-size:12px;border:1px solid currentColor;padding:1px 5px;border-radius:5px;font-family:inherit;opacity:.85}
 .srsAnswer{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:6px}
+.srsAnswer.compact{border-top:none;padding:4px 0 12px;justify-items:center;text-align:center;gap:6px}
 .srsAnswer h2{font-size:26px;color:var(--green)}
 .srsAnswer h2:lang(ja){font-size:32px}
 .srsAnswer p{color:var(--ink);font-size:15px}
+.srsReading{color:var(--muted)!important;font-size:18px!important}
+.srsSub{color:var(--muted)!important;font-size:15px!important}
+.srsTools{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:8px 18px;width:100%;margin-top:8px}
+.srsMore{text-align:left;max-width:100%}
+.srsMore[open]{flex-basis:100%;order:2}
+.srsMore summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--edge);border-radius:10px;background:var(--soft);color:var(--green);font-weight:600;font-size:14px}
+.srsMore[open]>summary{margin-bottom:10px}
+.srsMoreBody{background:var(--soft);padding:14px 18px;border-radius:12px;display:grid;gap:8px;text-align:left}
+.srsSample p:lang(ja){font-size:18px}
+.srsSample p+p{font-size:13px;color:var(--muted)}
 .srsExample{background:var(--soft);padding:12px 18px;border-radius:12px;margin-top:4px}
+.srsExample.srsBackLink{background:none;padding:0;margin:0;display:inline-flex;align-items:center}
 .srsExample p:lang(ja){font-size:18px}
 .srsExample p+p,.srsMeta{font-size:13px;color:var(--muted)}
 .srsExample .srsActions{margin-top:6px}
-.srsRatings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
-.srsRatings button{display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);border-radius:13px;background:var(--soft);padding:11px 12px}
+.ratePanel{margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
+.srsRatings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0}
+.srsRatings button{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);border-radius:13px;background:var(--soft);padding:11px 10px;min-height:60px;gap:4px}
 .srsRatings button:first-child{background:var(--peach);color:var(--accent)}
 .srsRatings button:nth-child(3){background:var(--wash);color:var(--active)}
 .srsRatings button:nth-child(4){background:var(--sky);color:var(--blue)}
 .srsRatings button:hover{border-color:currentColor}
-.srsRatings span,.srsRatings time,.srsRatings span small,.srsRatings strong{display:block}
-.srsRatings b{gap:6px}
-.srsRatings b small{font-weight:400}
-.srsRatings span small,.srsRatings time{font-size:12px;line-height:1.5;color:var(--ink)}
-.srsRatings strong{margin-top:6px;font-size:15px}
-.srsRatings time{font-variant-numeric:tabular-nums;margin:2px 0 7px;font-size:11px}
-.srsFooter{justify-content:space-between}
+.srsRatings b{font-size:15px;justify-content:center;gap:6px}
+.srsRatings time{display:block;font-variant-numeric:tabular-nums;font-size:13px;line-height:1.3;color:var(--ink);opacity:.85}
+.srsFooter{justify-content:space-between;align-items:flex-start}
+.srsFooterEnd{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.srsHelp summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font-size:14px;font-weight:500}
+.srsHelp[open]{flex-basis:100%;order:4}
+.srsHelpPanel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:6px;display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.srsHelpPanel ul{margin:0;padding-left:18px;display:grid;gap:4px;list-style:disc;color:var(--ink)}
 .srsTallies span{flex:1;padding:10px 13px;white-space:nowrap;background:var(--wash);border-radius:10px;color:var(--active)}
 .srsTallies b{margin-left:6px}
 @media(max-width:980px){
@@ -126,9 +141,11 @@
 @media(max-width:800px){
  .srsGrid{grid-template-columns:minmax(0,1fr)}
  .srsCopy{max-width:73%}
- .srsRatings{grid-template-columns:1fr 1fr}
  .reviewPage{gap:16px}
  .srsHero:before{background:linear-gradient(105deg,var(--card) 35%,color-mix(in srgb,var(--card) 93%,transparent) 60%,transparent)}
+}
+@media(max-width:640px){
+ .srsRatings{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:560px){
  .reviewPage{font-size:14px}
@@ -145,12 +162,12 @@
  .srsFilters{grid-template-columns:1fr}
  .srsActions{gap:12px}
  .enrollList label{padding:10px 5px;gap:7px;font-size:13px}
- .srsRatings button{padding:10px}
+ .srsRatings button{padding:10px 8px}
  .srsRatings b{gap:4px}
- .srsFooter .undo{order:3}
  .srsExample{padding:11px}
+ .srsExample.srsBackLink{padding:0}
  .srsCard .titleLine{font-size:12px}
  .srsAnswer p{font-size:14px}
- .srsRatings time{font-size:10px}
+ .srsRatings time{font-size:12px}
  .srsFile{max-width:100%}
 }

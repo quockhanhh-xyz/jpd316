@@ -1,4 +1,4 @@
-import {internal,recall} from './navigation.tsx'
+import {internal,keep,recall} from './navigation.tsx'
 import {useStudyFrame,type Filters,type View} from './studyFrame.ts'
 import {ChevronLeft,ChevronRight,SlidersHorizontal,X} from 'lucide-react'
 import {PageLinks,Prepare,Origins} from './reader.tsx'
@@ -20,6 +20,7 @@ import {useDrills} from './drillContext.tsx'
 import {Enroll} from './enroll.tsx'
 import {Personal,Approve,AddWord} from './personal.tsx'
 import {BatchImport} from './batchImport.tsx'
+import {describeSourceFilter,groupLabel,groupOptions,hasSourceFilter,primaryRef,sanitizeFilter,sectionOf,sectionOptions,sourceLabelForRef,sourceOptions,sourceVolumeName,unitMatchesFilter,type PracticeHandoff,type SourceFilter} from './sourceFilters.ts'
 const kinds={word:'Từ vựng',kanji:'Kanji',grammar:'Ngữ pháp',lookup:'Tra cứu',read:'Chỉ đọc'}
 const first=(p:Pack,a=p.activities[0])=>placeFor(p,a.id,a.lines[0].id)
 function Gloss({x,pack}:{x:Unit,pack?:Pack}){
@@ -199,7 +200,7 @@ function Detail({m,x,p}:{m:StudyModel,x:Unit,p:Place}){
   ))
   return <section ref={panelRef} className="card sheet" data-item={x.id}>
     <Gloss x={x} pack={b.pack}/>
-    {r&&<p className="sourceLine">{r.label} · {r.form} · Nhóm {r.group} · Mục {r.order}</p>}
+    {r&&<p className="sourceLine">{sourceLabelForRef(r,b.pack.sources)} · {sectionOf(r,b.pack.sources).label} · {groupLabel(r.group)} · Mục {r.order}</p>}
     <Link className="textlink" to={origin} replace onClick={e=>{
       if(loc.state?.base?.includes('/scene/')&&internal(loc.state.backKey)&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();back(-1)}
     }} state={{returnTo:loc.state?.returnTo,edition:loc.state?.edition,returnQuestion:loc.state?.returnQuestion,backKey:loc.state?.backKey,focus:'origin'}}>← Về câu trong bài</Link><PageLinks pack={b.pack} item={x}/>
@@ -231,11 +232,19 @@ function Detail({m,x,p}:{m:StudyModel,x:Unit,p:Place}){
           {v.book.pack.title} · {t.ja}{options.ruby&&t.kana&&'（'+t.kana+'）'}{options.vi&&' · '+t.vi}
         </Link></p>)}
     </details>}
-    <details className="locations"><summary>Nơi xuất hiện · {places.length}</summary>
+    <details className="locations"><summary>Nguồn chi tiết · {places.length}</summary>
     <div className="srsActions">{places.map(v=>{
       const ref=x.refs.find(r=>r.id===v.anchor)
+      const detailText=ref?[
+        sourceLabelForRef(ref,b.pack.sources),
+        sectionOf(ref,b.pack.sources).label,
+        groupLabel(ref.group),
+        'Mục '+ref.order,
+        ref.places.map(l=>(l.printed?'tr. '+l.printed:'PDF '+l.pdf)+' ('+({left:'trái',right:'phải',whole:'trọn trang'}[l.side])+')').join(', '),
+        sourceVolumeName(ref.source,b.pack.sources)
+      ].filter(Boolean).join(' · '):b.pack.activities.find(a=>a.id===v.activity)?.title
       return <Link key={v.anchor} className="pick" data-ref={v.anchor} aria-current={p.anchor===v.anchor?'location':undefined} to={url(v)} replace state={{...loc.state,origin,row:false}}>
-        {ref?ref.label+' · '+ref.form+' '+ref.places.map(l=>'PDF '+l.pdf+' '+({left:'trái',right:'phải',whole:'trọn trang'}[l.side])+(l.printed?' · tr. '+l.printed:'')+' '+l.zone).join(', '):b.pack.activities.find(a=>a.id===v.activity)?.title}
+        {detailText}
       </Link>
     })}</div>
     </details>
@@ -287,9 +296,10 @@ function Reader({m}:{m:StudyModel}){
   const scopeFor=(tab:Tab)=>'scope:'+b.id+':'+(state?.edition??b.hash)+':'+tab
   const scope=scopeFor(p.tab),entryKey=sourcePath?(state?.entryKey??state?.backKey??loc.key):loc.key,entry=scope+':'+entryKey
   const memory=recall<View>(entry)??(state?.tabReturn?recall<View>(scope):undefined)
-  const [filterState,setFilters]=useState<{key:string,value:Filters}>(()=>({key:entry,value:memory?.filters??state?.filters??{query:'',group:'',source:'',status:'',grid:true}}))
-  const filters=filterState.key===entry?filterState.value:memory?.filters??filterState.value
-  const {query,group,source,status,grid}=filters
+  const normFilters=(v?:Partial<Filters>):Filters=>({query:'',group:'',source:'',section:'',status:'',grid:true,...v})
+  const [filterState,setFilters]=useState<{key:string,value:Filters}>(()=>({key:entry,value:normFilters(memory?.filters??state?.filters)}))
+  const filters=filterState.key===entry?filterState.value:normFilters(memory?.filters??filterState.value)
+  const {query,group,source,section,status,grid}=filters
   function change(patch:Partial<Filters>){setFilters({key:entry,value:{...filters,...patch}})}
   const track=reading.find(r=>r.id===b.id)
   const resume=state?.resume&&saved&&url(saved)===url(p)?saved:undefined
@@ -305,26 +315,46 @@ function Reader({m}:{m:StudyModel}){
   const count=(list:Set<string>)=>[...list].filter(k=>units.has(k)).length
   const overdue=useMemo(()=>queue(data,result,now).ready.filter(c=>c.id.startsWith(b.id+'/')),[data,result,now,b.id])
   const places=m.places
-  const sourceMatches=(r:Unit['refs'][number])=>(!source||r.label===source)&&(!group||String(r.group)===group)
-  const sourceOrder=(u:Unit)=>u.refs.find(sourceMatches)?.order??u.order
-  const rows=m.units.filter(u=>{
-    if(p.tab!=='scene'&&p.tab!==(u.kind==='read'?'kanji':u.kind==='lookup'?'word':u.kind))return false
-    if(!searchable(u,query)||!u.refs.some(sourceMatches))return false
+  const tabUnits=useMemo(()=>m.units.filter(u=>p.tab==='scene'||p.tab===(u.kind==='read'?'kanji':u.kind==='lookup'?'word':u.kind)),[m.units,p.tab])
+  const sf=useMemo(()=>sanitizeFilter({source,section,group},tabUnits,pack.sources),[source,section,group,tabUnits,pack.sources])
+  const srcOpts=useMemo(()=>sourceOptions(tabUnits,pack.sources),[tabUnits,pack.sources])
+  const secOpts=useMemo(()=>sectionOptions(tabUnits,sf.source,pack.sources),[tabUnits,sf.source,pack.sources])
+  const grpOpts=useMemo(()=>groupOptions(tabUnits,sf.source,sf.section,pack.sources),[tabUnits,sf.source,sf.section,pack.sources])
+  const sfChips=useMemo(()=>describeSourceFilter(sf,tabUnits,pack.sources),[sf,tabUnits,pack.sources])
+  function changeSource(patch:Partial<SourceFilter>){
+    const next=sanitizeFilter({...sf,...patch},tabUnits,pack.sources)
+    change({source:next.source,section:next.section,group:next.group})
+  }
+  const rows=tabUnits.filter(u=>{
+    if(!searchable(u,query)||!unitMatchesFilter(u,sf,pack.sources))return false
     if(!status)return true
     const key=b.id+'/'+u.id
     return status==='Sao'?stars.includes(key):status==='Đã xem'?seen.has(u.id):status==='Đã trả lời'?answered.has(u.id):status==='Chưa trả lời'?eligible.has(u.id)&&!answered.has(u.id):status==='Đã chọn'?cards.some(c=>c.id.startsWith(key+'/')):status==='Cần luyện lại'?needs.has(u.id):status==='Chỉ tra'?!u.targets.length:errors.some(e=>!e.fixed&&e.key.startsWith(key+'/'))
   })
-  if(source)rows.sort((a,b)=>sourceOrder(a)-sourceOrder(b))
+  if(hasSourceFilter(sf))rows.sort((a,b)=>(primaryRef(a,sf,pack.sources)?.order??a.order)-(primaryRef(b,sf,pack.sources)?.order??b.order))
   const rowPath=(u:Unit)=>{
-    const refs=places.get(u.id)!,v=refs.find(x=>u.refs.some(r=>r.id===x.anchor&&sourceMatches(r)))??refs[0]
+    const hit=primaryRef(u,sf,pack.sources)
+    const refs=places.get(u.id)!,v=(hit&&refs.find(x=>x.anchor===hit.id))??refs[0]
     return url({...v,tab:p.tab})
+  }
+  function practiceScope(){
+    if(!rows.length)return
+    const key=crypto.randomUUID()
+    const scopeLabel=[pack.title.split(' · ')[0],labels[p.tab].vi,...sfChips.map(c=>c.label),status||'',query.trim()?'Đã tìm kiếm':''].filter(Boolean).join(' · ')
+    const payload:PracticeHandoff={
+      deckId:b.id,stamp:b.stamp,tab:p.tab,filter:sf,status,hasQuery:!!query.trim(),
+      itemIds:rows.map(u=>u.id),label:scopeLabel,backPath:loc.pathname
+    }
+    keep('handoff:'+key,payload)
+    nav('/practice/'+b.id,{state:{handoff:key,from:p,backKey:entryKey,backPath:loc.pathname}})
   }
   const rank=rows.findIndex(u=>u.id===x?.id)
   const [expanded,expand]=useState(!!memory?.expanded)
   const {list,detail,dialog}=useStudyFrame(b,p,base,scope,entry,filters,memory,expanded,scene?p.anchor:x?.id,rank,resume,close)
   const starKey=b.id+'/'+x?.id
   const active=stars.includes(starKey)
-  const enabled=[group,source,status].filter(Boolean).length
+  const enabled=[sf.section,sf.group,status].filter(Boolean).length
+  const anyFilter=hasSourceFilter(sf)||!!status||!!query.trim()
   const rowState={...state,base,entryKey,backKey:x||state?.returnTo||state?.searchReturn?state?.backKey:entryKey,row:true,resume:false,stepping:false}
   function step(delta:number){
     const next=rows[rank+delta]
@@ -372,17 +402,19 @@ function Reader({m}:{m:StudyModel}){
       {!scene&&<div className="filterBar">
         <div className="searchLine">
           <input type="search" aria-label="Tìm mục" value={query} placeholder="Tìm mục · Nhật, Việt, kana…" onChange={e=>change({query:e.target.value})}/>
-          <button className="secondary" aria-expanded={expanded} onClick={()=>expand(!expanded)}><SlidersHorizontal size={16}/>Bộ lọc{enabled?' ('+enabled+')':''}</button>
+          {!!srcOpts.length&&<select className="sourcePrimary" aria-label="Nguồn" value={sf.source} onChange={e=>changeSource({source:e.target.value})}><option value="">Mọi nguồn</option>{srcOpts.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>}
+          <button className="secondary" aria-expanded={expanded} onClick={()=>expand(!expanded)}><SlidersHorizontal size={16}/>Tùy chỉnh{enabled?' ('+enabled+')':''}</button>
         </div>
         {expanded&&<div className="filterFields">
-          <select aria-label="Nhóm" value={group} onChange={e=>change({group:e.target.value})}><option value="">Mọi nhóm</option>{Array.from(new Set(m.units.flatMap(u=>u.refs.map(r=>r.group)))).sort((a,b)=>a-b).map(k=><option key={k} value={k}>Nhóm {k}</option>)}</select>
-          <select aria-label="Nguồn" value={source} onChange={e=>change({source:e.target.value})}><option value="">Mọi nguồn</option>{Array.from(new Set(m.units.flatMap(u=>u.refs.map(r=>r.label)))).map(k=><option key={k}>{k}</option>)}</select>
+          {!!secOpts.length&&<select aria-label="Phần" value={sf.section} onChange={e=>changeSource({section:e.target.value})}><option value="">Mọi phần</option>{secOpts.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>}
+          {!!grpOpts.length&&<select aria-label="Nhóm" value={sf.group} onChange={e=>changeSource({group:e.target.value})}><option value="">Mọi nhóm</option>{grpOpts.map(g=><option key={g.key} value={g.key}>{g.label}</option>)}</select>}
           <select aria-label="Trạng thái" value={status} onChange={e=>change({status:e.target.value})}><option value="">Mọi trạng thái</option>{['Sao','Đã xem','Đã trả lời','Chưa trả lời','Đã chọn','Chỉ tra','Còn lỗi','Cần luyện lại'].map(k=><option key={k}>{k}</option>)}</select>
         </div>}
         <div className="filterInfo"><span role="status">{rows.length} mục</span>
-          {group&&<button onClick={()=>change({group:''})}>Nhóm {group} ×</button>}
-          {source&&<button onClick={()=>change({source:''})}>{source} ×</button>}
+          {!state?.edition&&<button type="button" className="secondary practiceScopeBtn" disabled={!rows.length} onClick={practiceScope}>Luyện phần này</button>}
+          {sfChips.map(c=><button key={c.field} onClick={()=>changeSource({[c.field]:''})}>{c.label} ×</button>)}
           {status&&<button onClick={()=>change({status:''})}>{status} ×</button>}
+          {anyFilter&&<button className="textlink" onClick={()=>change({query:'',source:'',section:'',group:'',status:''})}>Đặt lại</button>}
           {p.tab==='kanji'&&<button className="textlink" onClick={()=>change({grid:!grid})}>{grid?'Danh sách':'Lưới'}</button>}
         </div>
       </div>}

@@ -57,13 +57,16 @@
 .emptyDetail p,.noMatch{color:var(--muted);max-width:34ch}
 .noMatch{padding:20px}
 .filterBar{padding:12px 16px 4px;border-bottom:1px solid var(--line);max-height:55%;overflow:auto}
-.searchLine input,.filterFields select{min-width:0;width:100%;border:1px solid var(--edge);background:var(--card);color:var(--ink);border-radius:10px;min-height:44px;padding:8px 12px}
-.searchLine input{flex:1}
-.filterFields{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:6px;padding-top:8px}
-.filterFields select{font-size:14px;padding:4px}
-.filterInfo{min-height:36px;font-size:14px;font-weight:500;flex-wrap:wrap;color:var(--muted);gap:4px}
+.searchLine input,.searchLine .sourcePrimary,.filterFields select{min-width:0;width:100%;border:1px solid var(--edge);background:var(--card);color:var(--ink);border-radius:10px;min-height:44px;padding:8px 12px}
+.searchLine input{flex:1 1 180px}
+.searchLine .sourcePrimary{flex:0 1 148px;font-size:14px;padding:8px 10px}
+.filterFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;padding-top:8px}
+.filterFields select{font-size:14px;padding:4px 8px}
+.filterInfo{min-height:36px;font-size:14px;font-weight:500;flex-wrap:wrap;color:var(--muted);gap:6px}
 .filterInfo button{background:var(--wash);color:var(--green);border-radius:8px;padding:4px 8px}
-.filterInfo .textlink{margin-left:auto}
+.filterInfo .practiceScopeBtn{min-height:34px;padding:4px 12px;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--edge)}
+.filterInfo .practiceScopeBtn:hover:not(:disabled){border-color:var(--green);color:var(--green)}
+.filterInfo .textlink{margin-left:auto;background:none;padding:4px 6px}
 .listScroll,.detailScroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-anchor:none;outline-offset:-3px}
 .listScroll{padding:0 8px 12px}
 .workstation .wordList a{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto;gap:2px 12px;border:0;border-bottom:1px solid var(--line);margin:0;border-radius:0;padding:10px 12px;min-height:68px}
@@ -126,7 +129,10 @@
 .lookupHead,.stepBar,.sourceReturn{gap:6px;padding:6px 10px}
 .lookupHead button span,.sourceReturn>span{display:none}
 .stepBar :is(.primary,.secondary),.shell .searchLine .secondary,.sourceReturn .secondary{font-size:14px;padding:8px 10px;gap:4px}
-.workstation .filterBar{padding:8px 10px 0}
+.searchLine{flex-wrap:wrap;gap:6px}
+.searchLine input{flex:1 1 100%}
+.searchLine .sourcePrimary{flex:1 1 0}
+.workstation .filterBar{padding:8px 10px 4px}
 .workstation .detailScroll>.sheet{padding:16px}
 .workstation .wordList a{font-size:15px;padding-inline:8px}
 .workstation .stats>aside,.workstation .journey>.sheet{max-height:60dvh}
@@ -257,17 +263,12 @@
 .shell .reader.page .controls strong{font-size:12px}
 }
 
-@media(min-width:1050px) and (min-height:680px){
-.shell .srsRun:has(.srsCard){max-width:1120px}
-.shell .srsRun .srsCard{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,42%);grid-auto-rows:max-content;column-gap:24px}
-.shell .srsRun .srsCard>*{grid-column:1}
-.shell .srsRun .srsCard>.ratePanel{grid-column:2;grid-row:1/6;border-inline-start:1px solid var(--line);padding-inline-start:20px}
-.shell .srsRun .questionSide .srsDraft{grid-column:2;grid-row:1/2;align-self:start}
-.shell .srsRun .questionSide .reveal{grid-column:2;grid-row:2/3;align-self:start;margin:16px auto}
-.shell .ratePanel .srsRatings{grid-template-columns:repeat(2,minmax(0,1fr))}
-.shell .ratePanel .srsRatings time{font-size:13px}
-.shell .srsAnswer .srsActions{margin-block:6px}
-}
+.handoffBar{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;border-inline-start:4px solid var(--green)}
+.handoffBar.warning{border-inline-start-color:var(--accent);background:var(--peach);color:var(--accent)}
+.handoffBar p{margin:2px 0 0;font-size:14px}
+.setupChips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.setupChips button:not(.textlink){background:var(--wash);color:var(--green);border-radius:8px;padding:4px 10px;font-size:13px;min-height:34px}
+.altModes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:14px}
 .shell .flashFace{border-block:1px solid var(--line);margin-top:16px}
 .shell .flashFace:focus-visible{outline-offset:-3px}
 .shell .runContent .flash .task{margin-top:4px}

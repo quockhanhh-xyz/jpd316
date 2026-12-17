@@ -7,11 +7,11 @@ import {effective,phase,queue,time,timing,type SessionSrs} from './reviewPlan.ts
 import {Notice,useReview} from './reviewContext.tsx'
 import {BackReview,Explanation,NextTime} from './review.tsx'
 
-function interval(ms:number){
-  const mins=Math.round(ms/60000)
+function shortInterval(ms:number){
+  const mins=Math.max(1,Math.round(ms/60000))
   if(mins<60)return mins+' phút'
-  if(mins<1440)return Math.floor(mins/60)+' giờ'+(mins%60?' '+mins%60+' phút':'')
-  return Math.floor(mins/1440)+' ngày'+(mins%1440>=60?' '+Math.floor(mins%1440/60)+' giờ':'')
+  if(mins<1440)return Math.round(mins/60)+' giờ'
+  return Math.round(mins/1440)+' ngày'
 }
 function SessionView({s}:{s:SessionSrs}){
   const {result,data,now,send,busy,engine,notice}=useReview()
@@ -35,7 +35,7 @@ function SessionView({s}:{s:SessionSrs}){
   const undo=()=>send({type:'undo',session:s})
   const flip=()=>!composing.current&&send({type:'flip',session:s})
   const grade=(rating:RatingValue)=>!composing.current&&send({type:'grade',session:s,rating})
-  const undoButton=s.undo&&<button className="textlink undo" disabled={busy} onClick={undo}><Undo2 size={17}/>Hoàn tác lần chấm gần nhất</button>
+  const undoButton=s.undo&&<button className="textlink undo" aria-label="Hoàn tác lần chấm gần nhất" disabled={busy} onClick={undo}><Undo2 size={17}/>Hoàn tác</button>
   const sync=useRef(false)
   useEffect(()=>{
     if(!s.ended&&!c&&!sync.current&&!busy&&engine){
@@ -102,26 +102,39 @@ function SessionView({s}:{s:SessionSrs}){
       <div className="titleLine"><span className="eyebrow">{labelsSrs[t.skill]}</span><span>{phase[c.card.state]} · Còn {q.ready.length} thẻ</span></div>
       <div className="srsPrompt">
         <h1 tabIndex={-1} ref={focus} lang={t.skill==='reverse'?'vi':'ja'}>{t.front}</h1>
-        <p>{t.task}</p>
+        {!s.back&&<p>{t.task}</p>}
       </div>
-      {s.back?<>{draft&&<p>Nháp của bạn · {draft}</p>}<Explanation t={t} c={c}/>
-        <div className="ratePanel"><h3>Bạn đã nhớ thế nào trước khi lật?</h3>
+      {s.back?<>{draft&&<p className="srsDraftEcho">Nháp · {draft}</p>}<Explanation t={t} c={c} compact/>
+        <div className="ratePanel">
         <div className="srsRatings">{estimates.map(({grade:n,card})=>
           <button key={n} disabled={busy} aria-label={ratings[n][0]} aria-describedby={'rating-'+n} onClick={e=>{if(e.detail<=1)void grade(n)}}>
-            <b><kbd>{n}</kbd> {ratings[n][0]} <small>{ratings[n][1]}</small></b>
-            <span id={'rating-'+n}><strong>{interval(+card.dueAt-preview)}</strong>
-            <time dateTime={card.dueAt.toISOString()}>{time(card.dueAt)}</time>
-            <small>{ratings[n][2]}</small></span>
+            <b>{ratings[n][0]}</b>
+            <time id={'rating-'+n} dateTime={card.dueAt.toISOString()}>{shortInterval(+card.dueAt-preview)}</time>
           </button>)}</div>
-        <p className="srsMeta">Dự kiến theo giờ Việt Nam · Nhấn 1–4 hoặc chọn một mức. Hạn được tính tại lúc chấm.</p></div>
+        </div>
       </>:<>
         <input className="srsDraft" value={draft} placeholder="Gõ nháp nếu muốn…" aria-label="Nháp" autoComplete="off" spellCheck={false}
           onCompositionStart={()=>{composing.current=true}} onCompositionEnd={()=>{composing.current=false}} onChange={e=>setDraft(e.target.value)}/>
-        <button className="primary reveal" disabled={busy} aria-keyshortcuts="Space" onClick={e=>{if(e.detail<=1)void flip()}}><Eye size={18}/>Hiện đáp án <kbd aria-hidden="true">Space</kbd></button>
+        <button className="primary reveal" disabled={busy} aria-keyshortcuts="Space" onClick={e=>{if(e.detail<=1)void flip()}}><Eye size={18}/>Hiện đáp án</button>
       </>}
     </section>
-    <div className="srsFooter"><button className="textlink" disabled={busy} onClick={e=>{if(e.detail<=1)void send({type:'skip',session:s})}}><SkipForward size={16}/>Bỏ qua</button>
-      {undoButton}<button className="textlink" disabled={busy} onClick={()=>send({type:'finish',session:s})}>Kết thúc sớm</button></div>
+    <div className="srsFooter">
+      {undoButton}
+      <details className="srsHelp"><summary>Cách chấm</summary>
+        <div className="srsHelpPanel">
+          <p>Phím tắt: Space hiện đáp án · 1 Quên · 2 Khó · 3 Nhớ · 4 Dễ · Ctrl+Z hoàn tác · Esc tạm dừng.</p>
+          <p>Hạn dự kiến tính theo giờ Việt Nam tại thời điểm chấm:</p>
+          <ul>{grades.map(n=>{
+            const est=estimates.find(x=>x.grade===n)
+            return <li key={n}><b>{n} · {ratings[n][0]} ({ratings[n][1]})</b> — {ratings[n][2]}{est?' · Hạn dự kiến: '+time(est.card.dueAt):''}</li>
+          })}</ul>
+        </div>
+      </details>
+      <div className="srsFooterEnd">
+        <button className="textlink" disabled={busy} onClick={e=>{if(e.detail<=1)void send({type:'skip',session:s})}}><SkipForward size={16}/>Bỏ qua</button>
+        <button className="textlink" disabled={busy} onClick={()=>send({type:'finish',session:s})}>Kết thúc sớm</button>
+      </div>
+    </div>
     {!!s.skipped.length&&<p className="srsMeta">{s.skipped.length} thẻ đã bỏ qua vẫn giữ hạn và chờ phiên khác.</p>}
   </main>
 }

@@ -12,6 +12,8 @@ import {useDrills} from './drillContext.tsx'
 import {createRun,type Run} from './drillSession.ts'
 import {modes,standard,pool,choose,type Filter,type Mode} from './drillPlan.ts'
 import {skills,subjects,type Group,type Skill} from './demo/drills.ts'
+import {internal,recall} from './navigation.tsx'
+import {describeSourceFilter,emptySourceFilter,groupOptions,hasSourceFilter,questionMatchesFilter,sanitizeFilter,sectionOptions,sourceOptions,type PracticeHandoff,type SourceFilter} from './sourceFilters.ts'
 
 export const icons={guide:BookOpenCheck,cards:Layers3,write:PencilLine,match:Shuffle,exam:ClipboardList}
 const info={guide:'Nhận diện trước, tự trả lời sau, nhắc lại câu sai.',
@@ -19,8 +21,13 @@ const info={guide:'Nhận diện trước, tự trả lời sau, nhắc lại c�
   write:'Gõ đúng dạng chữ và đối chiếu ngay phần khác nhau.',
   match:'Ghép từ với nghĩa hoặc cách đọc, tối đa 6 cặp.',
   exam:'Làm theo thứ tự tùy ý, sửa bài trước khi nộp.'}
-export function ReturnReading({place}:{place?:Place}){
-  return place?<Link className="textlink" to={url(place)} state={{resume:true,focus:'origin'}}><ArrowLeft size={16}/>Về chỗ đang đọc</Link>:null
+export function ReturnReading({place,backPath,backKey}:{place?:Place,backPath?:string,backKey?:string}){
+  const nav=useNavigate()
+  const target=backPath??(place?url(place):undefined)
+  if(!target)return null
+  return <Link className="textlink" to={target} state={{resume:true,focus:'origin'}} onClick={e=>{
+    if(backPath&&internal(backKey)&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();nav(-1)}
+  }}><ArrowLeft size={16}/>{backPath?'Về danh sách đã lọc':'Về chỗ đang đọc'}</Link>
 }
 export function Sessions({list}:{list:Run[]}){
   return <details className="archive"><summary>Các phiên đã lưu ({list.length})</summary>
@@ -35,18 +42,59 @@ export function Setup(){
   const origin:Place|undefined=activeBook?safeFrom(activeBook,loc.state?.from??saved):loc.state?.from??saved
   const item=deck.items.find(x=>x.id===origin?.item)
   const local=loc.state?.single&&item
+  const handoffKey=loc.state?.handoff as string|undefined
+  const [handoffCleared,clearHandoff]=useState(false)
+  const rawHandoff=handoffKey&&!handoffCleared?recall<PracticeHandoff>('handoff:'+handoffKey):undefined
+  const handoff=rawHandoff&&rawHandoff.deckId===deck.id?rawHandoff:undefined
+  const handoffLost=!!handoffKey&&!handoffCleared&&(!handoff||(!!activeBook&&handoff.stamp!==activeBook.book.stamp))
   const [f,set]=useState<Filter>({...standard,only:loc.state?.only,current:item?.id,scope:local?'current':'all',
     mode:local&&item.kind!=='grammar'&&bank.some(q=>q.itemId===item.id&&q.form==='type'&&q.approved)?'write':'guide',skill:local&&item.kind==='word'&&bank.some(q=>q.itemId===item.id&&q.skill==='reading'&&q.approved)?'reading':'all'})
   const [confirm,setConfirm]=useState(false)
   const navigate=useNavigate()
   const seed=useMemo(()=>crypto.getRandomValues(new Uint32Array(1))[0],[])
-  const stats=progress(bank,runs)
-  const weak=[...new Set([...stats.weak,...errors.filter(x=>!x.fixed).map(x=>x.key)])]
-  const [source,chooseSource]=useState('')
-  const [section,group]=useState(String(loc.state?.section??''))
+  const stats=useMemo(()=>progress(bank,runs),[bank,runs])
+  const weak=useMemo(()=>[...new Set([...stats.weak,...errors.filter(x=>!x.fixed).map(x=>x.key)])],[stats.weak,errors])
+  const [sfState,setSf]=useState<SourceFilter>(()=>({source:'',section:'',group:String(loc.state?.section??'')}))
   const [activity,topic]=useState<string>(loc.state?.activity??'')
-  const available=pool(bank.filter(q=>(!section&&!source||q.group!=='story'&&!!activeBook?.units.find(x=>x.id===q.itemId)?.refs.some(r=>(!source||r.source===source)&&(!section||String(r.group)===section)))&&(!activity||q.activity===activity||activeBook?.units.find(x=>x.id===q.itemId)?.activities?.includes(activity))),f,stars,weak)
-  const selected=choose(available,f,seed,stats.last)
+  const packSources=activeBook?.book.pack.sources
+  const eligibleUnits=useMemo(()=>activeBook?activeBook.units.filter(u=>u.targets.some(t=>t.checked)&&(!f.groups.length||f.groups.includes(u.kind as Group))):[],[activeBook,f.groups])
+  const sf=useMemo(()=>sanitizeFilter(sfState,eligibleUnits,packSources),[sfState,eligibleUnits,packSources])
+  const srcOpts=useMemo(()=>sourceOptions(eligibleUnits,packSources),[eligibleUnits,packSources])
+  const secOpts=useMemo(()=>sectionOptions(eligibleUnits,sf.source,packSources),[eligibleUnits,sf.source,packSources])
+  const grpOpts=useMemo(()=>groupOptions(eligibleUnits,sf.source,sf.section,packSources),[eligibleUnits,sf.source,sf.section,packSources])
+  const activeChips=useMemo(()=>describeSourceFilter(sf,eligibleUnits,packSources),[sf,eligibleUnits,packSources])
+  const updateSf=(patch:Partial<SourceFilter>)=>{setSf(sanitizeFilter({...sf,...patch},eligibleUnits,packSources));setConfirm(false)}
+  const handoffInfo=useMemo(()=>{
+    if(!handoff||handoffLost)return undefined
+    const setIds=new Set(handoff.itemIds)
+    const qs=bank.filter(q=>q.approved&&q.group!=='story'&&setIds.has(q.itemId))
+    const trainable=new Set(qs.map(q=>q.itemId))
+    const selectedUnits=activeBook?activeBook.units.filter(u=>setIds.has(u.id)):[]
+    const lookupOnly=selectedUnits.filter(u=>!u.targets.length).length
+    const locked=selectedUnits.filter(u=>!!u.targets.length&&!trainable.has(u.id)).length
+    return {questionIds:qs.map(q=>q.id),trainable:trainable.size,selected:handoff.itemIds.length,lookupOnly,locked}
+  },[handoff,handoffLost,bank,activeBook])
+  const effectiveFilter=useMemo<Filter>(()=>handoffInfo?{...f,only:handoffInfo.questionIds,scope:'all',groups:[]}:f,[f,handoffInfo])
+  const filteredBank=useMemo(()=>{
+    if(handoffLost)return []
+    if(handoffInfo)return bank
+    const useSource=hasSourceFilter(sf)
+    return bank.filter(q=>
+      (!useSource||questionMatchesFilter(q,activeBook,sf))&&
+      (!activity||q.activity===activity||activeBook?.units.find(x=>x.id===q.itemId)?.activities?.includes(activity))
+    )
+  },[bank,activeBook,sf,activity,handoffInfo,handoffLost])
+  const available=useMemo(()=>handoffLost?[]:pool(filteredBank,effectiveFilter,stars,weak),[handoffLost,filteredBank,effectiveFilter,stars,weak])
+  const selected=useMemo(()=>handoffLost?[]:choose(available,effectiveFilter,seed,stats.last),[handoffLost,available,effectiveFilter,seed,stats.last])
+  const altModes=useMemo(()=>{
+    if(selected.length||handoffLost)return [] as Mode[]
+    return (['guide','cards','write','match','exam'] as Mode[]).filter(m=>{
+      if(m===f.mode)return false
+      const probe:Filter={...effectiveFilter,mode:m,skill:'all',direction:'meaning',count:m==='match'?6:5}
+      const rows=pool(filteredBank,probe,stars,weak)
+      return choose(rows,probe,seed,stats.last).length>0
+    })
+  },[selected.length,handoffLost,f.mode,effectiveFilter,filteredBank,stars,weak,seed,stats.last])
   const matching=f.mode==='match'
   const directed=matching||f.mode==='cards'
   const active=runs.filter(r=>!r.editions&&r.stage!=='done')
@@ -54,23 +102,44 @@ export function Setup(){
   const groupCount=new Set(available.map(q=>q.itemId)).size
   const label=matching?'cặp':f.mode==='cards'?'thẻ':'câu'
   const scopes:[Filter['scope'],string][]=[['all','Cả bài'],['current','Mục đang xem'],['stars','Đã đánh dấu'],['weak','Cần luyện lại']]
+  function goBack(){
+    if(loc.state?.backPath&&internal(loc.state?.backKey)){navigate(-1);return}
+    if(loc.state?.backPath){navigate(loc.state.backPath);return}
+    if(origin)navigate(url(origin),{state:{resume:true,focus:'origin'}})
+  }
   function begin(){
-    if(!selected.length)return
+    if(!selected.length||handoffLost)return
     if(active.length&&!confirm){setConfirm(true);return}
     const topicId=activity||loc.state?.topic
     const contexts=Object.fromEntries(selected.flatMap(q=>{
       const o=q.origins?.find(v=>v.activity===topicId)
       return o?[[q.id,o]]:[]
     }))
-    const r=createRun(selected,f.only&&loc.state?.journey?{...f,journey:loc.state.journey}:f,deck,seed,origin,undefined,contexts)
+    const runFilter=effectiveFilter.only&&loc.state?.journey?{...effectiveFilter,journey:loc.state.journey}:effectiveFilter
+    const r=createRun(selected,runFilter,deck,seed,origin,undefined,contexts)
     create(r)
     navigate(runPath(r.id))
   }
-  const custom=!!(activity||section||source||f.groups.length||(directed&&f.direction==='reading'))
+  const custom=!!(activity||sf.section||sf.group||f.groups.length||(directed&&f.direction==='reading'))
   return <main className="page drillPage">
     <PracticeSwitch mode="single"/>
     <div className="titleLine"><h1>Luyện tập</h1><DrillLinks/></div>
-    <div className="titleLine"><p className="muted">{deck.lesson.title}{deck.id==='station-demo'?' · Bài học thử tự biên soạn':' · Học liệu riêng'}</p><ReturnReading place={origin}/></div>
+    <div className="titleLine"><p className="muted">{deck.lesson.title}{deck.id==='station-demo'?' · Bài học thử tự biên soạn':''}</p><ReturnReading place={origin} backPath={loc.state?.backPath} backKey={loc.state?.backKey}/></div>
+    {handoffLost&&<div className="card handoffBar warning" role="alert">
+      <p>Không còn giữ phạm vi đã chọn sau khi tải lại hoặc cập nhật bài. Chọn lại phạm vi để tránh luyện nhầm cả bài.</p>
+      <div className="srsActions">
+        {(loc.state?.backPath||origin)&&<button type="button" className="secondary" onClick={goBack}>Quay lại chọn phạm vi</button>}
+        <button type="button" className="textlink" onClick={()=>clearHandoff(true)}>Xóa phạm vi, luyện cả bài</button>
+      </div>
+    </div>}
+    {handoff&&handoffInfo&&<div className="card handoffBar" role="region" aria-label="Phạm vi đang luyện">
+      <div><strong>{handoff.label}</strong>
+        <p className="muted">{handoffInfo.trainable}/{handoffInfo.selected} mục luyện được{handoffInfo.lookupOnly?' · '+handoffInfo.lookupOnly+' chỉ tra':''}{handoffInfo.locked?' · '+handoffInfo.locked+' đang khóa':''}</p></div>
+      <div className="srsActions">
+        <button type="button" className="secondary" onClick={goBack}>Đổi bộ lọc</button>
+        <button type="button" className="textlink" onClick={()=>{clearHandoff(true);setConfirm(false)}}>Xóa phạm vi</button>
+      </div>
+    </div>}
     <div className="setupGrid">
       <div className="modeList" aria-label="Chế độ luyện">
         {(['guide','cards','write','match','exam'] as Mode[]).map(k=>{
@@ -81,24 +150,27 @@ export function Setup(){
       </div>
       <section className="card configuration">
         <h2>{modes[f.mode]}</h2><p className="muted">{info[f.mode]}</p>
-        <fieldset><legend>Phạm vi</legend><div className="chips">
-          {scopes.map(([k,t])=><button className="pick" key={k} aria-pressed={f.scope===k} disabled={k==='current'&&!item}
-            onClick={()=>edit({scope:k,groups:[]})}>{k==='stars'&&<Star size={15}/>}{t}{k==='current'&&item&&<span lang="ja">{item.ja}</span>}</button>)}
-        </div></fieldset>
+        {!handoff&&!handoffLost&&<>
+          <fieldset><legend>Phạm vi</legend><div className="chips">
+            {scopes.map(([k,t])=><button className="pick" key={k} aria-pressed={f.scope===k} disabled={k==='current'&&!item}
+              onClick={()=>edit({scope:k,groups:[]})}>{k==='stars'&&<Star size={15}/>}{t}{k==='current'&&item&&<span lang="ja">{item.ja}</span>}</button>)}
+          </div></fieldset>
+          {activeBook&&!!srcOpts.length&&<label className="skillSelect">Nguồn
+            <select aria-label="Nguồn" value={sf.source} onChange={e=>updateSf({source:e.target.value})}><option value="">Mọi nguồn</option>{srcOpts.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>
+          </label>}
+        </>}
         {directed?!matching&&<fieldset><legend>Chiều thẻ</legend><div className="chips">
           <button className="pick" aria-pressed={f.direction==='meaning'} onClick={()=>edit({direction:'meaning'})}>Nhật → Việt</button>
           <button className="pick" aria-pressed={f.direction==='reverse'} onClick={()=>edit({direction:'reverse'})}>Việt → Nhật</button>
         </div></fieldset>:null}
         <details className="advanced"><summary>Tùy chỉnh{custom?' · Đang lọc':''}</summary>
-          {activeBook&&<>
-            <label className="skillSelect">Hoạt động<select value={activity} onChange={e=>{topic(e.target.value);setConfirm(false)}}><option value="">Mọi hoạt động</option>{activeBook.book.pack.activities.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
-            <p>{f.only?'Tự nhớ nhóm đã chọn':activity?'Luyện toàn hoạt động':'Luyện theo phạm vi đã chọn'}</p>
+          {activeBook&&!handoff&&!handoffLost&&<>
+            <label className="skillSelect">Hoạt động<select aria-label="Hoạt động" value={activity} onChange={e=>{topic(e.target.value);setConfirm(false)}}><option value="">Mọi hoạt động</option>{activeBook.book.pack.activities.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
             {f.only&&<button className="textlink" onClick={()=>edit({only:undefined})}>Bỏ giới hạn nhóm vừa học · {groupCount} mục</button>}
-            {deck.id!=='station-demo'&&<label className="skillSelect">Nhóm nguồn<select value={section} onChange={e=>{group(e.target.value);setConfirm(false)}}><option value="">Tất cả nhóm</option>{Array.from(new Set(activeBook?.units.flatMap(x=>x.refs.filter(r=>!source||r.source===source).map(r=>r.group)))).sort().map(k=><option value={k} key={k}>Nhóm {k}</option>)}</select></label>}
-            <label className="skillSelect">Nguồn học<select value={source} onChange={e=>{chooseSource(e.target.value);group('');setConfirm(false)}}><option value="">Mọi nguồn</option>{activeBook.book.pack.sources.map(s=><option value={s.id} key={s.id}>{s.title}</option>)}</select></label>
-            {section&&<small>{activeBook.book.pack.sources.find(s=>s.id===source)?.title??'Gộp các nguồn có cùng số nhóm'} · Nhóm {section}</small>}
+            {!!secOpts.length&&<label className="skillSelect">Phần<select aria-label="Phần" value={sf.section} onChange={e=>updateSf({section:e.target.value})}><option value="">Mọi phần</option>{secOpts.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>}
+            {deck.id!=='station-demo'&&!!grpOpts.length&&<label className="skillSelect">Nhóm<select aria-label="Nhóm" value={sf.group} onChange={e=>updateSf({group:e.target.value})}><option value="">Mọi nhóm</option>{grpOpts.map(g=><option key={g.key} value={g.key}>{g.label}</option>)}</select></label>}
           </>}
-          {f.scope!=='current'&&<fieldset><legend>Nhóm kiến thức <small>Có thể chọn nhiều</small></legend>
+          {!handoff&&!handoffLost&&f.scope!=='current'&&<fieldset><legend>Loại kiến thức <small>Có thể chọn nhiều</small></legend>
             <div className="chips">{(Object.keys(subjects) as Group[]).map(k=><button key={k} className="pick" aria-pressed={f.groups.includes(k)}
               onClick={()=>edit({groups:f.groups.includes(k)?f.groups.filter(g=>g!==k):[...f.groups,k]})}>{f.groups.includes(k)&&<Check size={15}/>}{subjects[k]}</button>)}</div></fieldset>}
           {directed&&<fieldset><legend>{matching?'Ghép từ với':'Chiều đọc'}</legend><div className="chips">
@@ -106,6 +178,12 @@ export function Setup(){
             <button className="pick" aria-pressed={f.direction==='reading'} onClick={()=>edit({direction:f.direction==='reading'&&!matching?'meaning':'reading'})}>{matching?'Cách đọc':'Chữ → Cách đọc'}</button>
           </div></fieldset>}
         </details>
+        {!handoff&&!handoffLost&&(hasSourceFilter(sf)||!!activity||!!f.groups.length)&&<div className="setupChips">
+          {activeChips.map(c=><button key={c.field} type="button" onClick={()=>updateSf({[c.field]:''})}>{c.label} ×</button>)}
+          {activity&&<button type="button" onClick={()=>{topic('');setConfirm(false)}}>{activeBook?.book.pack.activities.find(a=>a.id===activity)?.title??activity} ×</button>}
+          {f.groups.map(g=><button key={g} type="button" onClick={()=>edit({groups:f.groups.filter(x=>x!==g)})}>{subjects[g]} ×</button>)}
+          <button type="button" className="textlink" onClick={()=>{setSf(emptySourceFilter);topic('');edit({groups:[]})}}>Đặt lại</button>
+        </div>}
         {!directed&&<label className="skillSelect">Kỹ năng
           <select value={f.skill} onChange={e=>edit({skill:e.target.value as Filter['skill']})}><option value="all">Tất cả kỹ năng phù hợp</option>
             {(Object.keys(skills) as Skill[]).filter(k=>f.mode!=='write'||bank.some(q=>q.skill===k&&q.form==='type')).map(k=>
@@ -113,15 +191,21 @@ export function Setup(){
         <fieldset><legend>Số lượng</legend><div className="chips">{(matching?[2,3,4,5,6]:[1,2,3,5,10,0]).map(n=>
           <button className="pick" key={n} aria-pressed={f.count===n} onClick={()=>edit({count:n})}>{n?n+' '+label:'Tất cả'}</button>)}</div></fieldset>
         <div className="availability" role="status"><strong>{groupCount} mục kiến thức · {available.length} {label} khả dụng</strong>
-          {f.only&&<p>Đề bao phủ {new Set(selected.map(q=>q.itemId)).size}/{loc.state?.groupSize??groupCount} mục. Mục thiếu kỹ năng phù hợp, tạm ngừng hoặc dùng chung mục tiêu chỉ được tính khi có câu riêng.</p>}
-          {selected.length>0?<p>Phiên này gồm {selected.length} {label}.{f.scope==='current'&&item?' Chỉ luyện mục bạn vừa tra.':''}</p>:
-            <p>{matching&&available.length===1?'Cần ít nhất hai cặp khác nhau. Chọn Thẻ ghi nhớ để luyện một mục.':
+          {effectiveFilter.only&&!handoff&&<p>Đề bao phủ {new Set(selected.map(q=>q.itemId)).size}/{loc.state?.groupSize??groupCount} mục.</p>}
+          {selected.length>0?<p>Phiên này gồm {selected.length} {label}.{f.scope==='current'&&item&&!handoff?' Chỉ luyện mục bạn vừa tra.':''}</p>:
+            handoffLost?<p>Chọn lại phạm vi hoặc xóa phạm vi để tiếp tục.</p>:
+            handoffInfo&&!handoffInfo.trainable?<p>Phạm vi này chỉ có mục tra cứu hoặc đang khóa, chưa có câu luyện. <button type="button" className="textlink" onClick={goBack}>Quay lại đọc</button></p>:
+            <><p>{matching&&available.length<=1?'Ghép cặp cần ít nhất hai cặp khác nhau trong phạm vi này.':
+              f.mode==='write'?'Phạm vi này chưa có câu gõ phù hợp cho Luyện viết.':
               f.scope==='weak'&&!weak.length?'Bạn chưa có lỗi đang mở. Hãy chọn Cả bài.':f.scope==='stars'&&!stars.length?'Hãy đánh dấu sao trong Thẻ ghi nhớ hoặc chuyển sang Cả bài.':
-              'Chưa có câu phù hợp. Thử Học có hướng dẫn, chọn tất cả kỹ năng hoặc đổi phạm vi.'}</p>}</div>
+              'Chưa có câu phù hợp ở chế độ này.'}</p>
+              {!!altModes.length&&<div className="altModes"><span>Thử chế độ khác:</span>{altModes.slice(0,3).map(m=><button key={m} type="button" className="secondary" onClick={()=>edit({mode:m,skill:'all',direction:'meaning',count:m==='match'?6:5})}>Dùng {modes[m]}</button>)}</div>}
+            </>}
+        </div>
         {confirm&&<p className="callout">Bạn có {active.length} phiên dở. Bắt đầu phiên khác sẽ giữ các phiên này trong danh sách đã lưu.</p>}
         <div className="drillActions">
           {confirm&&<button className="textlink" onClick={()=>setConfirm(false)}>Hủy</button>}
-          <button className="primary" disabled={!selected.length} onClick={begin}>{confirm?'Bắt đầu phiên khác':'Bắt đầu luyện'}<ArrowRight size={17}/></button></div>
+          <button className="primary" disabled={!selected.length||handoffLost} onClick={begin}>{confirm?'Bắt đầu phiên khác':'Bắt đầu luyện'}<ArrowRight size={17}/></button></div>
       </section></div>
     {!!runs.length&&<Sessions list={runs}/>}
   </main>

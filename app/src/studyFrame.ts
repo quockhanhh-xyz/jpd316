@@ -5,7 +5,7 @@ import type {Place} from './model.ts'
 import type {Book} from './pack.ts'
 import {useBooks} from './bookContext.tsx'
 
-export type Filters={query:string,group:string,status:string,source:string,grid:boolean}
+export type Filters={query:string,group:string,status:string,source:string,section:string,grid:boolean}
 export type View={filters:Filters,base:string,top:number,anchor?:string,delta?:number,selected?:string,rank?:number,answer?:boolean,itemPath?:string,expanded?:boolean}
 type DetailPosition={y:number,details:number[],focus:number}
 const trigger='[data-unit],[data-anchor]'

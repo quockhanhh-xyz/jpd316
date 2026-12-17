@@ -77,7 +77,6 @@ export function NeedsPractice(){
  const {demo,models}=useBooks(),{runs,bank}=useDrills()
  const rows=[...models,{deck:demo,bank}].map(m=>({...m,...progress(m.bank,runs)})).filter(m=>m.weak.size)
  return <main className="page compact book"><h1>Cần luyện lại</h1>
- <p className="lead">Lỗi sai và lựa chọn chưa nhớ được theo dõi riêng theo kỹ năng. Mở một nhóm để xem câu và luyện lại.</p>
  <Link className="textlink" to="/library">Về thư viện</Link>
  {!rows.length&&<p className="empty">Hiện không có mục cần luyện lại.</p>}
  {rows.map(m=><section className="card sheet" key={m.deck.id}><h2>{m.deck.lesson.title}</h2>
@@ -125,7 +124,6 @@ export function BookList({home=false}:{home?:boolean}){
     </ol></details>}
     {!home&&<div className="srsActions bookForm"><input type="search" placeholder="Tìm trong mọi bài" aria-label="Tìm trong mọi bài" value={query} onChange={e=>find(e.target.value)}/><select aria-label="Bài" value={scope} onChange={e=>filter(e.target.value)}><option value="">Tất cả bài</option>{models.map(m=><option key={m.deck.id} value={m.deck.id}>{m.book.pack.title}</option>)}</select></div>}
     {query&&!models.some(m=>(!scope||scope===m.deck.id)&&search.get(m)!.some(([,key])=>key.includes(fold(query))))&&<p role="status">Không có mục phù hợp. Hãy đổi từ khóa hoặc phạm vi bài.</p>}
-    {query&&!models.some(m=>(!scope||scope===m.deck.id)&&search.get(m)!.some(([,key])=>key.includes(fold(query))))&&<p role="status">Không có kết quả. Thử từ khác hoặc chọn tất cả bài.</p>}
     {(home?models.slice().sort((a,b)=>(recent(b)?.at??0)-(recent(a)?.at??0)):models).filter(m=>(!scope||scope===m.deck.id)&&(!library||!query||search.get(m)!.some(([,key])=>key.includes(fold(query))))).slice(0,home?1:undefined).map(m=>{
       const p=m.book.pack,r=recent(m)?resumePlace(recent(m)!,m):first(p),a=p.activities.find(a=>a.id===r.activity)??p.activities[0]
       const {answered,remaining,unknown,wrong,eligible,self}=stats.get(m)!

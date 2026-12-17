@@ -8,12 +8,13 @@ import {useDrills} from './drillContext.tsx'
 import {Approve} from './personal.tsx'
 import {Enroll} from './enroll.tsx'
 import {progress,candidates,studyGroups,stageLabel} from './progress.ts'
+import {groupLabel,groupOptions,sanitizeFilter,sectionOptions,sourceLabel,sourceOptions} from './sourceFilters.ts'
 
 export function JourneyPanel({m,p,track}:{m:StudyModel,p:Place,track?:Reading}){
   const b=m.book,path=track?.journey,pack=b.pack,nav=useNavigate()
   const {mark}=useBooks(),{runs}=useDrills()
   const [open,show]=useState(!!useLocation().state?.start)
-  const [activity,set]=useState(p.activity),[group,filter]=useState(''),[source,chooseSource]=useState(''),[kind,chooseKind]=useState('')
+  const [activity,set]=useState(p.activity),[group,filter]=useState(''),[source,chooseSource]=useState(''),[section,chooseSection]=useState(''),[kind,chooseKind]=useState('')
   const [mode,switchMode]=useState<string>(studyGroups[0])
   const [size,limit]=useState(5),[chosen,select]=useState<string[]>()
   const [replace,ask]=useState(false)
@@ -21,7 +22,12 @@ export function JourneyPanel({m,p,track}:{m:StudyModel,p:Place,track?:Reading}){
   const comparison=compared&&compared.before===path?.stamp&&compared.after===b.stamp?compared:undefined
   const valid=comparison?.ids
   const stats=progress(m.bank,runs,track)
-  const scope={activity,group,source,kind}
+  const eligibleUnits=m.units.filter(x=>stats.eligible.has(x.id)&&(!kind||x.kind===kind))
+  const sf=sanitizeFilter({source,section,group},eligibleUnits,pack.sources)
+  const sources=sourceOptions(eligibleUnits,pack.sources)
+  const sections=sectionOptions(eligibleUnits,sf.source,pack.sources)
+  const groups=groupOptions(eligibleUnits,sf.source,sf.section,pack.sources)
+  const scope={activity,group:sf.group,source:sf.source,section:sf.section,kind}
   const items=candidates(m,stats,scope,mode)
   const ids=chosen??(mode===studyGroups[3]?[]:items.slice(0,size).map(x=>x.id))
   const active=path&&pack.activities.find(a=>a.id===path.activity)
@@ -51,16 +57,14 @@ export function JourneyPanel({m,p,track}:{m:StudyModel,p:Place,track?:Reading}){
     mark(b,v,false,{...j,visited,stamp:b.stamp});show(false);ask(false);select(undefined)
     nav(url(v),{replace:!!p.item,state:{journey:true}})
   }
-  function start(list:string[],config:typeof scope,n:number){
-    go({...config,ids:list,started:Date.now(),token:crypto.randomUUID(),size:n,visited:[],index:-1,stamp:b.stamp})
+  function start(list:string[],config:{activity:string,group?:string,source?:string,kind?:string},n:number){
+    go({activity:config.activity,group:config.group??'',source:config.source??'',kind:config.kind??'',ids:list,started:Date.now(),token:crypto.randomUUID(),size:n,visited:[],index:-1,stamp:b.stamp})
   }
   function reset(){select(undefined);ask(false)}
-  const sourceText=(s?:string)=>pack.sources.find(r=>r.id===s)?.title??s
-  const groups=[...new Set(m.units.flatMap(x=>x.refs.filter(r=>r.source===source).map(r=>r.group)))].sort((a,b)=>a-b)
   return <section className="journey">
     <div className="srsActions">
     {path&&<><b>{active?.title} · {stageLabel(path)}</b>
-    {path.source&&<small>{sourceText(path.source)} {path.group&&' · Nhóm '+path.group}</small>}
+    {path.source&&<small>{sourceLabel(path.source,pack.sources)}{path.group!==undefined&&path.group!==''?' · '+groupLabel(path.group):''}</small>}
     {path.stamp!==b.stamp&&!comparison?.same?<>{valid&&<span>Đã đổi phiên bản lưu · {valid.length}/{path.ids.length} mục tương thích. Có thể quay lại bản trước trong Nguồn và mục lục.</span>}
       {!!valid?.length&&active&&<button className="primary" onClick={()=>go({...path,ids:valid,visited:path.visited?.filter(k=>valid.includes(k)),index:path.index<0?-1:valid.filter(id=>path.ids.indexOf(id)<path.index).length,stamp:b.stamp})}>Tiếp tục với mục tương thích</button>}</>:<>
       {path.index<path.ids.length&&<button className="primary" onClick={()=>go({...path,index:path.index+1})}>{path.index<0?'Học mục đầu tiên':path.index+1===path.ids.length?'Tổng kết':'Mục tiếp theo'}</button>}
@@ -69,18 +73,20 @@ export function JourneyPanel({m,p,track}:{m:StudyModel,p:Place,track?:Reading}){
     </>}
     <button className="textlink" onClick={()=>mark(b,p,false,null)}>Kết thúc buổi học</button>
     </>}
-    <button className="secondary" onClick={()=>{show(!open);set(p.activity);chooseSource('');filter('');switchMode(studyGroups[0]);reset()}}>{open?'Đóng lựa chọn':'Học mới'}</button>
+    <button className="secondary" onClick={()=>{show(!open);set(p.activity);chooseSource('');chooseSection('');filter('');switchMode(studyGroups[0]);reset()}}>{open?'Đóng lựa chọn':'Học mới'}</button>
     </div>
     {open&&<div className="card sheet bookForm"><h2>Chọn số mục học</h2>
       {!items.length&&<p>Đã hết mục phù hợp. Mở Tùy chỉnh để đổi hoạt động hoặc chọn phần cần luyện lại.</p>}
       {replace&&<p role="alert">Bắt đầu buổi học khác sẽ thay điểm dừng của nhóm hiện tại. Các phiên luyện và ghi chú vẫn còn. <button className="textlink" onClick={()=>ask(false)}>Hủy</button></p>}
       <button disabled={!ids.length||ids.length>100} className="primary" onClick={()=>path&&!done&&!replace?ask(true):start(ids,scope,size||ids.length)}>{replace?'Học nhóm khác':'Học '+ids.length+' mục tiếp theo'}</button>
       <details className="advanced"><summary>Tùy chỉnh</summary>
-        <label>Tình huống<select value={activity} onChange={e=>{set(e.target.value);filter('');chooseSource('');reset()}}>{pack.activities.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+        <label>Tình huống<select value={activity} onChange={e=>{set(e.target.value);filter('');chooseSource('');chooseSection('');reset()}}>{pack.activities.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
         <label>Phạm vi<select value={mode} onChange={e=>{switchMode(e.target.value);reset()}}>{studyGroups.map(s=><option key={s}>{s}</option>)}</select></label>
         <label>Loại kiến thức<select value={kind} onChange={e=>{chooseKind(e.target.value);reset()}}><option value="">Mọi loại</option><option value="word">Từ vựng</option><option value="kanji">Kanji</option><option value="grammar">Ngữ pháp</option></select></label>
-        <label>Nguồn<select value={source} onChange={e=>{chooseSource(e.target.value);filter('');reset()}}><option value="">Theo tình huống</option>{[...new Set(m.units.flatMap(x=>x.refs.map(r=>r.source)))].map(k=><option key={k} value={k}>{sourceText(k)}</option>)}</select></label>
-        {source&&<label>Nhóm nguồn<select value={group} onChange={e=>{filter(e.target.value);reset()}}><option value="">Toàn nguồn</option>{groups.map(k=><option key={k}>{k}</option>)}</select>Chọn theo nguồn thay cho phạm vi tình huống. Đoạn mở đầu dùng tình huống đã chọn.</label>}
+        <label>Nguồn<select value={sf.source} onChange={e=>{const next=sanitizeFilter({source:e.target.value,section,group},eligibleUnits,pack.sources);chooseSource(next.source);chooseSection(next.section);filter(next.group);reset()}}><option value="">Theo tình huống</option>{sources.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
+        {sf.source&&!!sections.length&&<label>Phần<select value={sf.section} onChange={e=>{const next=sanitizeFilter({source:sf.source,section:e.target.value,group},eligibleUnits,pack.sources);chooseSection(next.section);filter(next.group);reset()}}><option value="">Mọi phần</option>{sections.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>}
+        {sf.source&&!!groups.length&&<label>Nhóm<select value={sf.group} onChange={e=>{filter(e.target.value);reset()}}><option value="">Mọi nhóm</option>{groups.map(g=><option key={g.key} value={g.key}>{g.label}</option>)}</select></label>}
+        {sf.source&&<small>Đang lọc theo nguồn thay cho tình huống. Đoạn mở đầu giữ tình huống đang chọn.</small>}
         <label>Số mục<input type="number" value={size} min="1" max="100" onChange={e=>{limit(Math.max(0,Math.min(100,Math.floor(Number(e.target.value)))));reset()}}/></label>
         <div className="srsActions">{items.map(x=><button key={x.id} className="pick" aria-pressed={ids.includes(x.id)} onClick={()=>{ask(false);select(ids.includes(x.id)?ids.filter(id=>id!==x.id):[...ids,x.id])}}>{ids.includes(x.id)?(ids.indexOf(x.id)+1)+' · ':''}{x.ja}</button>)}</div>
       </details>

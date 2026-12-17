@@ -1,5 +1,11 @@
 # Kiến trúc JPD316
 
+## Chưa phát hành · Mốc A (Lọc nguồn dùng chung & thẻ FSRS gọn)
+
+Mô-đun `app/src/sourceFilters.ts` chuẩn hóa việc lọc theo sách nguồn (`s` → SGK, `w` → Workbook, `k`/`k2` → Sách Kanji, giữ tên gốc với nguồn lạ hoặc gói nhập mã trùng), nhãn phần đã gom đồng nghĩa (giữ nhóm đường tra S/W/K làm `Liên kết trong bài` thay vì sinh thêm nguồn giả) và số nhóm (kể cả nhóm 0 = `Mở đầu`). Mọi phép lọc kiểm trên **cùng một ref** (`refMatches` / `unitMatchesFilter` / `primaryRef`) và truy ngược từ câu hỏi về mục gốc (`questionMatchesFilter`) trước khi phân bổ câu ở cả luyện một bài lẫn `planMix`.
+
+Luồng **Luyện phần này** lưu bản mô tả phạm vi ngắn hạn (`PracticeHandoff`) vào bộ nhớ tab (`navigation.tsx`) thay vì đưa văn bản tìm kiếm cá nhân vào URL; `drillSetup.tsx` ánh xạ `itemIds` sang ID câu đã duyệt trong ngân hàng cùng `stamp` (`Filter.only`) và chặn chạy nhầm cả bài nếu ngữ cảnh bị mất sau tải lại. Không thay đổi lược đồ IndexedDB v5, `pathSchema` của `books.ts`, `scheduler.ts` hay dữ liệu `course/` bộ 11.0.
+
 ## 1.3.0 · Trang tĩnh
 
 Bản GitHub Pages tách khỏi thư mục chạy Windows. Dữ liệu công khai duy nhất là bộ 11.0 đã được chủ dự án xác nhận. Sau khi Vite dựng bản mẫu, tools/pages.mjs kiểm SHA-256 chỉ mục, ràng buộc từng tài nguyên, kiểm lược đồ bài và băm chuẩn hóa. Chỉ sau khi kiểm đủ, bước này gắn dấu data-pages vào HTML. Các chỉ dẫn về máy chủ và dữ liệu cá nhân trong tài liệu các mốc trước mô tả bản cũ.

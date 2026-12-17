@@ -15,6 +15,7 @@ import {dateName,day,phase,queue,quarantine,time,due,type Scheduled,type Setting
 import {ratings} from './scheduler.ts'
 import {useReview,Notice} from './reviewContext.tsx'
 import {Enroll} from './enroll.tsx'
+import {groupLabel,multiPackSources,sectionOf,sourceLabelForRef,sourceOptions,unitMatchesFilter} from './sourceFilters.ts'
 
 const statusLabels:Record<string,string>={'Cần kiểm tra':'Chưa xác nhận','Bị giới hạn':'Chờ vì hết hạn mức'}
 const showStatus=(s:string)=>statusLabels[s]??s
@@ -143,7 +144,7 @@ export function ReviewSettings(){
 }
 
 import {Annotated} from './annotation.tsx'
-export function Explanation({t,c}:{t:Template,c:Scheduled}){
+export function Explanation({t,c,compact=false}:{t:Template,c:Scheduled,compact?:boolean}){
   const {deck,options}=useStudy()
   const {pathname,key}=useLocation()
   const origin=preferred(t,c.anchor)
@@ -151,15 +152,49 @@ export function Explanation({t,c}:{t:Template,c:Scheduled}){
   const lines=(model?.deck??deck).lesson.activity.dialogue
   const unit=model?.units.find(x=>x.id===t.item.id)
   const sample=unit?.examples[0]
-  const compound=unit?.compounds.find(c=>c.text===t.front)??unit?.compounds[0]
+  const compound=unit?.compounds.find(x=>x.text===t.front)??unit?.compounds[0]
   const example=lines.find(x=>x.id===origin.sentence)!
+  const activeRef=unit?.refs.find(r=>r.id===origin.anchor)??unit?.refs[0]
+  const refLine=activeRef&&model?[sourceLabelForRef(activeRef,model.book.pack.sources),sectionOf(activeRef,model.book.pack.sources).label,groupLabel(activeRef.group)].join(' · '):''
+  const showReading=!!t.reading&&t.reading!==t.term&&t.reading!==t.answer&&t.reading!==t.front
+  const showMeaning=!!t.meaning&&t.meaning!==t.answer&&t.meaning!==t.front
+  const extraPlaces=t.places.filter(p=>p!==origin)
+  const backLabel=t.deckTitle?'Về bài':'Về tin '+(lines.findIndex(s=>s.id===origin.sentence)+1)
+  if(compact){
+    return <div className="srsAnswer compact">
+      <h2 lang={['meaning','use'].includes(t.skill)?'vi':'ja'}>{t.answer}</h2>
+      {showReading&&(t.skill==='reverse'||options.ruby)&&<p className="srsReading" lang="ja">{t.reading}</p>}
+      {showMeaning&&['reading','part'].includes(t.skill)&&options.vi&&<p className="srsSub">{t.meaning}</p>}
+      <div className="srsTools">
+        <details className="srsMore">
+          <summary>Ví dụ và giải thích</summary>
+          <div className="srsMoreBody">
+            <div className="srsSample">
+              <p lang="ja">{(sample?.parts??compound?.parts??[{text:sample?.ja??compound?.text??example.ja}]).map((s,i)=><Segment key={i} part={s}/>)}</p>
+              {options.vi&&<p>{sample?.vi??compound?.meaning??example.vi}</p>}
+            </div>
+            {t.why&&<p><Annotated text={t.why} pack={model?.book.pack}/></p>}
+            {unit?.contrast&&<p className="noticeText"><Annotated text={unit.contrast} pack={model?.book.pack}/></p>}
+            {unit?.wrong&&<p className="noticeText"><del>{unit.wrongParts?.map((s,i)=><Segment key={i} part={s}/>)??unit.wrong}</del> → <b>{unit.rightParts?.map((s,i)=><Segment key={i} part={s}/>)??unit.right}</b></p>}
+            {refLine&&<p className="srsMeta">{refLine}</p>}
+            {model&&<div className="srsActions">Cách đọc <OptionSwitch name="ruby" label="Cách đọc lời giải ôn"/></div>}
+            {!!extraPlaces.length&&<div className="srsActions">{extraPlaces.map((p,i)=>
+              <Link className="textlink" key={p.anchor} to={url(p)} state={{backKey:key,returnTo:pathname,focus:'origin'}}><CornerUpLeft size={15}/>Về {lines.find(s=>s.id===p.sentence)?.speaker} · {i+2}</Link>)}</div>}
+          </div>
+        </details>
+        <span className="srsExample srsBackLink">
+          <Link className="textlink" to={url(origin)} state={{backKey:key,returnTo:pathname,focus:'origin'}}><CornerUpLeft size={15}/>{backLabel}</Link>
+        </span>
+      </div>
+    </div>
+  }
   return <div className="srsAnswer">
     <h2 lang={['meaning','use'].includes(t.skill)?'vi':'ja'}>{t.answer}</h2>
-    <p><b lang="ja">{t.term}{t.reading&&'（'+t.reading+'）'}</b> · {t.meaning}</p>
+    <p><b lang="ja">{t.term}{t.reading&&t.reading!==t.term&&'（'+t.reading+'）'}</b>{showMeaning&&' · '+t.meaning}</p>
     {model&&<div className="srsActions">Cách đọc <OptionSwitch name="ruby" label="Cách đọc lời giải ôn"/></div>}
     <p><Annotated text={t.why} pack={model?.book.pack}/></p>
     <div className="srsExample"><p lang="ja">{(sample?.parts??compound?.parts??[{text:sample?.ja??compound?.text??example.ja}]).map((s,i)=><Segment key={i} part={s}/>)}</p>{options.vi&&<p>{sample?.vi??compound?.meaning??example.vi}</p>}
-      <div className="srsActions">{[origin,...t.places.filter(p=>p!==origin)].map((p,i)=>
+      <div className="srsActions">{[origin,...extraPlaces].map((p,i)=>
         <Link className="textlink" key={p.anchor} to={url(p)} state={{backKey:key,returnTo:pathname,focus:'origin'}}><CornerUpLeft size={15}/>{t.deckTitle?'Về '+lines.find(s=>s.id===p.sentence)?.speaker+' · '+(i+1):'Về tin '+(lines.findIndex(s=>s.id===p.sentence)+1)}</Link>)}</div>
     </div>
   </div>
@@ -169,13 +204,30 @@ export function Manage(){
   const scopeId=useLocation().state?.scope
   const [scope,setScope]=useState(models.some(m=>m.deck.id===scopeId)?String(scopeId):'')
   const {result,data,send,busy,now}=useReview()
-  const [q,search]=useState(''),[group,filter]=useState(''),[skill,choose]=useState(''),[status,select]=useState('')
+  const [q,search]=useState(''),[group,filter]=useState(''),[skill,choose]=useState(''),[status,select]=useState(''),[source,chooseSource]=useState('')
+  const activeModels=scope?models.filter(m=>m.deck.id===scope):models
+  const packSources=multiPackSources(activeModels)
+  const srcOpts=sourceOptions(activeModels.flatMap(m=>m.units),packSources)
+  const effectiveSource=srcOpts.some(s=>s.key===source)?source:''
   const plan=queue(data,result,now)
   const rows=data.cards.map(c=>{
     const t=result.get(c.id),reason=quarantine(c,result)
     const label=reason?'Cần kiểm tra':c.paused?'Tạm dừng':plan.limited.includes(c)?'Bị giới hạn':plan.ready.includes(c)?'Có thể ôn':'Chưa đến giờ'
     return {t,c,label,reason}
-  }).filter(({c,t,label})=>(!scope||c.id.startsWith(scope+'/'))&&(!q||(t&&matches(t.item,q))||c.id.includes(q))&&(!group||t?.item.kind===group)&&(!skill||t?.skill===skill)&&(!status||status===label||status===phase[c.card.state]))
+  }).filter(({c,t,label})=>{
+    if(scope&&!c.id.startsWith(scope+'/'))return false
+    if(q&&!((t&&matches(t.item,q))||c.id.includes(q)))return false
+    if(group&&t?.item.kind!==group)return false
+    if(skill&&t?.skill!==skill)return false
+    if(status&&status!==label&&status!==phase[c.card.state])return false
+    if(effectiveSource){
+      if(!t)return false
+      const m=models.find(x=>x.deck.id===t.places[0]?.deck)
+      const u=m?.units.find(x=>x.id===t.item.id)
+      if(!m||!u||!unitMatchesFilter(u,{source:effectiveSource,section:'',group:''},m.book.pack.sources))return false
+    }
+    return true
+  })
   return <main className="page reviewPage"><BackReview/><div className="titleLine"><h1>Quản lý thẻ</h1><Enroll/></div>
     <Notice/>
     {models.map(m=>[...new Set([...m.cards.values()].map(t=>t.family).filter((x):x is string=>!!x))].map(f=>{
@@ -190,11 +242,12 @@ export function Manage(){
     }))}
     {models.length>0&&<select aria-label="Bộ học liệu" value={scope} onChange={e=>setScope(e.target.value)}><option value="">Mọi bộ học liệu</option>{[demo,...models.map(m=>m.deck)].map(d=><option key={d.id} value={d.id}>{d.lesson.title}</option>)}</select>}
     <div className="card srsFilters"><SearchBox q={q} set={search}/>
+      {!!srcOpts.length&&<select aria-label="Nguồn" value={effectiveSource} onChange={e=>chooseSource(e.target.value)}><option value="">Mọi nguồn</option>{srcOpts.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>}
       <select aria-label="Nhóm" value={group} onChange={e=>filter(e.target.value)}><option value="">Mọi nhóm</option>{(['word','kanji','grammar'] as const).map(k=><option value={k} key={k}>{subjects[k]}</option>)}</select>
       <select aria-label="Kỹ năng" value={skill} onChange={e=>choose(e.target.value)}><option value="">Mọi kỹ năng</option>{Object.entries(labelsSrs).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>
       <select aria-label="Trạng thái" value={status} onChange={e=>select(e.target.value)}><option value="">Mọi trạng thái</option>{[...phase,'Có thể ôn','Chưa đến giờ','Tạm dừng','Bị giới hạn','Cần kiểm tra'].map(s=><option key={s} value={s}>{showStatus(s)}</option>)}</select>
     </div>
-    <p>{rows.length} thẻ · Giờ Việt Nam. Mở một thẻ để xem hai mặt và lịch sử.</p>
+    <p>{rows.length} thẻ</p>
     <div className="manageList">{rows.map(({c,t,label,reason})=>{
       const history=data.events.filter(e=>e.cardId===c.id).sort((a,b)=>b.after.rev-a.after.rev)
       return <details className="card managed" key={c.id}>
