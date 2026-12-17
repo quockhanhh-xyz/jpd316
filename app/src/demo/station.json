@@ -1,0 +1,1255 @@
+{
+  "schemaVersion": 1,
+  "datasetVersion": "1.0.0",
+  "id": "station-demo",
+  "status": "demo",
+  "source": "original",
+  "sources": [
+    {
+      "id": "original",
+      "label": "JPD316 · Tình huống, ví dụ và diễn giải tự biên soạn"
+    },
+    {
+      "id": "dict-west",
+      "label": "Kanjipedia · 西",
+      "url": "https://www.kanjipedia.jp/kanji/0003852100"
+    },
+    {
+      "id": "dict-gate",
+      "label": "Kanjipedia · 口",
+      "url": "https://www.kanjipedia.jp/kanji/0002117900"
+    },
+    {
+      "id": "dict-east",
+      "label": "Kanjipedia · 東",
+      "url": "https://www.kanjipedia.jp/kanji/0005164200"
+    },
+    {
+      "id": "hv-k-west",
+      "label": "Từ điển Hán Nôm · 西",
+      "url": "https://hvdic.thivien.net/whv/%E8%A5%BF"
+    },
+    {
+      "id": "hv-k-gate",
+      "label": "Từ điển Hán Nôm · 口",
+      "url": "https://hvdic.thivien.net/rad-hv/%E5%8F%A3"
+    },
+    {
+      "id": "hv-k-east",
+      "label": "Từ điển Hán Nôm · 東",
+      "url": "https://hvdic.thivien.net/whv/%E6%9D%B1"
+    },
+    {
+      "id": "agency",
+      "label": "文化庁 · Từ chỉ lối ra ở ga, tr. 19",
+      "url": "https://www.bunka.go.jp/seisaku/kokugo_nihongo/kyoiku/seikatsusha/h25_nihongo_program_a/pdf/a_4_6.pdf#page=19"
+    }
+  ],
+  "lesson": {
+    "id": "rendezvous",
+    "title": "Đổi điểm hẹn ở nhà ga",
+    "role": "Bạn là Haru. Mai nhắn cho bạn về cuộc hẹn chiều mai.",
+    "goal": "Đọc tin nhắn, tìm giờ và địa điểm cuối cùng, rồi xác nhận lại bằng tiếng Nhật.",
+    "activity": {
+      "id": "messages",
+      "title": "Đọc tin nhắn",
+      "dialogue": [
+        {
+          "id": "plan",
+          "ja": "明日は午後三時に駅の東口で待ち合わせですね。",
+          "vi": "Ngày mai mình hẹn nhau lúc 3 giờ chiều ở cửa Đông của ga nhỉ?",
+          "parts": [
+            {
+              "text": "明日",
+              "kana": "あした"
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "午後",
+              "kana": "ごご"
+            },
+            {
+              "text": "三時",
+              "kana": "さんじ"
+            },
+            {
+              "text": "に"
+            },
+            {
+              "text": "駅",
+              "kana": "えき",
+              "item": "eki",
+              "occurrence": "plan-eki-1",
+              "offset": 8
+            },
+            {
+              "text": "の"
+            },
+            {
+              "text": "東口",
+              "kana": "ひがしぐち",
+              "item": "east",
+              "occurrence": "plan-east-2",
+              "offset": 10
+            },
+            {
+              "text": "で"
+            },
+            {
+              "text": "待ち合わせ",
+              "item": "meet",
+              "occurrence": "plan-meet-3",
+              "offset": 13,
+              "segments": [
+                {
+                  "text": "待",
+                  "kana": "ま"
+                },
+                {
+                  "text": "ち"
+                },
+                {
+                  "text": "合",
+                  "kana": "あ"
+                },
+                {
+                  "text": "わせ"
+                }
+              ]
+            },
+            {
+              "text": "ですね",
+              "item": "check",
+              "occurrence": "plan-check-4",
+              "offset": 18
+            },
+            {
+              "text": "。"
+            }
+          ],
+          "speaker": "Mai"
+        },
+        {
+          "id": "works",
+          "ja": "はい。でも、東口は今、工事中で通れないそうです。",
+          "vi": "Vâng. Nhưng nghe nói cửa Đông đang thi công nên không đi qua được.",
+          "parts": [
+            {
+              "text": "はい。でも、"
+            },
+            {
+              "text": "東口",
+              "kana": "ひがしぐち",
+              "item": "east",
+              "occurrence": "works-east-1",
+              "offset": 6
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "今",
+              "kana": "いま"
+            },
+            {
+              "text": "、"
+            },
+            {
+              "text": "工事中",
+              "kana": "こうじちゅう",
+              "item": "works-now",
+              "occurrence": "works-works-now-2",
+              "offset": 11
+            },
+            {
+              "text": "で"
+            },
+            {
+              "text": "通",
+              "kana": "とお"
+            },
+            {
+              "text": "れないそうです。"
+            }
+          ],
+          "speaker": "Haru"
+        },
+        {
+          "id": "suggest",
+          "ja": "それなら、西口にしませんか。時計の下はどうですか。",
+          "vi": "Vậy mình chuyển sang cửa Tây nhé? Chỗ dưới đồng hồ thì sao?",
+          "parts": [
+            {
+              "text": "それなら、"
+            },
+            {
+              "text": "西口",
+              "kana": "にしぐち",
+              "item": "west",
+              "occurrence": "suggest-west-1",
+              "offset": 5
+            },
+            {
+              "text": "にしませんか",
+              "item": "suggestion",
+              "occurrence": "suggest-suggestion-2",
+              "offset": 7
+            },
+            {
+              "text": "。"
+            },
+            {
+              "text": "時計",
+              "kana": "とけい",
+              "item": "clock",
+              "occurrence": "suggest-clock-3",
+              "offset": 14
+            },
+            {
+              "text": "の"
+            },
+            {
+              "text": "下",
+              "kana": "した",
+              "item": "below",
+              "occurrence": "suggest-below-4",
+              "offset": 17
+            },
+            {
+              "text": "はどうですか。"
+            }
+          ],
+          "speaker": "Mai"
+        },
+        {
+          "id": "time",
+          "ja": "そこにしましょう。時間は三時のままで大丈夫ですか。",
+          "vi": "Chọn chỗ đó đi. Vẫn giữ giờ hẹn là 3 giờ được chứ?",
+          "parts": [
+            {
+              "text": "そこにしましょう。"
+            },
+            {
+              "text": "時間",
+              "kana": "じかん",
+              "item": "time-word",
+              "occurrence": "time-time-word-1",
+              "offset": 9
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "三時",
+              "kana": "さんじ"
+            },
+            {
+              "text": "のままで"
+            },
+            {
+              "text": "大丈夫",
+              "kana": "だいじょうぶ"
+            },
+            {
+              "text": "ですか。"
+            }
+          ],
+          "speaker": "Haru"
+        },
+        {
+          "id": "same",
+          "ja": "はい、三時で大丈夫です。",
+          "vi": "Vâng, 3 giờ được đấy.",
+          "parts": [
+            {
+              "text": "はい、"
+            },
+            {
+              "text": "三時",
+              "kana": "さんじ"
+            },
+            {
+              "text": "で"
+            },
+            {
+              "text": "大丈夫",
+              "kana": "だいじょうぶ"
+            },
+            {
+              "text": "です。"
+            }
+          ],
+          "speaker": "Mai"
+        },
+        {
+          "id": "confirm",
+          "ja": "では、明日の午後三時に、西口の時計の下ですね。",
+          "vi": "Vậy là 3 giờ chiều mai, dưới đồng hồ ở cửa Tây nhé.",
+          "parts": [
+            {
+              "text": "では、"
+            },
+            {
+              "text": "明日",
+              "kana": "あした"
+            },
+            {
+              "text": "の"
+            },
+            {
+              "text": "午後",
+              "kana": "ごご"
+            },
+            {
+              "text": "三時",
+              "kana": "さんじ"
+            },
+            {
+              "text": "に、"
+            },
+            {
+              "text": "西口",
+              "kana": "にしぐち",
+              "item": "west",
+              "occurrence": "confirm-west-1",
+              "offset": 12
+            },
+            {
+              "text": "の"
+            },
+            {
+              "text": "時計",
+              "kana": "とけい",
+              "item": "clock",
+              "occurrence": "confirm-clock-2",
+              "offset": 15
+            },
+            {
+              "text": "の"
+            },
+            {
+              "text": "下",
+              "kana": "した",
+              "item": "below",
+              "occurrence": "confirm-below-3",
+              "offset": 18
+            },
+            {
+              "text": "ですね",
+              "item": "check",
+              "occurrence": "confirm-check-4",
+              "offset": 19
+            },
+            {
+              "text": "。"
+            }
+          ],
+          "speaker": "Haru"
+        }
+      ]
+    },
+    "practice": {
+      "id": "reply",
+      "title": "Tự diễn đạt",
+      "ask": "Bạn là Haru. Hãy nhắn lại cho Mai để xác nhận cả ngày, giờ và chỗ đứng. Bạn sẽ nói gì?",
+      "hint": "Bắt đầu với では, nối thời gian bằng に, rồi dùng ですね để xác nhận.",
+      "sample": {
+        "id": "model",
+        "ja": "では、明日の午後三時に、西口の時計の下ですね。",
+        "vi": "Vậy là 3 giờ chiều mai, dưới đồng hồ ở cửa Tây nhé.",
+        "parts": [
+          {
+            "text": "では、"
+          },
+          {
+            "text": "明日",
+            "kana": "あした"
+          },
+          {
+            "text": "の"
+          },
+          {
+            "text": "午後",
+            "kana": "ごご"
+          },
+          {
+            "text": "三時",
+            "kana": "さんじ"
+          },
+          {
+            "text": "に、"
+          },
+          {
+            "text": "西口",
+            "kana": "にしぐち"
+          },
+          {
+            "text": "の"
+          },
+          {
+            "text": "時計",
+            "kana": "とけい"
+          },
+          {
+            "text": "の"
+          },
+          {
+            "text": "下",
+            "kana": "した"
+          },
+          {
+            "text": "ですね。"
+          }
+        ]
+      },
+      "explain": "Cửa Đông đang thi công nên hai bạn chuyển sang cửa Tây. Giờ hẹn vẫn là 3 giờ chiều mai. 時計の下 chỉ chính xác chỗ đứng. ですね giúp người nghe xác nhận lại thông tin."
+    }
+  },
+  "items": [
+    {
+      "id": "eki",
+      "ja": "駅",
+      "kana": "えき",
+      "vi": "nhà ga",
+      "senseId": "meaning-eki",
+      "source": "original",
+      "status": "demo",
+      "kind": "word",
+      "pos": "Danh từ",
+      "collocation": {
+        "ja": "駅に着く",
+        "vi": "đến ga"
+      },
+      "kanji": [],
+      "examples": [
+        {
+          "id": "arrival",
+          "ja": "もう駅に着きました。",
+          "vi": "Mình đã đến ga rồi.",
+          "parts": [
+            {
+              "text": "もう"
+            },
+            {
+              "text": "駅",
+              "kana": "えき"
+            },
+            {
+              "text": "に"
+            },
+            {
+              "text": "着",
+              "kana": "つ"
+            },
+            {
+              "text": "きました。"
+            }
+          ]
+        },
+        {
+          "id": "walk",
+          "ja": "ここから駅まで歩きます。",
+          "vi": "Mình đi bộ từ đây đến ga.",
+          "parts": [
+            {
+              "text": "ここから"
+            },
+            {
+              "text": "駅",
+              "kana": "えき"
+            },
+            {
+              "text": "まで"
+            },
+            {
+              "text": "歩",
+              "kana": "ある"
+            },
+            {
+              "text": "きます。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "east",
+      "ja": "東口",
+      "kana": "ひがしぐち",
+      "vi": "cửa Đông, lối ra phía đông",
+      "senseId": "meaning-east",
+      "source": "original",
+      "status": "demo",
+      "kind": "word",
+      "pos": "Danh từ",
+      "collocation": {
+        "ja": "東口を出る",
+        "vi": "đi ra cửa Đông"
+      },
+      "kanji": [
+        "k-east",
+        "k-gate"
+      ],
+      "examples": [
+        {
+          "id": "bakery",
+          "ja": "東口を出ると、パン屋があります。",
+          "vi": "Ra khỏi cửa Đông sẽ thấy một tiệm bánh.",
+          "parts": [
+            {
+              "text": "東口",
+              "kana": "ひがしぐち"
+            },
+            {
+              "text": "を"
+            },
+            {
+              "text": "出",
+              "kana": "で"
+            },
+            {
+              "text": "ると、パン"
+            },
+            {
+              "text": "屋",
+              "kana": "や"
+            },
+            {
+              "text": "があります。"
+            }
+          ]
+        },
+        {
+          "id": "bus",
+          "ja": "バスは東口から出ます。",
+          "vi": "Xe buýt xuất phát từ cửa Đông.",
+          "parts": [
+            {
+              "text": "バスは"
+            },
+            {
+              "text": "東口",
+              "kana": "ひがしぐち"
+            },
+            {
+              "text": "から"
+            },
+            {
+              "text": "出",
+              "kana": "で"
+            },
+            {
+              "text": "ます。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meet",
+      "ja": "待ち合わせ",
+      "kana": "まちあわせ",
+      "vi": "cuộc hẹn gặp",
+      "senseId": "meaning-meet",
+      "source": "original",
+      "status": "demo",
+      "kind": "word",
+      "pos": "Danh từ · kết hợp với する",
+      "collocation": {
+        "ja": "待ち合わせをする",
+        "vi": "hẹn gặp nhau"
+      },
+      "kanji": [],
+      "examples": [
+        {
+          "id": "where",
+          "ja": "待ち合わせの場所を決めましょう。",
+          "vi": "Mình quyết định chỗ hẹn nhé.",
+          "parts": [
+            {
+              "text": "待",
+              "kana": "ま"
+            },
+            {
+              "text": "ち"
+            },
+            {
+              "text": "合",
+              "kana": "あ"
+            },
+            {
+              "text": "わせの"
+            },
+            {
+              "text": "場所",
+              "kana": "ばしょ"
+            },
+            {
+              "text": "を"
+            },
+            {
+              "text": "決",
+              "kana": "き"
+            },
+            {
+              "text": "めましょう。"
+            }
+          ]
+        },
+        {
+          "id": "late",
+          "ja": "待ち合わせに少し遅れます。",
+          "vi": "Mình sẽ đến chỗ hẹn muộn một chút.",
+          "parts": [
+            {
+              "text": "待",
+              "kana": "ま"
+            },
+            {
+              "text": "ち"
+            },
+            {
+              "text": "合",
+              "kana": "あ"
+            },
+            {
+              "text": "わせに"
+            },
+            {
+              "text": "少",
+              "kana": "すこ"
+            },
+            {
+              "text": "し"
+            },
+            {
+              "text": "遅",
+              "kana": "おく"
+            },
+            {
+              "text": "れます。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "works-now",
+      "ja": "工事中",
+      "kana": "こうじちゅう",
+      "vi": "đang thi công",
+      "senseId": "meaning-works-now",
+      "source": "original",
+      "status": "demo",
+      "kind": "word",
+      "pos": "Danh từ",
+      "collocation": {
+        "ja": "工事中の道",
+        "vi": "đường đang thi công"
+      },
+      "kanji": [],
+      "examples": [
+        {
+          "id": "bridge",
+          "ja": "この橋は工事中です。",
+          "vi": "Cây cầu này đang được sửa.",
+          "parts": [
+            {
+              "text": "この"
+            },
+            {
+              "text": "橋",
+              "kana": "はし"
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "工事中",
+              "kana": "こうじちゅう"
+            },
+            {
+              "text": "です。"
+            }
+          ]
+        },
+        {
+          "id": "stairs",
+          "ja": "階段は工事中なので、エレベーターを使いましょう。",
+          "vi": "Cầu thang đang thi công nên mình đi thang máy nhé.",
+          "parts": [
+            {
+              "text": "階段",
+              "kana": "かいだん"
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "工事中",
+              "kana": "こうじちゅう"
+            },
+            {
+              "text": "なので、エレベーターを"
+            },
+            {
+              "text": "使",
+              "kana": "つか"
+            },
+            {
+              "text": "いましょう。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "west",
+      "ja": "西口",
+      "kana": "にしぐち",
+      "vi": "cửa Tây, lối ra phía tây",
+      "senseId": "meaning-west",
+      "source": "original",
+      "status": "demo",
+      "kind": "word",
+      "pos": "Danh từ",
+      "collocation": {
+        "ja": "西口で待つ",
+        "vi": "đợi ở cửa Tây"
+      },
+      "kanji": [
+        "k-west",
+        "k-gate"
+      ],
+      "examples": [
+        {
+          "id": "waiting",
+          "ja": "駅の西口で待っています。",
+          "vi": "Mình đang đợi ở cửa Tây của ga.",
+          "parts": [
+            {
+              "text": "駅",
+              "kana": "えき"
+            },
+            {
+              "text": "の"
+            },
+            {
+              "text": "西口",
+              "kana": "にしぐち"
+            },
+            {
+              "text": "で"
+            },
+            {
+              "text": "待",
+              "kana": "ま"
+            },
+            {
+              "text": "っています。"
+            }
+          ]
+        },
+        {
+          "id": "taxi",
+          "ja": "西口にタクシー乗り場があります。",
+          "vi": "Ở cửa Tây có điểm đón taxi.",
+          "parts": [
+            {
+              "text": "西口",
+              "kana": "にしぐち"
+            },
+            {
+              "text": "にタクシー"
+            },
+            {
+              "text": "乗",
+              "kana": "の"
+            },
+            {
+              "text": "り"
+            },
+            {
+              "text": "場",
+              "kana": "ば"
+            },
+            {
+              "text": "があります。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clock",
+      "ja": "時計",
+      "kana": "とけい",
+      "vi": "đồng hồ",
+      "senseId": "meaning-clock",
+      "source": "original",
+      "status": "demo",
+      "kind": "word",
+      "pos": "Danh từ",
+      "collocation": {
+        "ja": "時計を見る",
+        "vi": "xem đồng hồ"
+      },
+      "kanji": [],
+      "examples": [
+        {
+          "id": "fast",
+          "ja": "この時計は五分進んでいます。",
+          "vi": "Đồng hồ này chạy nhanh năm phút.",
+          "parts": [
+            {
+              "text": "この"
+            },
+            {
+              "text": "時計",
+              "kana": "とけい"
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "五分",
+              "kana": "ごふん"
+            },
+            {
+              "text": "進",
+              "kana": "すす"
+            },
+            {
+              "text": "んでいます。"
+            }
+          ]
+        },
+        {
+          "id": "large",
+          "ja": "広場に大きな時計があります。",
+          "vi": "Ở quảng trường có một chiếc đồng hồ lớn.",
+          "parts": [
+            {
+              "text": "広場",
+              "kana": "ひろば"
+            },
+            {
+              "text": "に"
+            },
+            {
+              "text": "大",
+              "kana": "おお"
+            },
+            {
+              "text": "きな"
+            },
+            {
+              "text": "時計",
+              "kana": "とけい"
+            },
+            {
+              "text": "があります。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "below",
+      "ja": "下",
+      "kana": "した",
+      "vi": "bên dưới",
+      "senseId": "meaning-below",
+      "source": "original",
+      "status": "demo",
+      "kind": "word",
+      "pos": "Danh từ chỉ vị trí",
+      "collocation": {
+        "ja": "時計の下",
+        "vi": "dưới đồng hồ"
+      },
+      "kanji": [],
+      "examples": [
+        {
+          "id": "tree",
+          "ja": "木の下で休みましょう。",
+          "vi": "Mình nghỉ dưới gốc cây nhé.",
+          "parts": [
+            {
+              "text": "木",
+              "kana": "き"
+            },
+            {
+              "text": "の"
+            },
+            {
+              "text": "下",
+              "kana": "した"
+            },
+            {
+              "text": "で"
+            },
+            {
+              "text": "休",
+              "kana": "やす"
+            },
+            {
+              "text": "みましょう。"
+            }
+          ]
+        },
+        {
+          "id": "bench",
+          "ja": "ベンチの下にかばんがあります。",
+          "vi": "Có một chiếc túi dưới ghế dài.",
+          "parts": [
+            {
+              "text": "ベンチの"
+            },
+            {
+              "text": "下",
+              "kana": "した"
+            },
+            {
+              "text": "にかばんがあります。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time-word",
+      "ja": "時間",
+      "kana": "じかん",
+      "vi": "thời gian, giờ hẹn",
+      "senseId": "meaning-time-word",
+      "source": "original",
+      "status": "demo",
+      "kind": "word",
+      "pos": "Danh từ",
+      "collocation": {
+        "ja": "時間を変える",
+        "vi": "đổi giờ"
+      },
+      "kanji": [],
+      "examples": [
+        {
+          "id": "when",
+          "ja": "集合の時間は何時ですか。",
+          "vi": "Mấy giờ mình tập trung?",
+          "parts": [
+            {
+              "text": "集合",
+              "kana": "しゅうごう"
+            },
+            {
+              "text": "の"
+            },
+            {
+              "text": "時間",
+              "kana": "じかん"
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "何時",
+              "kana": "なんじ"
+            },
+            {
+              "text": "ですか。"
+            }
+          ]
+        },
+        {
+          "id": "enough",
+          "ja": "まだ時間がありますよ。",
+          "vi": "Vẫn còn thời gian mà.",
+          "parts": [
+            {
+              "text": "まだ"
+            },
+            {
+              "text": "時間",
+              "kana": "じかん"
+            },
+            {
+              "text": "がありますよ。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "suggestion",
+      "ja": "〜にしませんか",
+      "kana": "にしませんか",
+      "vi": "Hay là mình chọn… nhé?",
+      "senseId": "meaning-suggestion",
+      "source": "original",
+      "status": "demo",
+      "kind": "grammar",
+      "form": "Danh từ + にしませんか",
+      "change": "西口にする → 西口にします → 西口にしませんか。",
+      "nuance": "Đề nghị cùng chọn một phương án. Đuôi hỏi phủ định lịch sự để người kia có thể đồng ý hoặc đề nghị cách khác. Điểm hẹn mới vẫn đang được bàn.",
+      "examples": [
+        {
+          "id": "place",
+          "ja": "待ち合わせは西口にしませんか。",
+          "vi": "Hay mình hẹn ở cửa Tây nhé?",
+          "parts": [
+            {
+              "text": "待",
+              "kana": "ま"
+            },
+            {
+              "text": "ち"
+            },
+            {
+              "text": "合",
+              "kana": "あ"
+            },
+            {
+              "text": "わせは"
+            },
+            {
+              "text": "西口",
+              "kana": "にしぐち"
+            },
+            {
+              "text": "にしませんか。"
+            }
+          ]
+        },
+        {
+          "id": "hour",
+          "ja": "出発は九時にしませんか。",
+          "vi": "Hay mình chọn 9 giờ để khởi hành?",
+          "parts": [
+            {
+              "text": "出発",
+              "kana": "しゅっぱつ"
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "九時",
+              "kana": "くじ"
+            },
+            {
+              "text": "にしませんか。"
+            }
+          ]
+        },
+        {
+          "id": "food",
+          "ja": "お昼はそばにしませんか。",
+          "vi": "Bữa trưa mình ăn mì soba nhé?",
+          "parts": [
+            {
+              "text": "お"
+            },
+            {
+              "text": "昼",
+              "kana": "ひる"
+            },
+            {
+              "text": "はそばにしませんか。"
+            }
+          ]
+        }
+      ],
+      "wrong": "西口でしませんか。",
+      "right": "西口にしませんか。",
+      "why": "Muốn chọn cửa Tây làm điểm hẹn thì dùng に với する. Dùng で khi nói nơi diễn ra hành động, chẳng hạn 西口で会いませんか。"
+    },
+    {
+      "id": "check",
+      "ja": "〜ですね",
+      "kana": "ですね",
+      "vi": "… đúng không nhỉ?",
+      "senseId": "meaning-check",
+      "source": "original",
+      "status": "demo",
+      "kind": "grammar",
+      "form": "Danh từ hoặc cụm danh từ + ですね",
+      "change": "待ち合わせです → 待ち合わせですね。",
+      "nuance": "Nhắc lại điều đã thống nhất để xác nhận nhẹ nhàng, thường lên giọng nhẹ khi chờ phản hồi. Ở đây người nói kiểm tra thông tin đã có. Muốn đưa ra phương án mới, dùng 〜にしませんか.",
+      "examples": [
+        {
+          "id": "confirm-hour",
+          "ja": "集合は三時ですね。",
+          "vi": "Mình tập trung lúc 3 giờ đúng không nhỉ?",
+          "parts": [
+            {
+              "text": "集合",
+              "kana": "しゅうごう"
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "三時",
+              "kana": "さんじ"
+            },
+            {
+              "text": "ですね。"
+            }
+          ]
+        },
+        {
+          "id": "confirm-exit",
+          "ja": "出口は東口ですね。",
+          "vi": "Lối ra là cửa Đông nhỉ?",
+          "parts": [
+            {
+              "text": "出口",
+              "kana": "でぐち"
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "東口",
+              "kana": "ひがしぐち"
+            },
+            {
+              "text": "ですね。"
+            }
+          ]
+        },
+        {
+          "id": "day",
+          "ja": "会議は金曜日ですね。",
+          "vi": "Cuộc họp là vào thứ Sáu đúng không?",
+          "parts": [
+            {
+              "text": "会議",
+              "kana": "かいぎ"
+            },
+            {
+              "text": "は"
+            },
+            {
+              "text": "金曜日",
+              "kana": "きんようび"
+            },
+            {
+              "text": "ですね。"
+            }
+          ]
+        }
+      ],
+      "wrong": "三時だですね。",
+      "right": "三時ですね。",
+      "why": "Với danh từ, です đã là dạng lịch sự của だ. Không đặt cả hai trước ね."
+    },
+    {
+      "id": "k-west",
+      "ja": "西",
+      "kana": "にし",
+      "vi": "phía tây",
+      "senseId": "meaning-k-west",
+      "source": "original",
+      "status": "demo",
+      "kind": "kanji",
+      "han": "Tây",
+      "on": "セイ・サイ",
+      "kun": "にし",
+      "radical": "襾／西（にし）",
+      "strokes": 6,
+      "structure": "Chữ tượng hình. Theo Kanjipedia, dáng chữ gợi tổ chim. Hình ảnh chim về tổ khi mặt trời lặn gợi hướng tây.",
+      "compounds": [
+        {
+          "text": "西口",
+          "read": "にしぐち",
+          "meaning": "cửa Tây"
+        },
+        {
+          "text": "東西",
+          "read": "とうざい",
+          "meaning": "đông và tây"
+        }
+      ],
+      "references": [
+        "dict-west",
+        "hv-k-west",
+        "agency"
+      ]
+    },
+    {
+      "id": "k-gate",
+      "ja": "口",
+      "kana": "くち",
+      "vi": "miệng, cửa ra vào",
+      "senseId": "meaning-k-gate",
+      "source": "original",
+      "status": "demo",
+      "kind": "kanji",
+      "han": "Khẩu",
+      "on": "コウ・ク",
+      "kun": "くち",
+      "radical": "口（くち）",
+      "strokes": 3,
+      "structure": "Chữ tượng hình, nét bao khép kín mô phỏng cái miệng. Trong hai tên cửa ga, くち chuyển thành ぐち.",
+      "compounds": [
+        {
+          "text": "西口",
+          "read": "にしぐち",
+          "meaning": "cửa Tây"
+        },
+        {
+          "text": "東口",
+          "read": "ひがしぐち",
+          "meaning": "cửa Đông"
+        },
+        {
+          "text": "出口",
+          "read": "でぐち",
+          "meaning": "lối ra"
+        }
+      ],
+      "references": [
+        "dict-gate",
+        "hv-k-gate",
+        "agency"
+      ]
+    },
+    {
+      "id": "k-east",
+      "ja": "東",
+      "kana": "ひがし",
+      "vi": "phía đông",
+      "senseId": "meaning-k-east",
+      "source": "original",
+      "status": "demo",
+      "kind": "kanji",
+      "han": "Đông",
+      "on": "トウ",
+      "kun": "ひがし",
+      "radical": "木（き）",
+      "strokes": 8,
+      "structure": "Theo Kanjipedia, đây là chữ tượng hình gợi túi buộc hai đầu, được mượn để chỉ hướng mặt trời mọc.",
+      "compounds": [
+        {
+          "text": "東口",
+          "read": "ひがしぐち",
+          "meaning": "cửa Đông"
+        },
+        {
+          "text": "東西",
+          "read": "とうざい",
+          "meaning": "đông và tây"
+        }
+      ],
+      "references": [
+        "dict-east",
+        "hv-k-east",
+        "agency"
+      ]
+    }
+  ]
+}

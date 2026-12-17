@@ -1,0 +1,231 @@
+/* Phiên luyện độc lập với phần Tự diễn đạt */
+.saving{position:fixed;bottom:8px;right:8px;font-size:12px;background:var(--card);color:var(--muted);border-radius:10px;padding:4px 10px;z-index:12;pointer-events:none}
+.drillLinks,.drillDoor,.titleLine,.drillActions,.runNav,.eyebrow,.entryActions,.runHeader>div,.runHeader h2,.pause,.progressText,.pairCount,.chips,.pick,.event,.scoreLine,.archive a{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.homeDrills{border-bottom:1px solid var(--line);padding:24px 0 21px;gap:18px}
+.drillDoor{margin-right:auto;flex-wrap:nowrap;font-size:17px;gap:15px}
+.drillDoor .tileIcon{background:var(--wash);color:var(--green)}
+.drillDoor small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+.drillDoor:hover{color:var(--green)}
+.homeDrills+.sectionTitle{margin-top:24px}
+.entryActions{padding:11px 16px 11px 21px;border-bottom:1px solid var(--line);gap:8px}
+.entryActions a{font-size:13px}
+.entryActions .secondary{min-height:36px;padding:7px 12px}
+.inLesson{margin-top:9px;padding-left:0;font-size:13px}
+.backReview{margin:0 2.5% 8px}
+.titleLine,.runNav,.runHeader>div,.progressText,.pairCount,.event{justify-content:space-between}
+.drillPage>.titleLine+.titleLine {margin-top:6px}
+.drillActions{margin-top:24px}
+.drillPage{max-width:1040px}
+.drillPage,.reportPage,.player{overflow-wrap:anywhere}
+.setupGrid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:26px;margin-top:24px;align-items:start}
+.modeList{display:grid;gap:7px}
+.modeList button{border-radius:12px;text-align:left;display:flex;align-items:center;gap:13px;font-size:15px;font-weight:600;padding:17px 15px;line-height:1.5}
+.modeList svg{color:var(--muted)}
+.modeList button svg:last-child{margin-left:auto}
+.modeList button:hover{background:var(--card)}
+.modeList button[aria-pressed=true]{background:var(--wash);color:var(--green)}
+.modeList [aria-pressed=true] svg {color:var(--green)}
+.configuration,.errorTools,.summaryBox,.questionCard,.pairBoard,.flash,.confirmExam,.examMap,.errorRow{padding:28px 32px}
+.configuration .muted{margin-top:6px;font-size:14px}
+.configuration legend,.skillSelect,.response,.filters label{font-size:14px;font-weight:600}
+.configuration legend{margin-bottom:9px}
+.configuration fieldset,.configuration .skillSelect{display:block;margin:21px 0 0;min-width:0}
+.configuration small{font-weight:400;color:var(--muted);margin-left:6px;font-size:12px}
+.chips{gap:8px}
+.pick,.pause{gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:14px;min-height:41px}
+.pick[aria-pressed=true],.pick:hover:not(:disabled),.pause:hover,.flag[aria-pressed=true]{border-color:var(--green);background:var(--wash);color:var(--green)}
+.pick[aria-pressed=true]{font-weight:600}
+.configuration select,.filters select{font-weight:400;background:var(--card)}
+.availability{border-radius:11px;padding:14px 18px;background:var(--soft);margin-top:24px;font-size:14px}
+.availability strong{color:var(--green)}
+.availability p{margin-top:3px;color:var(--muted)}
+.configuration .callout,.confirmExam .callout{margin-top:15px;font-size:14px}
+.archive{padding:21px 0 5px;margin-top:25px;border-top:1px solid var(--line)}
+.archive summary,.errorRow summary{font-weight:600;color:var(--green)}
+.archive a{background:var(--card);border:1px solid var(--line);padding:14px 20px;border-radius:12px;margin-top:9px}
+.archive a span{margin-left:auto;color:var(--muted);font-size:13px}
+.archive a:hover{border-color:var(--green)}
+.player:focus{outline:none}
+.player{min-height:100dvh}
+.runHeader{background:var(--card);border-bottom:1px solid var(--line)}
+.runHeader>div{width:min(970px,92%);margin:auto;min-height:75px}
+.runHeader h2{font-size:18px;color:var(--green);gap:10px}
+.pause{min-height:38px;font-weight:500;font-size:13px}
+.runContent,.reportPage{width:min(790px,92%);margin-inline:auto;padding:40px 0 60px}
+.progressText{font-size:14px;color:var(--muted);margin-bottom:12px}
+.progressText b{color:var(--ink);font-size:15px}
+progress{display:block;width:100%;height:7px;background:var(--line);overflow:hidden;appearance:none;border:0;border-radius:10px;margin-bottom:27px;accent-color:var(--green)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--green);border-radius:10px}
+.questionCard,.pairBoard,.flash,.confirmExam{padding:32px 40px 30px;border-radius:22px}
+.eyebrow,.again{color:var(--green);background:var(--wash);padding:6px 12px;line-height:1.5;font-size:13px;border-radius:24px;gap:8px;width:fit-content;font-weight:600}
+.again{background:var(--peach);color:var(--accent)}
+.player h1,.task{font-size:23px;line-height:1.5;font-weight:600;letter-spacing:-.45px}
+.task,.questionCard h1{margin:19px 0}
+.stimulus,.flashFace {text-align:center;padding:30px 14px 43px;font-size:62px;line-height:1.6;letter-spacing:3px;font-weight:550}
+.stimulus.long{padding:20px 0 34px;font-size:29px;letter-spacing:.25px}
+.questionCard .stimulus:has(+.sentenceCue){padding-bottom:6px}
+.sentenceCue,.flashFace .sentenceCue{color:var(--muted);font-size:18px;font-weight:400;line-height:1.8;text-align:center;margin:4px auto 28px}
+.response{display:block;color:var(--muted)}
+.response input{width:100%;margin-top:7px;display:block;border:1px solid var(--line);padding:13px 17px;border-radius:12px;color:var(--ink);font-size:23px;font-weight:450;line-height:1.5;background:var(--soft)}
+.response input::placeholder{font-family:'Be Vietnam Pro',sans-serif;color:var(--muted);font-size:17px}
+.response input:focus{outline:2px solid var(--green);outline-offset:1px;background:var(--card)}
+.runNav{border-top:1px solid var(--line);padding-top:21px;margin-top:28px}
+.textlink:disabled{background:none}
+.options,.pairGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.options button,.pairGrid button,.jump button{background:var(--card);border:1px solid var(--line);border-radius:13px;display:flex;align-items:center;gap:11px;text-align:left;line-height:1.6;font-size:16px;font-weight:500;padding:15px;min-height:65px}
+.options button>span{display:grid;place-items:center;font-weight:600;border-radius:8px;background:var(--soft);font-size:13px;width:30px;height:30px;flex:none;color:var(--muted)}
+.options button svg{margin-left:auto}
+.options button:hover,.pairGrid button:not(:disabled):hover,.jump button:hover{border-color:var(--green)}
+.options button[aria-pressed=true],.pairGrid button[aria-pressed=true],.jump .filled{color:var(--green);border-color:var(--green);background:var(--wash)}
+.dialogueExtract{background:var(--soft);padding:15px 20px;margin-bottom:20px;border-radius:12px}
+.dialogueExtract p{display:flex;gap:13px;line-height:1.9;font-size:18px;padding:6px 0}
+.dialogueExtract b{width:46px;flex:none;font-size:13px;line-height:2.6;color:var(--green)}
+.examMap{margin-top:18px}
+.jump{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+.jump button{position:relative;justify-content:center;padding:5px;min-height:42px;min-width:42px;border-radius:10px;font-size:14px}
+.jump [aria-current]{outline:2px solid var(--green);outline-offset:2px}
+.jump svg{position:absolute;top:-4px;right:-3px;background:var(--card);color:var(--accent)}
+.examMap p,.confirmExam p{color:var(--muted);font-size:14px;margin:13px 0}
+.examMap .secondary{min-width:130px}
+.flashFace{padding:25px 10px 40px;letter-spacing:0}
+.flashFace h1{font-size:50px;font-weight:550}
+.flashFace h1[lang=vi]{font-size:32px}
+.backFace{font-size:25px;color:var(--green);margin-top:16px}
+.flashFace p{font-size:16px;margin-top:10px;font-weight:400}
+.flash .drillActions{justify-content:center}
+.flash [aria-pressed=true]{color:var(--accent);background:var(--peach)}
+.pairBoard h1{margin-bottom:6px}
+.pairCount{margin:22px 0 13px;color:var(--muted);font-size:14px}
+.pairCount strong{color:var(--green)}
+.pairGrid{gap:27px}
+.pairGrid>div{display:grid;grid-auto-rows:1fr;gap:10px}
+.pairGrid button{justify-content:center;text-align:center;padding:10px 14px;min-height:58px;line-height:1.45}
+.pairGrid button:lang(ja){font-size:21px}
+.pairGrid .paired,.pairGrid .paired:disabled{background:var(--wash);color:var(--green);opacity:.8}
+.pairGrid .mismatch:disabled,.pairMessage.bad{background:var(--peach);opacity:1;color:var(--accent)}
+.pairGrid button:disabled{opacity:.75}
+.pairMessage{padding:12px 16px;margin:18px 0 0;border-radius:10px;font-size:14px;background:var(--soft)}
+.pairBoard .primary{margin-top:16px}
+.explanation{border-top:1px solid var(--line);padding-top:19px}
+.explanation h3,.answerTerm strong,.summaryBox strong,.errorRow b{color:var(--green)}
+.explanation.incorrect h3,.errorRow del{color:var(--accent)}
+.explanation p,.errorRow p{margin-top:10px;line-height:1.75}
+.diff{display:flex;gap:15px;flex-wrap:wrap;border-radius:12px;background:var(--soft);padding:14px 18px;margin:17px 0}
+.diff p{display:grid;margin:0;min-width:40%;gap:6px}
+.diff span{font-size:21px}
+.diff b{font-size:13px;color:var(--muted)}
+.diff mark{background:var(--peach);color:var(--accent);font-weight:700;border-bottom:2px solid}
+.diff p+p mark{background:var(--wash);color:var(--green)}
+.sourceQuote{border-left:3px solid var(--green);padding:3px 15px;margin:19px 0 8px}
+.sourceQuote p{margin-top:0}
+.sourceQuote p[lang=ja]{font-size:19px}
+.sourceQuote p+p,.event span{color:var(--muted);font-size:14px}
+.sourceQuote a{margin-top:6px;padding:0}
+.reportPage{padding-top:30px}
+.reportPage h2{font-size:21px;margin:30px 0 17px}
+.summaryBox,.errorRow{margin:16px 0}
+.summaryBox h1{margin:15px 0 10px;font-size:28px}
+.summaryBox h1 strong{font-size:44px;margin-right:6px}
+.scoreLine{gap:9px;margin-bottom:15px}
+.scoreLine>span{background:var(--soft);border-radius:9px;padding:8px 14px;font-size:14px}
+.scoreLine b{margin-left:5px}
+.summaryBox>.textlink{margin-top:12px}
+.reviewItem{margin-bottom:11px;border-radius:14px}
+.reviewItem summary{padding:17px 22px;line-height:2}
+.reviewItem summary::marker{color:var(--green)}
+.reviewItem summary strong{font-weight:550}
+.outcome{border-radius:8px;background:var(--soft);padding:5px 10px;font-size:13px;font-weight:600}
+.reviewItem .outcome{margin-left:12px;display:inline-block;line-height:1.5}
+.outcome.right,.outcome.known{background:var(--wash);color:var(--green)}
+.outcome.wrong,.outcome.unknown{color:var(--accent);background:var(--peach)}
+.reviewBody{padding:0 24px 24px}
+.reviewBody .explanation{margin-top:12px}
+.reviewBody p{overflow-wrap:anywhere}
+.errorTools .filters{grid-template-columns:1fr 1.15fr 1.35fr 1fr;gap:9px;margin:0}
+.errorTools label{min-width:0}
+.errorTools select{padding-inline:8px}
+.questionCard:has(.explanation) .stimulus{padding:6px 0 22px;font-size:40px}
+.questionCard:has(.explanation) .stimulus.long{font-size:24px}
+.errorRow label{cursor:pointer}
+.errorRow label strong{font-size:20px}
+.errorRow input{width:18px;height:18px;accent-color:var(--green);vertical-align:middle;margin-right:9px}
+.errorRow details{margin-top:18px}
+.event{padding:10px 0;gap:7px}
+.event+.event{border-top:1px solid var(--line)}
+.event b{font-size:14px}
+.event span{font-size:12px}
+@media(max-width:1000px){
+ .bar nav{gap:14px}
+ .bar nav a{font-size:13px}
+ .setupGrid{grid-template-columns:230px 1fr;gap:18px}
+ .modeList button{padding:14px 11px;font-size:14px;gap:9px}
+ .configuration{padding:22px}
+}
+@media(max-width:870px){
+ .setupGrid{grid-template-columns:minmax(0,1fr)}
+ .modeList{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .modeList button{flex-direction:column;text-align:center;gap:6px;padding:11px 5px;border:1px solid var(--line)}
+ .modeList button svg:last-child{display:none}
+ .drillPage>.titleLine{align-items:start;gap:8px}
+ .bar nav a svg{display:none}
+ .bar nav a{font-size:12px}
+ .drillLinks{gap:8px}
+}
+@media(max-width:690px){
+ .runContent,.reportPage{padding-top:19px}
+ .drillPage h1,.reportPage h1{font-size:24px}
+ .drillPage>.titleLine p{font-size:13px}
+ .drillLinks .textlink,.drillLinks .secondary,.titleLine .textlink{font-size:13px}
+ .drillLinks .secondary{min-height:38px;padding:8px 10px}
+ .modeList button{font-size:12px}
+ .configuration,.errorTools,.summaryBox,.questionCard,.pairBoard,.flash,.confirmExam,.examMap,.errorRow{padding:19px 16px}
+ .pick{padding:9px 11px;font-size:13px}
+ .runHeader>div{min-height:65px;gap:4px;flex-wrap:nowrap}
+ .runHeader h2{font-size:15px;gap:6px}
+ .runHeader h2 svg{width:17px}
+ .runHeader .flex{gap:3px}
+ .pause{font-size:12px;padding:7px 9px;white-space:nowrap}
+ .progressText,.progressText b{font-size:12px;gap:3px}
+ progress{margin-bottom:17px}
+ .questionCard,.pairBoard,.flash{border-radius:16px}
+ .player h1,.task{font-size:19px}
+ .flashFace h1{font-size:36px}
+ .flashFace h1[lang=vi]{font-size:24px}
+ .flashFace p,.backFace{font-size:16px}
+ .eyebrow{font-size:12px}
+ .stimulus{font-size:42px;padding:19px 0 28px}
+ .stimulus.long{font-size:22px;line-height:1.8}
+ .response input{font-size:20px}
+ .options{grid-template-columns:1fr;gap:9px}
+ .options button{min-height:51px;padding:9px 10px;font-size:15px}
+ .pairGrid{gap:10px}
+ .pairGrid button{font-size:13px;padding:8px 5px;min-height:60px;gap:4px}
+ .pairGrid button:lang(ja){font-size:17px}
+ .pairCount,.pairMessage{font-size:13px}
+ .pairBoard .muted{font-size:14px}
+ .dialogueExtract{padding:12px}
+ .dialogueExtract p{display:grid;gap:1px;font-size:17px}
+ .dialogueExtract b{line-height:1.5}
+ .drillActions,.runNav{gap:10px;margin-top:18px}
+ .diff{padding:12px;gap:12px}
+ .diff span{font-size:18px}
+ .explanation,.errorRow,.reviewItem summary{font-size:14px}
+ .reviewItem summary,.reviewBody{padding:14px}
+ .drillDoor{font-size:16px;gap:10px}
+ .drillDoor small{font-size:12px}
+ .errorTools .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .errorTools .filters label{min-width:0}
+ .event{display:grid}
+ .archive a{padding:12px;font-size:14px}
+ .archive a span{margin-left:0}
+ .drillActions .secondary{padding:9px 12px}
+ .entryActions{padding-block:7px}
+}
+@media(max-width:390px){
+ .errorTools .filters{grid-template-columns:minmax(0,1fr)}
+ .bar nav a{font-size:11.5px}
+ .bar nav{gap:5px}
+ .runHeader h2 svg,.pause svg{display:none}
+ .controls{flex-wrap:wrap}
+}

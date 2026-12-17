@@ -1,0 +1,65 @@
+.dayPlan{margin-bottom:26px;padding:clamp(20px,3vw,38px);background:linear-gradient(120deg,var(--wash),var(--card));display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px;align-items:center;overflow-wrap:anywhere}
+.dayPlan .kicker,.dayPlan .srsActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dayPlan h1{font-size:clamp(30px,4vw,44px);margin:8px 0}
+.dayPlan p{line-height:1.7;margin:8px 0}
+.dayPlan strong{color:var(--green);font-size:24px}
+.dayQueue{border-left:1px solid var(--line);padding-left:28px}
+.courseIndex{padding:16px 20px;margin:14px 0}
+.courseIndex summary{cursor:pointer;font-weight:600}
+.courseIndex ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:10px;margin-top:12px;font-size:14px}
+.book .shelfEntry.bookHero{padding:18px 23px;margin-bottom:14px;background:var(--card);border-left-width:4px}
+.book .shelfEntry.bookHero h2{font-size:clamp(21px,2.4vw,27px);margin:4px 0}
+.book .shelfEntry.bookHero p{margin:5px 0}
+.book .shelfEntry .srsActions{margin-bottom:3px}
+@media(max-width:720px){.dayPlan{grid-template-columns:minmax(0,1fr);gap:12px}.dayQueue{border:0;border-top:1px solid var(--line);padding:12px 0 0}.dayPlan p{font-size:14px}.dayPlan .textlink{white-space:normal;text-align:left}.book .shelfEntry.bookHero{padding:15px}}
+.routePlan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:var(--line);padding:6px;border-radius:12px}
+.routePlan span{background:var(--card);padding:12px 4px;border-radius:8px;text-align:center;overflow-wrap:anywhere}
+.bookTrail{width:min(1144px,91%);margin:auto;display:flex;gap:6px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding:6px 0;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.bookTrail b{color:var(--green)}
+.bookTrail .textlink{flex-shrink:0}
+.intake,.book .srsActions,.bookTabs,.privateEdit .srsActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.book{overflow-wrap:anywhere}
+.book .sheet{padding:clamp(17px,3vw,34px);margin:14px 0 24px;min-width:0}
+.book .bookHero{background:linear-gradient(120deg,var(--wash),var(--card));border-left:6px solid var(--green)}
+.book .bookHero h2,.gloss h2{font-size:clamp(26px,3vw,38px);line-height:1.4;margin:8px 0}
+.book .sheet p,.book .sheet h3,.book .sheet h2,.privateEdit{margin-block:10px}
+.book .sheet small,.book .scriptLine p,.bilingual p,.bookForm small{color:var(--muted)}
+.book details{border-top:1px solid var(--line);padding:12px 0}
+.book summary{font-weight:600;cursor:pointer;color:var(--green);padding:6px 0}
+.book .target,.book .bilingual,.bookForm,.myNote,.book .noticeText{background:var(--soft);border-radius:12px;padding:14px;margin:10px 0}
+.book .noticeText,.myNote{background:var(--peach);white-space:pre-wrap}
+.bookForm input,.bookForm textarea,.bookForm select,.errorTools input[type=search],.reviewPage>select{display:block;padding:10px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);max-width:100%;margin-block:5px}
+.bookForm input,.bookForm textarea{width:100%}
+.bookForm label{font-size:14px;font-weight:600;display:block}
+.book .reading,.book .scriptLine a,.gloss h2{color:var(--green)}
+.book .scriptLine{margin:18px 0}
+.book .scriptLine div,.book .bilingual span{font-size:clamp(19px,2vw,23px);line-height:2}
+.book .scriptLine a{border-bottom:2px solid var(--green);background:var(--wash);border-radius:4px}
+.book .fileBox{display:grid;gap:12px;padding:24px;border:2px dashed var(--green);background:var(--wash);border-radius:16px}
+.book .fileBox input{max-width:100%}
+.book .fileBox input::file-selector-button{padding:9px 13px;border-radius:10px;background:var(--card);cursor:pointer;margin-right:12px}
+.readerGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,30%);gap:24px;align-items:start}
+.readerGrid aside.sheet{display:grid;gap:8px;font-size:14px;padding:20px}
+.bookTabs{border-bottom:1px solid var(--line);gap:4px}
+.bookTabs a{padding:12px 16px;font-weight:600}
+.bookTabs a[aria-current],.book .pick[aria-current],.book .pick:hover,.wordList a:hover,.letterGrid a:hover{background:var(--wash);color:var(--green);box-shadow:inset 0 -3px var(--green)}
+.book .pick{max-width:100%;white-space:normal;height:auto;padding:8px 12px;text-align:left}
+.letterGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(114px,1fr));gap:10px}
+.letterGrid a,.wordList a{display:grid;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px}
+.letterGrid a{text-align:center}
+.letterGrid b{font-size:32px}
+.wordList a{grid-template-columns:1fr 1fr 1.4fr;margin:7px 0;gap:8px}
+.wordList b{font-size:19px}
+.book .verify .target button{margin-left:10px}
+.book .sheet:has(.gloss) .srsActions a,.book .sheet:has(.gloss) .srsActions button{white-space:normal}
+@media(max-width:780px){.readerGrid{display:block}.bookTabs a{font-size:13px;padding:10px 6px}.bookTabs{justify-content:space-between}.wordList a{grid-template-columns:1fr 1fr}.wordList span{grid-column:1/-1}.book .titleLine{flex-wrap:wrap}.book .fileBox{display:block;padding:14px}.book .fileBox input{display:block}}
+.journey{margin-block:1rem}.journey .bookForm .srsActions{max-height:14rem;overflow:auto}.journey .pick[aria-pressed=true]{background:var(--accent);font-weight:700;border-color:currentColor}.book ruby,.srsExample ruby{line-height:2.3}.book rt{font-size:.54em}.book :is(p,small,b,a),.journey{overflow-wrap:anywhere}.book select{max-width:100%}
+.batch{display:grid;gap:.75rem;min-width:0;margin:1rem 0}
+.batch label{position:relative;width:fit-content;max-width:100%;cursor:pointer}
+.batch label:focus-within{outline:3px solid currentColor;outline-offset:4px}
+.batch input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.batch h2:empty{display:none}
+.batchRow{min-width:0;overflow-wrap:anywhere;display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem}
+.batchRow>*{margin:0;min-width:0}
+.batchRow button{justify-self:start}
+.batchRow small{opacity:.85}

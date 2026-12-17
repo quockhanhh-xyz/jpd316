@@ -1,0 +1,92 @@
+import {useEffect,useState} from 'react'
+import {Link,useLocation,useNavigate} from 'react-router-dom'
+import {useBooks} from './bookContext.tsx'
+import {archived,type Journey,type Reading} from './books.ts'
+import {activeUnits,placeFor,semantic,type StudyModel} from './pack.ts'
+import {url,type Place} from './model.ts'
+import {useDrills} from './drillContext.tsx'
+import {Approve} from './personal.tsx'
+import {Enroll} from './enroll.tsx'
+import {progress,candidates,studyGroups,stageLabel} from './progress.ts'
+
+export function JourneyPanel({m,p,track}:{m:StudyModel,p:Place,track?:Reading}){
+  const b=m.book,path=track?.journey,pack=b.pack,nav=useNavigate()
+  const {mark}=useBooks(),{runs}=useDrills()
+  const [open,show]=useState(!!useLocation().state?.start)
+  const [activity,set]=useState(p.activity),[group,filter]=useState(''),[source,chooseSource]=useState(''),[kind,chooseKind]=useState('')
+  const [mode,switchMode]=useState<string>(studyGroups[0])
+  const [size,limit]=useState(5),[chosen,select]=useState<string[]>()
+  const [replace,ask]=useState(false)
+  const [compared,check]=useState<{before:string,after:string,ids:string[],same:boolean}>()
+  const comparison=compared&&compared.before===path?.stamp&&compared.after===b.stamp?compared:undefined
+  const valid=comparison?.ids
+  const stats=progress(m.bank,runs,track)
+  const scope={activity,group,source,kind}
+  const items=candidates(m,stats,scope,mode)
+  const ids=chosen??(mode===studyGroups[3]?[]:items.slice(0,size).map(x=>x.id))
+  const active=path&&pack.activities.find(a=>a.id===path.activity)
+  const units=path?.ids.flatMap(k=>m.units.filter(x=>x.id===k))??[]
+  const summary=progress(m.bank,runs,undefined,path?.token??'legacy-no-token')
+  const done=path?.index===path?.ids.length
+  const more=path&&done?candidates(m,stats,path,studyGroups[0]).filter(x=>!path.ids.includes(x.id)).slice(0,path.size??5).map(x=>x.id):[]
+  useEffect(()=>{
+    if(!path||path.stamp===b.stamp)return
+    let live=true
+    archived(path.stamp).then(old=>{
+      if(!live)return
+      const saved=activeUnits(old)
+      const ids=path.ids.filter(id=>{
+        const x=saved.find(x=>x.id===id),y=m.units.find(u=>u.id===id)
+        return x&&y&&x.sense===y.sense&&x.targets.every(t=>y.targets.some(v=>semantic(x,t)===semantic(y,v)))
+      })
+      check({before:path.stamp,after:b.stamp,ids,same:old.hash===b.hash&&ids.length===path.ids.length})
+    }).catch(()=>{if(live)check({before:path.stamp,after:b.stamp,ids:[],same:false})})
+    return ()=>{live=false}
+  },[path,b.stamp,b.hash,m])
+  function go(j:Journey){
+    const a=pack.activities.find(a=>a.id===j.activity)!
+    const id=j.ids[j.index],places=m.places.get(id)
+    const v=places?.find(l=>l.activity===a.id)??places?.[0]??placeFor(pack,a.id,a.lines[0].id)
+    const visited=id?[...new Set([...j.visited??[],id])]:j.visited
+    mark(b,v,false,{...j,visited,stamp:b.stamp});show(false);ask(false);select(undefined)
+    nav(url(v),{replace:!!p.item,state:{journey:true}})
+  }
+  function start(list:string[],config:typeof scope,n:number){
+    go({...config,ids:list,started:Date.now(),token:crypto.randomUUID(),size:n,visited:[],index:-1,stamp:b.stamp})
+  }
+  function reset(){select(undefined);ask(false)}
+  const sourceText=(s?:string)=>pack.sources.find(r=>r.id===s)?.title??s
+  const groups=[...new Set(m.units.flatMap(x=>x.refs.filter(r=>r.source===source).map(r=>r.group)))].sort((a,b)=>a-b)
+  return <section className="journey">
+    <div className="srsActions">
+    {path&&<><b>{active?.title} · {stageLabel(path)}</b>
+    {path.source&&<small>{sourceText(path.source)} {path.group&&' · Nhóm '+path.group}</small>}
+    {path.stamp!==b.stamp&&!comparison?.same?<>{valid&&<span>Đã đổi phiên bản lưu · {valid.length}/{path.ids.length} mục tương thích. Có thể quay lại bản trước trong Nguồn và mục lục.</span>}
+      {!!valid?.length&&active&&<button className="primary" onClick={()=>go({...path,ids:valid,visited:path.visited?.filter(k=>valid.includes(k)),index:path.index<0?-1:valid.filter(id=>path.ids.indexOf(id)<path.index).length,stamp:b.stamp})}>Tiếp tục với mục tương thích</button>}</>:<>
+      {path.index<path.ids.length&&<button className="primary" onClick={()=>go({...path,index:path.index+1})}>{path.index<0?'Học mục đầu tiên':path.index+1===path.ids.length?'Tổng kết':'Mục tiếp theo'}</button>}
+      <button className="textlink" onClick={()=>go(path)}>Tiếp tục học</button>
+      <Link className="secondary" to={'/practice/'+b.id} state={{only:m.bank.filter(q=>path.ids.includes(q.itemId)).map(q=>q.id),from:p,journey:path.token,topic:path.activity,groupSize:path.ids.length}}>Tự nhớ nhóm này</Link>
+    </>}
+    <button className="textlink" onClick={()=>mark(b,p,false,null)}>Kết thúc lượt học</button>
+    </>}
+    <button className="secondary" onClick={()=>{show(!open);set(p.activity);chooseSource('');filter('');switchMode(studyGroups[0]);reset()}}>{open?'Đóng lựa chọn':'Học mới'}</button>
+    </div>
+    {open&&<div className="card sheet bookForm"><h2>Chọn một lượt ngắn</h2>
+      <label>Tình huống<select value={activity} onChange={e=>{set(e.target.value);filter('');chooseSource('');reset()}}>{pack.activities.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+      <label>Phạm vi<select value={mode} onChange={e=>{switchMode(e.target.value);reset()}}>{studyGroups.map(s=><option key={s}>{s}</option>)}</select></label>
+      <label>Loại kiến thức<select value={kind} onChange={e=>{chooseKind(e.target.value);reset()}}><option value="">Mọi loại</option><option value="word">Từ vựng</option><option value="kanji">Kanji</option><option value="grammar">Ngữ pháp</option></select></label>
+      <label>Nguồn<select value={source} onChange={e=>{chooseSource(e.target.value);filter('');reset()}}><option value="">Theo tình huống</option>{[...new Set(m.units.flatMap(x=>x.refs.map(r=>r.source)))].map(k=><option key={k} value={k}>{sourceText(k)}</option>)}</select></label>
+      {source&&<label>Nhóm nguồn<select value={group} onChange={e=>{filter(e.target.value);reset()}}><option value="">Toàn nguồn</option>{groups.map(k=><option key={k}>{k}</option>)}</select>Chọn theo nguồn thay cho phạm vi tình huống. Đoạn mở đầu dùng tình huống đã chọn.</label>}
+      <label>Số mục<input type="number" value={size} min="1" max="100" onChange={e=>{limit(Math.max(0,Math.min(100,Math.floor(Number(e.target.value)))));reset()}}/></label>
+      <div className="srsActions">{items.map(x=><button key={x.id} className="pick" aria-pressed={ids.includes(x.id)} onClick={()=>{ask(false);select(ids.includes(x.id)?ids.filter(id=>id!==x.id):[...ids,x.id])}}>{ids.includes(x.id)?(ids.indexOf(x.id)+1)+' · ':''}{x.ja}</button>)}</div>
+      {!items.length&&<p>Đã hết mục phù hợp. Đổi hoạt động hoặc chọn phần cần luyện lại.</p>}
+      {replace&&<p role="alert">Bắt đầu lượt khác sẽ thay điểm dừng của nhóm hiện tại. Các phiên luyện và ghi chú vẫn còn. <button className="textlink" onClick={()=>ask(false)}>Hủy</button></p>}
+      <button disabled={!ids.length||ids.length>100} className="primary" onClick={()=>path&&!done&&!replace?ask(true):start(ids,scope,size||ids.length)}>{replace?'Thay lượt đang học':'Bắt đầu học ('+ids.length+')'}</button>
+    </div>}
+    {path&&(path.stamp===b.stamp||comparison?.same)&&done&&<div className="sheet card"><h2>Nhóm vừa học</h2><p>{units.map(x=>x.ja).join(' · ')}</p>
+      <p>Đã xem trong lượt {path.visited?.length??0} mục · Đã thử {summary.tried.size} câu · Chưa nhớ {summary.unknown.size} · Sai {summary.wrong.size+summary.fixed.size} · Đã sửa {summary.fixed.size}</p>
+      {!path.token&&<p>Lượt cũ thiếu mã nhóm. Giữ nguyên lịch sử và chỉ tính riêng các lượt mới có mã.</p>}
+      {more.length?<button className="primary" onClick={()=>start(more,{activity:path.activity,group:path.group??'',source:path.source??'',kind:path.kind??''},path.size??5)}>Học {more.length} mục tiếp theo</button>:<p>Đã hết mục mới trong phạm vi này. Chọn hoạt động khác hoặc tự nhớ lại nhóm.</p>}
+      <Approve units={units} b={b}/><Enroll items={path.ids}/></div>}
+  </section>
+}

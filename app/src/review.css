@@ -1,0 +1,146 @@
+.reviewDoor,.reviewDoor a,.srsActions,.srsFooter,.srsNext,.srsEvent,.srsFile,.forecast h2,.srsTallies,.srsRatings b{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.reviewDoor{padding:16px 22px;margin-top:16px;color:var(--muted);font-size:14px}
+.reviewDoor a:first-child{font-weight:700;font-size:16px;color:var(--active)}
+.reviewDoor a+a{margin-left:auto}
+.reviewDoor span+.textlink{margin-left:auto}
+.reviewPage{display:flex;flex-direction:column;gap:22px;overflow-wrap:anywhere}
+.reviewPage>.textlink{align-self:flex-start}
+.reviewPage .secondary,.reviewPage .primary{gap:10px;justify-content:center}
+.srsActions{gap:18px}
+.reviewPage .titleLine{justify-content:space-between}
+.reviewPage h2,.enrollBox h2{font-size:20px}
+.reviewPage p,.enrollBox p,.srsMeta,.srsCard>.titleLine,.reviewPage .managed summary span{color:var(--muted);font-size:14px;line-height:1.7}
+.reviewPage .eyebrow{color:var(--green)}
+.srsGrid{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(315px,1fr);gap:22px}
+.srsGrid>.card,.srsArchive,.srsResult,.reviewPrefs,.managed{padding:24px 28px;min-width:0}
+.srsHero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center}
+.srsHero img,.srsHero:before{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:80% 56%}
+.srsHero:before{content:"";z-index:-1;background:linear-gradient(100deg,var(--card) 30%,color-mix(in srgb,var(--card) 95%,transparent) 46%,transparent 90%)}
+.dark .srsHero img{opacity:.66}
+.srsCopy{max-width:66%;display:grid;gap:14px;justify-items:start}
+.srsCopy h2{font-size:26px;letter-spacing:-.6px;line-height:1.3}
+.srsCopy strong{font-size:54px;color:var(--active);font-weight:700;letter-spacing:-2px;line-height:1.1;vertical-align:baseline}
+.srsCopy p,.reviewPrefs p,.srsResult p{color:var(--ink)}
+.srsNext{align-items:flex-start;flex-wrap:nowrap;gap:7px}
+.srsNext svg{margin-top:4px}
+.queueCard{display:flex;flex-direction:column;gap:12px}
+.queueCard>div{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+.queueCard>div b{font-size:17px;color:var(--active);font-variant-numeric:tabular-nums}
+.queueCard p{border-top:1px solid var(--line);padding-top:13px;font-size:13px;margin-top:auto}
+.forecast p{margin-top:7px}
+.srsBars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:12px;min-height:134px;margin-top:10px}
+.srsBars>div{display:grid;justify-items:center;gap:7px;white-space:nowrap;color:var(--muted);font-size:13px}
+.srsBars span{width:min(60%,50px);background:var(--green);border-radius:5px 5px 2px 2px}
+.srsBars>div:first-child span{background:var(--accent)}
+.srsBars b{color:var(--ink);font-size:16px}
+.srsArchive summary,.managed summary{cursor:pointer;font-weight:600;color:var(--active)}
+.srsArchive a{margin-top:10px}
+.reviewNotice{border-radius:12px;padding:12px 16px;background:var(--peach);color:var(--accent);font-size:14px}
+.srsFilters{display:grid;padding:18px;grid-template-columns:1.6fr 1fr 1.25fr 1.1fr;gap:14px}
+.srsFilters .search{width:100%;min-width:0}
+.srsFilters select,.reviewPrefs input[type=number],.srsDraft{border:1px solid var(--line);background:var(--card);padding:10px 12px;border-radius:10px;min-width:0;width:100%;min-height:44px;color:var(--ink)}
+.manageList,.reviewPrefs,.srsResult{display:grid;gap:16px}
+.managed summary{overflow-wrap:anywhere}
+.managed summary strong{font-size:20px}
+.managed summary span{display:block;font-weight:400;margin:4px 0 0 18px}
+.managed .titleLine,.managed h3,.managed>.srsAnswer,.managed p.srsMeta{margin-top:14px}
+.srsEvent{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.srsEvent b{color:var(--green);min-width:90px}
+.reviewPrefs{justify-items:start;gap:20px}
+.reviewPrefs fieldset{width:100%}
+.reviewPrefs legend,.reviewPrefs>label{font-weight:600}
+.reviewPrefs input[type=number]{max-width:125px;font-size:16px;margin-top:5px}
+.reviewPrefs input[type=checkbox],.enrollList input{accent-color:var(--green);height:18px;width:18px;flex:none;vertical-align:middle}
+.reviewPrefs label{cursor:pointer}
+.srsFile input{max-width:100%;font-weight:400;font-size:14px}
+.srsFile input::file-selector-button{display:none}
+.srsFile{padding:10px 14px;background:var(--wash);border-radius:12px;color:var(--green);min-width:0}
+.addSrs{font-size:14px}
+.entryActions .addSrs{min-height:30px;font-size:13px}
+.enrollBox{position:fixed;inset:0;margin:auto;width:min(540px,94%);max-height:90dvh;color:var(--ink);box-shadow:0 18px 80px #0f322a33;background:var(--card);border-radius:20px;padding:24px;overflow:auto}
+.enrollBox[open]{display:flex;flex-direction:column;gap:13px;text-align:left}
+.enrollBox::backdrop{background:#0b211fc2}
+.enrollBox>.titleLine{justify-content:space-between;flex-wrap:nowrap}
+.enrollList{overflow:auto;min-height:min(100px,15vh);flex:1 1 auto}
+.enrollList label{padding:12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.enrollList label:has(:checked){background:var(--wash);color:var(--active)}
+.enrollList label small{margin-left:auto;flex:none;color:var(--muted)}
+.enrollList b{font-size:18px}
+.enrollTotal{font-size:13px;color:var(--active);font-weight:600}
+.enrollBox>.primary{align-self:flex-start}
+.enrollDone{display:grid;justify-items:start;gap:15px}
+.enrollDone svg{color:var(--green)}
+.srsRun{max-width:840px;gap:16px}
+.srsCard{padding:24px 32px}
+.srsCard .eyebrow{background:var(--wash);color:var(--active);padding:5px 12px;border-radius:10px;font-size:13px}
+.srsPrompt{text-align:center;margin:12px 0}
+.srsPrompt h1,.srsResult h1{outline:none}
+.srsPrompt h1{font-size:clamp(28px,4vw,46px);letter-spacing:.01em;line-height:1.45;text-wrap:balance}
+.questionSide .srsPrompt{margin:45px 0 26px}
+.questionSide .srsPrompt h1{font-size:clamp(34px,6vw,66px);margin-bottom:14px}
+.srsPrompt h1:lang(vi){font-size:clamp(26px,4vw,36px)}
+.srsDraft{display:block;max-width:480px;margin:0 auto 22px;text-align:center;font-size:18px;padding:13px}
+.reveal{margin:0 auto 28px}
+.reveal kbd,.srsRatings kbd{font-size:12px;border:1px solid currentColor;padding:1px 5px;border-radius:5px;font-family:inherit;opacity:.85}
+.srsAnswer{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:6px}
+.srsAnswer h2{font-size:26px;color:var(--green)}
+.srsAnswer h2:lang(ja){font-size:32px}
+.srsAnswer p{color:var(--ink);font-size:15px}
+.srsExample{background:var(--soft);padding:12px 18px;border-radius:12px;margin-top:4px}
+.srsExample p:lang(ja){font-size:18px}
+.srsExample p+p,.srsMeta{font-size:13px;color:var(--muted)}
+.srsExample .srsActions{margin-top:6px}
+.srsRatings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.srsRatings button{display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);border-radius:13px;background:var(--soft);padding:11px 12px}
+.srsRatings button:first-child{background:var(--peach);color:var(--accent)}
+.srsRatings button:nth-child(3){background:var(--wash);color:var(--active)}
+.srsRatings button:nth-child(4){background:var(--sky);color:var(--blue)}
+.srsRatings button:hover{border-color:currentColor}
+.srsRatings span,.srsRatings time,.srsRatings span small,.srsRatings strong{display:block}
+.srsRatings b{gap:6px}
+.srsRatings b small{font-weight:400}
+.srsRatings span small,.srsRatings time{font-size:12px;line-height:1.5;color:var(--ink)}
+.srsRatings strong{margin-top:6px;font-size:15px}
+.srsRatings time{font-variant-numeric:tabular-nums;margin:2px 0 7px;font-size:11px}
+.srsFooter{justify-content:space-between}
+.srsTallies span{flex:1;padding:10px 13px;white-space:nowrap;background:var(--wash);border-radius:10px;color:var(--active)}
+.srsTallies b{margin-left:6px}
+@media(max-width:980px){
+ .srsGrid{grid-template-columns:1fr 300px;gap:14px}
+ .srsGrid>.card{padding:20px}
+ .srsCopy{max-width:85%}
+ .srsHero:before{background:linear-gradient(100deg,var(--card) 30%,color-mix(in srgb,var(--card) 90%,transparent) 65%,transparent)}
+ .srsFilters{grid-template-columns:1fr 1fr}
+ .srsCard{padding:20px}
+}
+@media(max-width:800px){
+ .srsGrid{grid-template-columns:minmax(0,1fr)}
+ .srsCopy{max-width:73%}
+ .srsRatings{grid-template-columns:1fr 1fr}
+ .reviewPage{gap:16px}
+ .srsHero:before{background:linear-gradient(105deg,var(--card) 35%,color-mix(in srgb,var(--card) 93%,transparent) 60%,transparent)}
+}
+@media(max-width:560px){
+ .reviewPage{font-size:14px}
+ .srsCard,.srsResult,.srsGrid>.card,.managed,.reviewPrefs,.enrollBox{padding:16px}
+ .srsCopy{max-width:100%}
+ .srsHero img{opacity:.14}
+ .srsHero:before{background:linear-gradient(to right,var(--card),transparent)}
+ .dark .srsHero img{opacity:.12}
+ .srsCopy h2{font-size:22px}
+ .reviewDoor{gap:8px;padding:14px}
+ .srsBars{gap:2px}
+ .srsBars>div{font-size:10px}
+ .srsBars>div:first-child{white-space:normal;text-align:center}
+ .srsFilters{grid-template-columns:1fr}
+ .srsActions{gap:12px}
+ .enrollList label{padding:10px 5px;gap:7px;font-size:13px}
+ .srsRatings button{padding:10px}
+ .srsRatings b{gap:4px}
+ .srsFooter .undo{order:3}
+ .srsExample{padding:11px}
+ .srsCard .titleLine{font-size:12px}
+ .srsAnswer p{font-size:14px}
+ .srsRatings time{font-size:10px}
+ .srsFile{max-width:100%}
+}

@@ -1,0 +1,434 @@
+import {internal,recall} from './navigation.tsx'
+import {useStudyFrame,type Filters,type View} from './studyFrame.ts'
+import {ChevronLeft,ChevronRight,SlidersHorizontal,X} from 'lucide-react'
+import {PageLinks,Prepare,Origins} from './reader.tsx'
+import {Annotated} from './annotation.tsx'
+import {useEffect,useMemo,useState,useRef} from 'react'
+import {Link,useLocation,useNavigate,useParams} from 'react-router-dom'
+import {Star} from 'lucide-react'
+import {labels,OptionSwitch,Segment,useStudy} from './ui.tsx'
+import {tabs,url,type Place,type Tab} from './model.ts'
+import {missionSignature,packFile,placeFor,safe,studyModel,type StudyModel,type Unit,type Pack,type Book,type Activity} from './pack.ts'
+import {archived,cardGuard,changes,code,shelf} from './books.ts'
+import {useBooks} from './bookContext.tsx'
+import {useReview} from './reviewContext.tsx'
+import {Sources,searchable} from './shelf.tsx'
+import {progress} from './progress.ts'
+import {JourneyPanel} from './journey.tsx'
+import {effective,queue,quarantine} from './reviewPlan.ts'
+import {useDrills} from './drillContext.tsx'
+import {Enroll} from './enroll.tsx'
+import {Personal,Approve,AddWord} from './personal.tsx'
+import {BatchImport} from './batchImport.tsx'
+const kinds={word:'Từ vựng',kanji:'Kanji',grammar:'Ngữ pháp',lookup:'Tra cứu',read:'Chỉ đọc'}
+const first=(p:Pack,a=p.activities[0])=>placeFor(p,a.id,a.lines[0].id)
+function Gloss({x,pack}:{x:Unit,pack?:Pack}){
+  const {options}=useStudy()
+  return <div className="gloss">
+    <h2 lang="ja">{x.ja}</h2>
+    {x.kana&&x.kana!==x.ja&&options.ruby&&<p className="reading" lang="ja">{x.kana}</p>}
+    {options.vi&&<h3>{x.vi}</h3>}
+    <div className="kicker">{kinds[x.kind]}{x.pos&&' · '+x.pos}</div>
+    {x.han&&<p>{x.han} · Bộ {x.radical} · {x.strokes} nét</p>}
+    {(x.on||x.kun)&&<p>On · {x.on||'—'} Kun · {x.kun||'—'}</p>}
+    {x.forms.map(f=><p key={f}><b>{f}</b></p>)}
+    <p><Annotated text={x.usage} pack={pack}/></p><p><Annotated text={x.detail} pack={pack}/></p>
+    {x.contrast&&<p className="noticeText"><Annotated text={x.contrast} pack={pack}/></p>}
+    {x.compounds.map(c=><p key={c.text}><b lang="ja">{c.parts?c.parts.map((s,i)=><Segment key={i} part={s}/>):c.text+(options.ruby?' '+c.read:'')}</b>{options.vi&&' · '+c.meaning}</p>)}
+    {x.examples.map((e,i)=><div key={i} className="bilingual"><span lang="ja">{e.parts?e.parts.map((s,i)=><Segment key={i} part={s}/>):e.ja}</span>{options.vi&&<p>{e.vi}</p>}</div>)}
+    {x.wrong&&<p className="noticeText"><del>{x.wrongParts?.map((s,i)=><Segment key={i} part={s}/>)??x.wrong}</del> → <b>{x.rightParts?.map((s,i)=><Segment key={i} part={s}/>)??x.right}</b><br/><Annotated text={x.why} pack={pack}/></p>}
+    {x.try&&<p>Thử nói · {x.try}</p>}
+    {x.reason&&<small>{x.reason}</small>}
+  </div>
+}
+type Plan=Awaited<ReturnType<typeof changes>>&{size:number,guard:string,affected:number}
+export function ImportPage(){
+  const {models,stored,save}=useBooks(),{data}=useReview()
+  const [batch,inBatch]=useState(false)
+  const [plan,set]=useState<Plan>(),[message,tell]=useState(''),[busy,wait]=useState(false)
+  const [choices,choose]=useState<Record<string,string>>({})
+  const nav=useNavigate()
+  const rollback=useLocation().state?.rollback as string|undefined
+  useEffect(()=>{
+    const old=models.find(m=>m.book.stamp===rollback)?.book
+    if(!old?.previous)return
+    void archived(old.previous).then(async prior=>{
+      const preview=await changes(prior.pack,old,true)
+      const provisional=studyModel(preview.resolve(Object.fromEntries(preview.conflicts.map(c=>[code(c.e),c.e.value]))))
+      const affected=data.cards.filter(c=>c.id.startsWith(old.id+'/')&&(!provisional.cards.has(c.id)||provisional.cards.get(c.id)?.blocked)).length
+      set({...preview,affected,size:new Blob([JSON.stringify(prior.pack)]).size,guard:cardGuard(data.cards,old.id)})
+    }).catch(()=>tell('Không đọc được bản trước.'))
+  },[rollback,models,data.cards])
+  async function inspect(file:File){
+    set(undefined);choose({});tell('');wait(true)
+    try{
+      const pack=await packFile(file),old=stored.find(b=>b.id===pack.deckId)
+      const preview=await changes(pack,old)
+      const provisional=studyModel(preview.resolve(Object.fromEntries(preview.conflicts.map(c=>[code(c.e),c.e.value]))))
+      const affected=data.cards.filter(c=>c.id.startsWith(pack.deckId+'/')&&(!provisional.cards.has(c.id)||provisional.cards.get(c.id)?.blocked)).length
+      set({...preview,affected,size:file.size,guard:cardGuard(data.cards,pack.deckId)})
+    }catch(e){tell(e instanceof Error?e.message:'Chọn lại tệp JSON UTF-8.')}
+    finally{wait(false)}
+  }
+  async function commit(v:Plan){
+    wait(true)
+    try{
+      const b=v.resolve(choices)
+      const stop=v.old?(await shelf()).reading.find(r=>r.id===b.id)?.place:undefined
+      if(await save(b,v.old,v.guard))nav(url(stop??first(b.pack)),{state:{imported:true,resume:!!stop}})
+    }catch{tell('Chọn kết quả cho từng xung đột.')}finally{wait(false)}
+  }
+  const p=plan?.pack,items=p?.items??[],goals=items.flatMap(x=>x.targets)
+  const pending=items.filter(x=>!x.targets.some(t=>t.checked))
+  return <main className="page compact book"><div className="kicker">Thư viện · Lưu tại máy</div><h1>Nhập bộ học liệu</h1>
+    <p>Chọn một gói học riêng JSON tối đa 12 MiB. Bài sẽ được lưu trong hồ sơ trình duyệt ở địa chỉ này sau khi bạn xác nhận. Không nhập điểm hoặc lịch ôn từ gói.</p>
+    <div className="srsActions"><Link className="textlink" to="/data">Xem danh mục đối chiếu tạm thời</Link><Link className="textlink" to="/review/backup">Sao lưu và phục hồi</Link></div>
+    <label className="fileBox">Chọn gói học trên máy<input disabled={busy||batch} type="file" accept=".json" onChange={e=>{
+      const f=e.target.files?.[0];if(f)void inspect(f);e.target.value=''
+    }}/></label>
+    {!rollback&&<BatchImport busyOther={busy||!!plan} disable={inBatch} onStart={()=>{set(undefined);tell('')}}/>}
+    {busy&&<p role="status">Đang kiểm tra…</p>}{message&&<p role="alert">{message}</p>}
+    {plan&&p&&<section className="card sheet">
+      <h2>Xem trước · {p.title}</h2><p>v{p.datasetVersion} · {Math.ceil(plan.size/1024)} KiB · {p.activities.length} hoạt động</p>
+      <p>{p.author}</p>
+      {(Object.keys(kinds) as Unit['kind'][]).map(k=>{
+        const list=items.filter(x=>x.kind===k)
+        return !!list.length&&<details key={k}><summary>{kinds[k]} · {list.length} mục</summary><Gloss x={list[0]}/></details>
+      })}
+      <p>{goals.filter(t=>t.checked).length+p.activities.flatMap(a=>a.questions).filter(t=>t.checked).length} câu luyện · {goals.reduce((n,t)=>n+(t.schedule?1+Number(t.reverse):0),0)} mẫu thẻ · {new Set(goals.filter(t=>t.schedule).map(t=>t.equivalent??t.id)).size+goals.filter(t=>t.schedule&&t.reverse).length} mục tiêu ôn riêng · Không tự ghi danh</p>
+      <details><summary>{pending.length} mục chỉ tra hoặc chờ kiểm tra</summary>{pending.map(x=><p key={x.id}>{x.ja} · {x.reason||x.targets[0]?.reason}</p>)}</details>
+      {plan.same?<p role="status">Đã có cùng nội dung. Giữ nguyên mọi dữ liệu.</p>:plan.old&&<>
+        <h3>Cập nhật từ v{plan.old.pack.datasetVersion}</h3>
+        <p>{plan.conflicts.length} trường xung đột · {plan.affected} lịch cần kiểm tra nếu giữ sửa riêng. Giữ bản cũ để quay lại. Các mục tiêu đổi nghĩa hoặc biến mất sẽ ngừng ôn, điểm và lịch sử vẫn còn.</p>
+        <p>{['Thêm','Thiếu','Giữ nguyên','Sửa nhỏ','Đổi mục tiêu'].map(k=>k+' '+plan.diffs.filter(d=>d.kind===k).length).join(' · ')} · Tách {plan.split.length} · Gộp {plan.merged.length}</p>
+        <details><summary>Đối chiếu từng mục</summary>{plan.diffs.map(d=><details key={d.id}><summary>{d.kind} · {d.a?.ja||d.b?.ja} · {d.a?.vi} → {d.b?.vi}</summary><p>Trước · {d.a?.detail} · {d.a?.targets.map(t=>t.answers.join(' / ')).join(' · ')}</p><p>Sau · {d.b?.detail} · {d.b?.targets.map(t=>t.answers.join(' / ')).join(' · ')}</p></details>)}</details>
+        {plan.conflicts.map(({e,next})=>{
+          const key=code(e),item=items.find(x=>x.id===e.item)!
+          const update=(v:string)=>choose({...choices,[key]:v})
+          return <div key={key} className="bookForm"><h3>Xung đột · {item.ja} · {e.field}</h3>
+            <p>Gốc cũ A · {e.base||'Trống'}</p><p>Gốc mới B · {next||'Trống'}</p><p>Cá nhân C · {e.deleted?'Đã xóa':e.value||'Trống'}</p>
+            <div className="srsActions"><button className="secondary" onClick={()=>update(e.value)}>Giữ của tôi</button><button className="secondary" onClick={()=>update(next)}>Nhận bản mới</button></div>
+            <label>Kết quả {choices[key]===undefined?'· Chưa chọn':'· Đã chọn'}<input maxLength={4000} value={choices[key]??''} onChange={ev=>update(ev.target.value)}/></label>
+          </div>
+        })}
+      </>}
+      <div className="srsActions"><button className="secondary" disabled={busy} onClick={()=>set(undefined)}>Hủy</button>
+        {!plan.same&&<button className="primary" disabled={busy||plan.conflicts.some(c=>!safe.safeParse(choices[code(c.e)]).success)} onClick={()=>commit(plan)}>{plan.old?'Xác nhận cập nhật':'Xác nhận nhập'}</button>}</div>
+    </section>}
+  </main>
+}
+function DraftBox({b,a,applied=false,onText}:{b:Book,a:Activity,applied?:boolean,onText?:(text:string)=>void}){
+  const {draft,reading}=useBooks()
+  const signature=missionSignature(a,applied)
+  const all=reading.find(r=>r.id===b.id)?.drafts?.filter(d=>d.activity===a.id&&d.applied===applied)??[]
+  const current=all.find(d=>d.signature===signature)
+  const [text,set]=useState(current?.text??'')
+  const rev=useRef(current?.rev??0)
+  const temp=useLocation().state?.returnTo
+  function write(value:string){
+    set(value);onText?.(value)
+    if(!temp)draft(b,{stamp:b.stamp,signature,activity:a.id,text:value,applied,rev:++rev.current})
+  }
+  return <><label>{applied?'Nháp vận dụng':'Tự trả lời trước khi xem lời giải'}<textarea maxLength={4000} value={text} onChange={e=>write(e.target.value)} placeholder="Gõ ý chính hoặc tập nói thành tiếng"/></label>
+    <small>{temp?'Đang xem tạm, không lưu nháp.':current?.text===text?'Đã lưu nháp trên máy.':'Nháp tự lưu khi bạn viết.'}</small>
+    {all.filter(d=>d.signature!==signature&&d.text).map(d=><details key={d.signature}><summary>Nháp của đề cũ</summary><p>{d.text}</p><button onClick={()=>write(d.text)} className="textlink">Dùng lại nháp này</button></details>)}</>
+}
+function ApplyTask({a,b}:{a:Activity,b:Book}){
+  const x=a.application!
+  const [chosen,select]=useState('')
+  return <section className="sheet card bookForm"><h2>Vận dụng cuối bài</h2><p>{x.task}</p>
+    {x.map&&<div className="routePlan" aria-hidden="true">{x.map.map((s,i)=><span key={i}>{s}</span>)}</div>}
+    <p>{x.description}</p>
+    {x.choices&&<fieldset><legend>{x.map?'Chọn điểm đến':'Chọn phương án'} để tự đối chiếu</legend>{x.choices.map(v=><button key={v} aria-pressed={v===chosen} className="pick" onClick={()=>select(v)}>{v}</button>)}</fieldset>}
+    <DraftBox applied a={a} b={b}/><details><summary>Gợi ý vận dụng</summary>{x.hint}</details>
+    <details><summary>Đối chiếu bài làm</summary>{chosen&&<p>Đã chọn {chosen}</p>}<p><Annotated text={x.answer} pack={b.pack}/></p>
+      <div className="srsActions"><Link className="textlink" to={'/practice/'+b.id}>Luyện lại mẫu trong bài</Link><Link className="secondary" to="/mix">Tổng ôn toàn khóa</Link><Link className="textlink" to="/review">Ôn hôm nay</Link></div></details>
+  </section>
+}
+function Mission({a,b,p,answerOpen,entry,anchor}:{a:Activity,b:Book,p:Place,answerOpen:boolean,entry:string,anchor?:string}){
+  const {options}=useStudy(),{mark}=useBooks()
+  const {state}=useLocation()
+  const {reading}=useBooks()
+  const log=reading.find(r=>r.id===b.id)
+  const spoken=!!log?.spoken?.includes(a.id)
+  const initialText=reading.find(r=>r.id===b.id)?.drafts?.find(d=>!d.applied&&d.activity===a.id&&d.signature===missionSignature(a,false))?.text
+  const [answer,write]=useState(initialText??''),[open,show]=useState(answerOpen)
+  return <section className="card sheet">
+    <div className="kicker">{a.role} · {a.goal}</div><h2>{a.task}</h2>
+    {a.lines.map(l=><div className="scriptLine" key={l.id} data-sentence={l.id}>
+      <div lang="ja">{l.parts.map((s,i)=>s.item?<Link key={i} data-anchor={s.anchor} aria-current={anchor===s.anchor?'location':undefined} replace={!!anchor} to={url(placeFor(b.pack,a.id,l.id,s.anchor,s.item))} state={{...state,base:url(p),backKey:entry,row:true,origin:url({...p,sentence:l.id})}}><Segment part={s}/></Link>:<Segment key={i} part={s}/>)}</div>
+      {options.vi&&<p>{l.vi}</p>}</div>)}
+    <div className="bookForm"><DraftBox a={a} b={b} onText={write}/>
+      <div className="srsActions">
+        <button className="textlink" disabled={!!state?.returnTo} aria-pressed={spoken} onClick={()=>mark(b,p,'spoken')}>{spoken?'Đã tự nói':'Tôi đã tự nói'}</button>
+        <button className="secondary" disabled={!!state?.returnTo||!answer.trim()} onClick={()=>mark(b,p,'written')}>Gửi câu viết</button>
+        {log?.written?.includes(a.id)&&<small>Đã gửi câu viết · Tự đối chiếu</small>}
+      </div>
+      <details><summary>Gợi ý</summary><Annotated text={a.hint} pack={b.pack}/></details>
+      <button className="secondary" onClick={()=>{show(!open);if(!state?.returnTo)mark(b,{...p,step:open?'read':'sample'})}}>{open?'Đóng lời giải':'Xem lời giải'}</button>
+      {open&&<><p className="modelAnswer"><Annotated text={a.answer} pack={b.pack}/></p>{a.criteria&&<ul>{a.criteria.map(s=><li key={s}>{s}</li>)}</ul>}<h3>{a.produce}</h3><p lang="ja">{a.modelParts?a.modelParts.map((s,i)=><Segment key={i} part={s}/>):a.model}</p></>}</div>
+    <small>{a.audio}</small>
+  </section>
+}
+function Detail({m,x,p}:{m:StudyModel,x:Unit,p:Place}){
+  const loc=useLocation(),back=useNavigate()
+  const {models}=useBooks()
+  const comparisons=loc.state?.returnTo?[]:models.filter(v=>v.book.id!==m.book.id).flatMap(v=>v.units
+    .filter(t=>t.kind==='kanji'&&x.ja.includes(t.ja)||x.kind==='word'&&t.kind==='word'&&t.ja===x.ja)
+    .map(t=>({v,t})))
+  const b=m.book,places=m.places.get(x.id)!,r=x.refs.find(r=>r.id===p.anchor)
+  const a=b.pack.activities.find(a=>a.id===p.activity)!
+  const origin=loc.state?.origin??url({...first(b.pack,a),sentence:a.lines.find(l=>l.id===p.sentence)?.id??a.lines[0].id})
+  const {options}=useStudy()
+  const matches=m.units.filter(u=>u.id!==x.id&&!x.links.includes(u.id)&&(
+    x.kind==='kanji'?u.ja.includes(x.ja)||u.compounds.some(c=>c.text.includes(x.ja))||
+      u.examples.some(e=>e.ja.includes(x.ja)):
+    u.kind==='kanji'&&(x.ja.includes(u.ja)||x.examples.some(e=>e.ja.includes(u.ja)))||
+      x.ja===u.ja&&x.kind!=='grammar'
+  ))
+  return <section className="card sheet" data-item={x.id}>
+    <Gloss x={x} pack={b.pack}/>
+    {r&&<p className="sourceLine">{r.label} · {r.form} · Nhóm {r.group} · Mục {r.order}</p>}
+    <Link className="textlink" to={origin} replace onClick={e=>{
+      if(loc.state?.base?.includes('/scene/')&&internal(loc.state.backKey)&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();back(-1)}
+    }} state={{returnTo:loc.state?.returnTo,edition:loc.state?.edition,returnQuestion:loc.state?.returnQuestion,backKey:loc.state?.backKey,focus:'origin'}}>← Về câu trong bài</Link><PageLinks pack={b.pack} item={x}/>
+    {x.links.length>0&&<h3>Xem thêm trong bài</h3>}
+    <div className="srsActions">{x.links.map(k=>{
+      const other=m.units.find(u=>u.id===k)!
+      return <Link className="pick" data-related={k} key={k} to={url(m.places.get(k)![0])} replace state={{...loc.state,origin,row:false}}>{other.ja}</Link>
+    })}</div>
+    {!!matches.length&&<details>
+      <summary>So sánh cách dùng cùng mặt chữ · {matches.length}</summary>
+      <p>Kiểm tra cách đọc và nghĩa trong từng ví dụ. Các mục này có thể khác nghĩa.</p>
+      {matches.map(other=>{
+        const sample=x.kind==='kanji'&&(other.examples.find(e=>e.ja.includes(x.ja))??other.compounds.find(c=>c.text.includes(x.ja)))
+        return <div key={other.id} className="bilingual">
+          <Link className="textlink" to={url(m.places.get(other.id)![0])} replace state={{...loc.state,origin,row:false}}>
+            {other.ja}{options.vi&&' · '+other.vi}
+          </Link>
+          {sample&&<p lang="ja">{sample.parts?.map((s,i)=><Segment key={i} part={s}/>)??('ja' in sample?sample.ja:sample.text)}</p>}
+          {sample&&options.vi&&<p>{'vi' in sample?sample.vi:sample.meaning}</p>}
+        </div>
+      })}
+    </details>}
+    {!!comparisons.length&&<details>
+      <summary>Tra chữ và so sánh với bài đã cài · {comparisons.length}</summary>
+      <p>Mỗi dòng giữ nghĩa, cách đọc và lịch ôn của bài tương ứng.</p>
+      {comparisons.map(({v,t})=><p key={v.book.id+'/'+t.id}>
+        <Link className="textlink" to={url(v.places.get(t.id)![0])}
+          state={{returnTo:loc.pathname,compare:true,backKey:loc.key,edition:v.book.stamp}}>
+          {v.book.pack.title} · {t.ja}{options.ruby&&t.kana&&'（'+t.kana+'）'}{options.vi&&' · '+t.vi}
+        </Link></p>)}
+    </details>}
+    <details className="locations"><summary>Nơi xuất hiện · {places.length}</summary>
+    <div className="srsActions">{places.map(v=>{
+      const ref=x.refs.find(r=>r.id===v.anchor)
+      return <Link key={v.anchor} className="pick" data-ref={v.anchor} aria-current={p.anchor===v.anchor?'location':undefined} to={url(v)} replace state={{...loc.state,origin,row:false}}>
+        {ref?ref.label+' · '+ref.form+' '+ref.places.map(l=>'PDF '+l.pdf+' '+({left:'trái',right:'phải',whole:'trọn trang'}[l.side])+(l.printed?' · tr. '+l.printed:'')+' '+l.zone).join(', '):b.pack.activities.find(a=>a.id===v.activity)?.title}
+      </Link>
+    })}</div>
+    </details>
+    {!loc.state?.edition&&<Personal id={x.id}/>}
+    {x.targets.some(t=>!t.checked)&&<p className="warning">Đang tạm ngừng câu thiếu căn cứ hoặc phụ thuộc trường đã sửa. Khôi phục trường gốc để dùng lại.</p>}
+    {!loc.state?.edition&&!!x.targets.length&&<div className="srsActions"><Link className="primary" to={'/practice/'+b.id} state={{from:p,single:true}}>Tự nhớ mục này</Link><Enroll items={[x.id]} anchor={p.anchor}/></div>}
+    {!loc.state?.edition&&<Approve b={b} units={[x]}/>}
+  </section>
+}
+export function BookPage(){
+  const {deck}=useParams()
+  return <Prepare id={deck??''}><Study/></Prepare>
+}
+function Study(){
+  const {deck}=useParams(),{models}=useBooks()
+  const current=models.find(m=>m.deck.id===deck)
+  const {state}=useLocation()
+  const part=useLocation().pathname.split('/')[6]
+  const stamp=state?.returnTo&&state.edition
+  const [prior,set]=useState<StudyModel>()
+  useEffect(()=>{
+    if(!stamp||stamp===current?.book.stamp)return
+    let active=true
+    archived(stamp).then(old=>{if(active&&old.id===deck)set(studyModel(old))}).catch(()=>set(undefined))
+    return ()=>{active=false}
+  },[stamp,current,deck])
+  const m=stamp&&stamp!==current?.book.stamp?prior?.book.stamp===stamp?prior:undefined:current
+  if(!m&&stamp)return <main className="page"><Link to={state.returnTo}>Quay lại lời giải</Link></main>
+  return m?<Reader key={m.deck.id+'/'+(state?.edition??'current')+'/'+part} m={m}/>:<main className="page"><Link to="/library">Chưa có bài này. Mở Thư viện</Link></main>
+}
+function Reader({m}:{m:StudyModel}){
+  const loc=useLocation(),nav=useNavigate(),{options,saved}=useStudy(),{reading}=useBooks(),{stars,star,errors,runs}=useDrills()
+  const {data,now,result}=useReview()
+  const b=m.book,pack=b.pack,state=loc.state
+  const p=useMemo(()=>{
+    const [lesson,id,sentence,tab,anchor,item]=loc.pathname.split('/').slice(3)
+    const a=pack.activities.find(x=>x.id===id)??pack.activities[0]
+    const origin=m.places.get(item)?.find(x=>x.anchor===anchor)??m.places.get(item)?.[0]
+    const line=a.lines.find(l=>l.id===sentence)
+    const base=lesson!==pack.lesson?first(pack):origin??placeFor(pack,a.id,line?.id??a.lines[0].id)
+    return {...base,tab:tabs.includes(tab as Tab)?tab as Tab:'scene' as Tab}
+  },[m,loc.pathname,pack])
+  const x=m.units.find(u=>u.id===p.item),scene=p.tab==='scene'
+  const sourcePath=x&&state?.base?.startsWith('/study/'+b.id+'/')?state.base:undefined
+  const a=pack.activities.find(v=>v.id===(sourcePath?.split('/')[4]??p.activity))??pack.activities[0]
+  const sentence=a.lines.find(l=>l.id===(sourcePath?.split('/')[5]??p.sentence))??a.lines[0]
+  const sourcePlace={...placeFor(pack,a.id,sentence.id),tab:p.tab}
+  const base=url(sourcePlace)
+  const scopeFor=(tab:Tab)=>'scope:'+b.id+':'+(state?.edition??b.hash)+':'+tab
+  const scope=scopeFor(p.tab),entryKey=sourcePath?(state?.entryKey??state?.backKey??loc.key):loc.key,entry=scope+':'+entryKey
+  const memory=recall<View>(entry)??(state?.tabReturn?recall<View>(scope):undefined)
+  const [filterState,setFilters]=useState<{key:string,value:Filters}>(()=>({key:entry,value:memory?.filters??state?.filters??{query:'',group:'',source:'',status:'',grid:true}}))
+  const filters=filterState.key===entry?filterState.value:memory?.filters??filterState.value
+  const {query,group,source,status,grid}=filters
+  function change(patch:Partial<Filters>){setFilters({key:entry,value:{...filters,...patch}})}
+  const track=reading.find(r=>r.id===b.id)
+  const resume=state?.resume&&saved&&url(saved)===url(p)?saved:undefined
+  const answerOpen=!!(memory?.answer||resume?.step==='sample')
+  function close(){
+    if(internal(state?.backKey))nav(-1)
+    else nav(state?.returnTo??state?.searchReturn??base,{replace:true,state:{returnQuestion:state?.returnQuestion,unknown:state?.unknown,focus:scene?'origin':undefined}})
+  }
+  const cards=data.cards.filter(c=>c.id.startsWith(b.id+'/')),history=useMemo(()=>new Set(effective(data.events).map(e=>e.cardId)),[data.events])
+  const {seen,answered,eligible,tried,blank,fixed,unknown,wrong,needs}=progress(m.bank,runs,track)
+  const tasks=pack.activities.filter(a=>a.questions.some(t=>t.checked))
+  const units=new Set([...m.units,...pack.activities].map(x=>x.id))
+  const count=(list:Set<string>)=>[...list].filter(k=>units.has(k)).length
+  const overdue=useMemo(()=>queue(data,result,now).ready.filter(c=>c.id.startsWith(b.id+'/')),[data,result,now,b.id])
+  const places=m.places
+  const sourceMatches=(r:Unit['refs'][number])=>(!source||r.label===source)&&(!group||String(r.group)===group)
+  const sourceOrder=(u:Unit)=>u.refs.find(sourceMatches)?.order??u.order
+  const rows=m.units.filter(u=>{
+    if(p.tab!=='scene'&&p.tab!==(u.kind==='read'?'kanji':u.kind==='lookup'?'word':u.kind))return false
+    if(!searchable(u,query)||!u.refs.some(sourceMatches))return false
+    if(!status)return true
+    const key=b.id+'/'+u.id
+    return status==='Sao'?stars.includes(key):status==='Đã xem'?seen.has(u.id):status==='Đã trả lời'?answered.has(u.id):status==='Chưa trả lời'?eligible.has(u.id)&&!answered.has(u.id):status==='Đã chọn'?cards.some(c=>c.id.startsWith(key+'/')):status==='Cần luyện lại'?needs.has(u.id):status==='Chỉ tra'?!u.targets.length:errors.some(e=>!e.fixed&&e.key.startsWith(key+'/'))
+  })
+  if(source)rows.sort((a,b)=>sourceOrder(a)-sourceOrder(b))
+  const rowPath=(u:Unit)=>{
+    const refs=places.get(u.id)!,v=refs.find(x=>u.refs.some(r=>r.id===x.anchor&&sourceMatches(r)))??refs[0]
+    return url({...v,tab:p.tab})
+  }
+  const rank=rows.findIndex(u=>u.id===x?.id)
+  const [expanded,expand]=useState(!!memory?.expanded)
+  const {list,detail,dialog}=useStudyFrame(b,p,base,scope,entry,filters,memory,expanded,scene?p.anchor:x?.id,rank,resume,close)
+  const starKey=b.id+'/'+x?.id
+  const active=stars.includes(starKey)
+  const enabled=[group,source,status].filter(Boolean).length
+  const rowState={...state,base,entryKey,backKey:x||state?.returnTo||state?.searchReturn?state?.backKey:entryKey,row:true,resume:false,stepping:false}
+  function step(delta:number){
+    const next=rows[rank+delta]
+    if(rank>=0&&next)nav(rowPath(next),{replace:true,state:{...rowState,stepping:true,row:false}})
+  }
+  const switches=<div className="readOptions">Furigana <OptionSwitch name="ruby" label="Furigana"/> Nghĩa Việt <OptionSwitch name="vi" label="Nghĩa Việt"/></div>
+  const journey=!state?.returnTo&&<JourneyPanel m={m} p={p} track={track}/>
+  const returnLink=state?.returnTo&&<div className="sourceReturn">{state.edition&&<span>Bản lúc làm · v{pack.datasetVersion}</span>}
+    <Link className="secondary" replace state={{returnQuestion:state.returnQuestion,unknown:state.unknown}} to={state.returnTo}
+      onClick={e=>{if(internal(state.backKey)&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();close()}}}>{state.compare?'Quay lại mục đang tra':'Quay lại lời giải'}</Link>
+    <Link className="textlink" to={url(p)}>Học tiếp từ đây</Link></div>
+  return <main className="page book workstation">
+    <div className="lessonHead">
+      <h1>{pack.title}</h1>
+      <Link className="textlink" to="/library">Đổi bài</Link>
+      {journey}
+      <details className="stats">
+        <summary>Tiến độ <span>· {count(seen)}/{units.size} đã xem</span></summary>
+        <aside className="card sheet">
+      <h3>Tiến độ của bài</h3><p>Đã xem {count(seen)}/{units.size}</p>
+      <p>Đã trả lời {[...eligible].filter(k=>answered.has(k)).length}/{eligible.size} mục · {tasks.filter(a=>answered.has(a.id)).length}/{tasks.length} hoạt động</p>
+      <small>{m.units.length-eligible.size} mục chỉ tra, chỉ đọc hoặc chờ kiểm không có câu khả dụng.</small>
+      <p>{tried.size} câu đã thử · {blank} lượt bỏ trống · {fixed.size} lỗi đã sửa · {unknown.size} chưa nhớ</p>
+      <small>Mỗi mục hoặc hoạt động tính một lần. Số thẻ tính theo kỹ năng.</small>
+      <details><summary>Theo hoạt động</summary>{pack.activities.map(a=><p key={a.id}>{a.title} · {answered.has(a.id)?'Đã tự trả lời':seen.has(a.id)?'Đã xem':'Chưa xem'}</p>)}</details>
+      <p>Đã chọn {cards.filter(c=>!result.get(c.id)?.duplicate).length} thẻ · Đã ôn {cards.filter(c=>history.has(c.id)&&!quarantine(c,result)).length} · Tạm dừng {cards.filter(c=>c.paused).length} · Cần đối chiếu {cards.filter(c=>quarantine(c,result)).length} · Có thể ôn {overdue.length}</p>
+      <Link className="secondary" to={'/practice/'+b.id} state={{from:p,activity:a.id}}>Luyện phần vừa học</Link><small>Toàn hoạt động · {a.title}</small>
+      <Link className="textlink" to={'/errors/'+b.id}>Sổ lỗi · {wrong.size} lỗi đang mở</Link>
+      <Link className="textlink" to="/review">Ôn hôm nay · Lịch chung →</Link>
+      {!loc.state?.edition&&<><Origins id={b.id}/><AddWord b={b}/><Sources b={b}/></>}
+        </aside>
+      </details>
+    </div>
+    {state?.imported&&<p className="noticeText">Đã lưu trong hồ sơ này. <Link className="textlink" to="/review/backup">Sao lưu và phục hồi</Link></p>}
+    {!x&&returnLink}
+    {url(p)!==loc.pathname&&<p role="status">Điểm cũ đã thay đổi. Đang mở vị trí còn dùng được gần nhất.</p>}
+    <div className="sectionTabs">
+      <nav className="bookTabs" aria-label="Phần bài">{tabs.map(tab=>{
+        const last=recall<View>(scopeFor(tab))
+        return <Link key={tab} aria-current={tab===p.tab?'page':undefined} to={last?.itemPath??last?.base??url({...first(pack,a),tab})} state={{...state?.returnTo?state:{},tabReturn:true}}>{tab==='scene'?'Tình huống':labels[tab].vi}</Link>
+      })}</nav>{switches}
+    </div>
+    <div className="studyDesk"><div className="panes">
+      <section className="sourcePane" aria-label={scene?'Câu trong bài':labels[p.tab].vi}>
+      {!scene&&<div className="filterBar">
+        <div className="searchLine">
+          <input type="search" aria-label="Tìm mục" value={query} placeholder="Tìm mục · Nhật, Việt, kana…" onChange={e=>change({query:e.target.value})}/>
+          <button className="secondary" aria-expanded={expanded} onClick={()=>expand(!expanded)}><SlidersHorizontal size={16}/>Bộ lọc{enabled?' ('+enabled+')':''}</button>
+        </div>
+        {expanded&&<div className="filterFields">
+          <select aria-label="Nhóm" value={group} onChange={e=>change({group:e.target.value})}><option value="">Mọi nhóm</option>{Array.from(new Set(m.units.flatMap(u=>u.refs.map(r=>r.group)))).sort((a,b)=>a-b).map(k=><option key={k} value={k}>Nhóm {k}</option>)}</select>
+          <select aria-label="Nguồn" value={source} onChange={e=>change({source:e.target.value})}><option value="">Mọi nguồn</option>{Array.from(new Set(m.units.flatMap(u=>u.refs.map(r=>r.label)))).map(k=><option key={k}>{k}</option>)}</select>
+          <select aria-label="Trạng thái" value={status} onChange={e=>change({status:e.target.value})}><option value="">Mọi trạng thái</option>{['Sao','Đã xem','Đã trả lời','Chưa trả lời','Đã chọn','Chỉ tra','Còn lỗi','Cần luyện lại'].map(k=><option key={k}>{k}</option>)}</select>
+        </div>}
+        <div className="filterInfo"><span role="status">{rows.length} mục</span>
+          {group&&<button onClick={()=>change({group:''})}>Nhóm {group} ×</button>}
+          {source&&<button onClick={()=>change({source:''})}>{source} ×</button>}
+          {status&&<button onClick={()=>change({status:''})}>{status} ×</button>}
+          {p.tab==='kanji'&&<button className="textlink" onClick={()=>change({grid:!grid})}>{grid?'Danh sách':'Lưới'}</button>}
+        </div>
+      </div>}
+      <div className="listScroll" ref={list} tabIndex={0} aria-label={scene?'Nội dung bài':'Kết quả trong bài'}>
+        {scene?<div className="sceneText">
+          <div className="srsActions">{pack.activities.map((v,i)=><Link className="pick" key={v.id} data-activity={v.id} aria-current={v===a?'page':undefined} to={url(first(pack,v))} state={state?.returnTo?state:undefined}>{i+1} · {v.title}</Link>)}</div>
+          <Mission key={missionSignature(a,false)+a.id} answerOpen={answerOpen} a={a} b={b} p={sourcePlace} entry={entryKey} anchor={x?p.anchor:undefined}/>
+          {a.application&&<ApplyTask key={missionSignature(a,true)+a.id} a={a} b={b}/>}
+        </div>:<div>
+          {!rows.length&&<p className="noMatch">Chưa có mục phù hợp. Hãy bỏ bớt bộ lọc hoặc đổi từ tìm.</p>}
+          <div className={grid&&p.tab==='kanji'?'letterGrid':'wordList'}>{rows.map(u=>{
+            const enrolled=cards.some(c=>c.id.startsWith(b.id+'/'+u.id+'/'))
+            return <Link key={u.id} data-unit={u.id} onKeyDown={e=>{
+              if(!x||e.nativeEvent.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
+              if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+                e.preventDefault()
+                const next=e.key==='ArrowDown'?e.currentTarget.nextElementSibling:e.currentTarget.previousElementSibling
+                if(next instanceof HTMLAnchorElement){next.focus({preventScroll:true});next.click()}
+              }else if(e.key==='ArrowRight'){e.preventDefault();detail.current?.focus({preventScroll:true})}
+            }} aria-current={u.id===x?.id?'location':undefined} replace={!!x} to={rowPath(u)} state={rowState}>
+              <b lang="ja">{u.ja}</b>
+              {options.ruby&&u.kana!==u.ja&&<small lang="ja">{u.kana||u.compounds[0]?.read}</small>}
+              {options.vi&&<span>{u.vi}</span>}
+              <em>{stars.includes(b.id+'/'+u.id)?'★ ':''}{enrolled?'Đã chọn ôn':eligible.has(u.id)?'Có thể luyện':'Chỉ tra'}</em>
+            </Link>
+          })}</div>
+          {!state?.edition&&!!rows.length&&<Approve units={rows} b={b}/>}
+        </div>}
+      </div>
+      </section>
+      {!x?<aside className="emptyDetail">
+        <span lang="ja">{labels[p.tab].jp}</span><h2>{scene?'Tra ngay trong câu':'Chọn một mục để đọc'}</h2>
+        <p>{scene?'Chọn phần được gạch chân để xem nghĩa và cách dùng.':'Dùng Trước và Tiếp theo để xem các mục theo bộ lọc.'}</p>
+        {!state?.returnTo&&<Link className="secondary" to={'/practice/'+b.id} state={{from:p,activity:a.id}}>Luyện phần vừa học</Link>}
+      </aside>:<dialog ref={dialog} className="lookup" aria-label="Tra cứu trong bài" onCancel={e=>{if(e.target===e.currentTarget){e.preventDefault();close()}}}
+        onKeyDown={e=>{
+          if((e.target as HTMLElement).closest('dialog')!==e.currentTarget||e.nativeEvent.isComposing||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement||e.altKey||e.ctrlKey||e.metaKey||scene)return
+          if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+        }}>
+        <div className="lookupHead">
+          <button data-close-study="" className="textlink" onClick={close} aria-label={state?.searchReturn?'Về kết quả tìm kiếm':scene?'Đóng tra cứu':'Về danh sách đã lọc'}><X size={19}/>Đóng</button>
+          <span role="status" lang="ja">{x.ja}</span>
+          {!!x.targets.length&&<button aria-pressed={active} aria-label="Đánh dấu" className="textlink" onClick={()=>star(starKey)}><Star size={21} fill={active?'currentColor':'none'}/><span>Đánh dấu</span></button>}
+        </div>
+        <div className="detailScroll" ref={detail} tabIndex={0} aria-label="Nội dung tra cứu">
+          <Detail key={x.id} p={p} m={m} x={x}/>
+          <div className="mobileOptions">{switches}</div>
+        </div>
+        {returnLink}
+        {track?.journey&&state?.journey&&<div className="mobileJourney">{journey}</div>}
+        {!scene&&(rank===-1?<p role="status">Mục này không còn trong bộ lọc. Đóng để về kết quả gần nhất.</p>:
+          <div className="stepBar">
+            <button data-step="prev" className="secondary" disabled={!rank} onClick={()=>step(-1)}><ChevronLeft size={17}/>Trước</button>
+            <span>{rank+1} / {rows.length}</span>
+            <button data-step="next" className="primary" disabled={rank===rows.length-1} onClick={()=>step(1)}>Tiếp theo<ChevronRight size={17}/></button>
+          </div>)}
+      </dialog>}
+    </div></div>
+  </main>
+}

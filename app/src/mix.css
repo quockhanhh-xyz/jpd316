@@ -1,0 +1,15 @@
+.mix{max-width:1060px}.mix .sheet,.reportPage .mixResults{margin:20px 0;padding:clamp(15px,2.25vw,28px);min-width:0}
+.mix .sheet h2,.mixResults h2{font-size:1.2rem;margin-bottom:12px}
+.mix .titleLine{flex-wrap:wrap;gap:6px}
+.mix .titleLine a{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.mix .sheet .srsActions{gap:10px;margin-top:14px}
+.mix .sheet p,.mixResults p{margin-block:8px;line-height:1.65;overflow-wrap:anywhere}
+.mixResults>div{border-top:1px solid #70847b55;margin-top:12px;padding-top:12px}
+.mixFilters label{font-size:14px;font-weight:600;min-width:0}
+.mixFilters select{font:inherit}
+@media(max-width:520px){.mix .sheet{margin:14px 0}.mixBooks{gap:8px}.mix .srsActions button{min-height:42px}}.mixBooks,.mixFilters{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));margin:18px 0}
+.mixBooks label{display:flex;align-items:flex-start;gap:12px;cursor:pointer;padding:12px;border-radius:14px;border:1px solid #70847b55;overflow-wrap:anywhere}
+.mixBooks input{width:20px;height:20px;flex-shrink:0;accent-color:#12816b}
+.mixBooks small{display:block;opacity:.78;margin-top:4px}
+.mixFilters select{border:1px solid #70847b88;border-radius:10px;padding:9px;width:100%;background:Canvas;color:CanvasText;display:block;margin-top:5px}
+.mixBooks label:has(:checked){background:#579b8520;border-color:#438877}
