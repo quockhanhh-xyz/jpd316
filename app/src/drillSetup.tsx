@@ -1,7 +1,7 @@
 import {progress} from './progress.ts'
 import {safeFrom} from './retry.ts'
 import {useBooks} from './bookContext.tsx'
-import {DrillLinks,runPath,resultPath} from './drillLinks.tsx'
+import {DrillLinks,PracticeSwitch,runPath,resultPath} from './drillLinks.tsx'
 export {runPath,resultPath} from './drillLinks.tsx'
 import {useMemo,useState} from 'react'
 import {Link,useLocation,useNavigate} from 'react-router-dom'
@@ -14,10 +14,11 @@ import {modes,standard,pool,choose,type Filter,type Mode} from './drillPlan.ts'
 import {skills,subjects,type Group,type Skill} from './demo/drills.ts'
 
 export const icons={guide:BookOpenCheck,cards:Layers3,write:PencilLine,match:Shuffle,exam:ClipboardList}
-const info={guide:'Nhận diện trước, tự trả lời sau. Câu sai sẽ trở lại một lần.',cards:'Tự nhớ, lật thẻ rồi tự đánh giá. Chọn sao để lưu mục muốn luyện thêm.',
-  write:'Gõ đúng dạng chữ. So sánh phần khác nhau và thử lại sau khi xem lời giải.',
-  match:'Chọn một từ bên trái rồi chọn nghĩa hoặc cách đọc bên phải. Mỗi lượt có tối đa 6 cặp.',
-  exam:'Làm theo thứ tự tùy ý. Bạn được sửa đáp án trước khi nộp và xem lời giải sau khi nộp.'}
+const info={guide:'Nhận diện trước, tự trả lời sau, nhắc lại câu sai.',
+  cards:'Tự nhớ, lật thẻ rồi tự đánh giá mức độ thuộc.',
+  write:'Gõ đúng dạng chữ và đối chiếu ngay phần khác nhau.',
+  match:'Ghép từ với nghĩa hoặc cách đọc, tối đa 6 cặp.',
+  exam:'Làm theo thứ tự tùy ý, sửa bài trước khi nộp.'}
 export function ReturnReading({place}:{place?:Place}){
   return place?<Link className="textlink" to={url(place)} state={{resume:true,focus:'origin'}}><ArrowLeft size={16}/>Về chỗ đang đọc</Link>:null
 }
@@ -65,7 +66,9 @@ export function Setup(){
     create(r)
     navigate(runPath(r.id))
   }
+  const custom=!!(activity||section||source||f.groups.length||(directed&&f.direction==='reading'))
   return <main className="page drillPage">
+    <PracticeSwitch mode="single"/>
     <div className="titleLine"><h1>Luyện tập</h1><DrillLinks/></div>
     <div className="titleLine"><p className="muted">{deck.lesson.title}{deck.id==='station-demo'?' · Bài học thử tự biên soạn':' · Học liệu riêng'}</p><ReturnReading place={origin}/></div>
     <div className="setupGrid">
@@ -78,26 +81,32 @@ export function Setup(){
       </div>
       <section className="card configuration">
         <h2>{modes[f.mode]}</h2><p className="muted">{info[f.mode]}</p>
-        {activeBook&&<details className="advanced"><summary>Hoạt động, nhóm và nguồn {activity||section||source?'· Đang lọc':''}</summary>
-        {activeBook&&<label className="skillSelect">Hoạt động<select value={activity} onChange={e=>{topic(e.target.value);setConfirm(false)}}><option value="">Mọi hoạt động</option>{activeBook.book.pack.activities.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>}
-        {activeBook&&<p>{f.only?'Tự nhớ nhóm đã chọn':activity?'Luyện toàn hoạt động':'Luyện theo phạm vi đã chọn'}</p>}
-        {f.only&&<button className="textlink" onClick={()=>edit({only:undefined})}>Bỏ giới hạn nhóm vừa học · {groupCount} mục</button>}
-        {deck.id!=='station-demo'&&<label className="skillSelect">Nhóm nguồn<select value={section} onChange={e=>{group(e.target.value);setConfirm(false)}}><option value="">Tất cả nhóm</option>{Array.from(new Set(activeBook?.units.flatMap(x=>x.refs.filter(r=>!source||r.source===source).map(r=>r.group)))).sort().map(k=><option value={k} key={k}>Nhóm {k}</option>)}</select></label>}
-        {activeBook&&<label className="skillSelect">Nguồn học<select value={source} onChange={e=>{chooseSource(e.target.value);group('');setConfirm(false)}}><option value="">Mọi nguồn</option>{activeBook.book.pack.sources.map(s=><option value={s.id} key={s.id}>{s.title}</option>)}</select></label>}
-        {activeBook&&section&&<small>{activeBook.book.pack.sources.find(s=>s.id===source)?.title??'Gộp các nguồn có cùng số nhóm'} · Nhóm {section}</small>}
-        </details>}
         <fieldset><legend>Phạm vi</legend><div className="chips">
           {scopes.map(([k,t])=><button className="pick" key={k} aria-pressed={f.scope===k} disabled={k==='current'&&!item}
             onClick={()=>edit({scope:k,groups:[]})}>{k==='stars'&&<Star size={15}/>}{t}{k==='current'&&item&&<span lang="ja">{item.ja}</span>}</button>)}
         </div></fieldset>
-        {f.scope!=='current'&&<fieldset><legend>Nhóm kiến thức <small>Có thể chọn nhiều</small></legend>
-          <div className="chips">{(Object.keys(subjects) as Group[]).map(k=><button key={k} className="pick" aria-pressed={f.groups.includes(k)}
-            onClick={()=>edit({groups:f.groups.includes(k)?f.groups.filter(g=>g!==k):[...f.groups,k]})}>{f.groups.includes(k)&&<Check size={15}/>}{subjects[k]}</button>)}</div></fieldset>}
-        {directed?<fieldset><legend>{matching?'Ghép từ với':'Chiều thẻ'}</legend><div className="chips">
-          <button className="pick" aria-pressed={f.direction==='meaning'} onClick={()=>edit({direction:'meaning'})}>{matching?'Nghĩa Việt':'Nhật → Việt'}</button>
-          {!matching&&<button className="pick" aria-pressed={f.direction==='reverse'} onClick={()=>edit({direction:'reverse'})}>Việt → Nhật</button>}
-          <button className="pick" aria-pressed={f.direction==='reading'} onClick={()=>edit({direction:'reading'})}>{matching?'Cách đọc':'Chữ → Cách đọc'}</button>
-        </div></fieldset>:<label className="skillSelect">Kỹ năng
+        {directed?!matching&&<fieldset><legend>Chiều thẻ</legend><div className="chips">
+          <button className="pick" aria-pressed={f.direction==='meaning'} onClick={()=>edit({direction:'meaning'})}>Nhật → Việt</button>
+          <button className="pick" aria-pressed={f.direction==='reverse'} onClick={()=>edit({direction:'reverse'})}>Việt → Nhật</button>
+        </div></fieldset>:null}
+        <details className="advanced"><summary>Tùy chỉnh{custom?' · Đang lọc':''}</summary>
+          {activeBook&&<>
+            <label className="skillSelect">Hoạt động<select value={activity} onChange={e=>{topic(e.target.value);setConfirm(false)}}><option value="">Mọi hoạt động</option>{activeBook.book.pack.activities.map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+            <p>{f.only?'Tự nhớ nhóm đã chọn':activity?'Luyện toàn hoạt động':'Luyện theo phạm vi đã chọn'}</p>
+            {f.only&&<button className="textlink" onClick={()=>edit({only:undefined})}>Bỏ giới hạn nhóm vừa học · {groupCount} mục</button>}
+            {deck.id!=='station-demo'&&<label className="skillSelect">Nhóm nguồn<select value={section} onChange={e=>{group(e.target.value);setConfirm(false)}}><option value="">Tất cả nhóm</option>{Array.from(new Set(activeBook?.units.flatMap(x=>x.refs.filter(r=>!source||r.source===source).map(r=>r.group)))).sort().map(k=><option value={k} key={k}>Nhóm {k}</option>)}</select></label>}
+            <label className="skillSelect">Nguồn học<select value={source} onChange={e=>{chooseSource(e.target.value);group('');setConfirm(false)}}><option value="">Mọi nguồn</option>{activeBook.book.pack.sources.map(s=><option value={s.id} key={s.id}>{s.title}</option>)}</select></label>
+            {section&&<small>{activeBook.book.pack.sources.find(s=>s.id===source)?.title??'Gộp các nguồn có cùng số nhóm'} · Nhóm {section}</small>}
+          </>}
+          {f.scope!=='current'&&<fieldset><legend>Nhóm kiến thức <small>Có thể chọn nhiều</small></legend>
+            <div className="chips">{(Object.keys(subjects) as Group[]).map(k=><button key={k} className="pick" aria-pressed={f.groups.includes(k)}
+              onClick={()=>edit({groups:f.groups.includes(k)?f.groups.filter(g=>g!==k):[...f.groups,k]})}>{f.groups.includes(k)&&<Check size={15}/>}{subjects[k]}</button>)}</div></fieldset>}
+          {directed&&<fieldset><legend>{matching?'Ghép từ với':'Chiều đọc'}</legend><div className="chips">
+            {matching&&<button className="pick" aria-pressed={f.direction==='meaning'} onClick={()=>edit({direction:'meaning'})}>Nghĩa Việt</button>}
+            <button className="pick" aria-pressed={f.direction==='reading'} onClick={()=>edit({direction:f.direction==='reading'&&!matching?'meaning':'reading'})}>{matching?'Cách đọc':'Chữ → Cách đọc'}</button>
+          </div></fieldset>}
+        </details>
+        {!directed&&<label className="skillSelect">Kỹ năng
           <select value={f.skill} onChange={e=>edit({skill:e.target.value as Filter['skill']})}><option value="all">Tất cả kỹ năng phù hợp</option>
             {(Object.keys(skills) as Skill[]).filter(k=>f.mode!=='write'||bank.some(q=>q.skill===k&&q.form==='type')).map(k=>
               <option value={k} key={k}>{skills[k]}</option>)}</select></label>}

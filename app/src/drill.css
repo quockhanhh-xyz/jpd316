@@ -14,6 +14,10 @@
 .backReview{margin:0 2.5% 8px}
 .titleLine,.runNav,.runHeader>div,.progressText,.pairCount,.event{justify-content:space-between}
 .drillPage>.titleLine+.titleLine {margin-top:6px}
+.practiceSwitch{display:inline-flex;align-items:center;gap:4px;padding:4px;background:var(--soft);border:1px solid var(--line);border-radius:13px;margin:8px 0 14px;width:fit-content;max-width:100%}
+.practiceSwitch a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:10px;font-size:14px;font-weight:600;color:var(--muted)}
+.practiceSwitch a:hover{color:var(--green)}
+.practiceSwitch a[aria-current="page"]{background:var(--green);color:var(--card)}
 .drillActions{margin-top:24px}
 .drillPage{max-width:1040px}
 .drillPage,.reportPage,.player{overflow-wrap:anywhere}

@@ -59,7 +59,7 @@ export function DayPlan(){
    <p>{action.why}</p>
    <p>{stats.slice(0,models.length).reduce((t,s)=>t+s.remaining.length,0)} mục chưa tự trả lời{next?' · Tiếp theo ở '+next.m.book.pack.title+' · '+next.a.title:' · Hãy luyện lại điểm yếu hoặc chọn một chặng ôn.'}</p>
    {drill&&<Link className="textlink" to={'/practice/run/'+drill.id}>Phiên dở · {modes[drill.filter.mode]} · {drill.cursor+1}/{drill.order.length}</Link>}
-   <div className="srsActions"><Link className="secondary" to="/mix">Tổng ôn toàn khóa</Link>{readingPath&&<Link className="textlink" to={readingPath} state={{resume:true}}>Trở lại nhóm đang học</Link>}</div>
+   <div className="srsActions"><Link className="secondary" to="/mix">Luyện nhiều bài</Link>{readingPath&&<Link className="textlink" to={readingPath} state={{resume:true}}>Trở lại nhóm đang học</Link>}</div>
    <div className="srsActions"><Link className="primary" to={action.to} state={action.state}>{action.name}<ArrowRight size={17}/></Link><Link className="textlink" to="/library">Thư viện · {models.length} bài</Link></div>
   </div>
   <div className="dayQueue">

@@ -54,7 +54,6 @@ export function Personal({search=false}:{search?:boolean}){
       </div>
       <div className="quick">
         {search&&<Link to="/">Trang chủ</Link>}
-        <Link to="/mix">Tổng ôn nhiều bài</Link>
         <Link to="/again">Cần luyện lại</Link>
         {practice&&<Link to={practice}>Tiếp tục luyện · Câu {run.cursor+1}</Link>}
         {review&&<Link to={review}>Tiếp tục ôn</Link>}

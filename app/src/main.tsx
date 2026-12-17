@@ -20,7 +20,7 @@ import './style.css'
 import './drill.css'
 import {NotebookPen} from 'lucide-react'
 import {DrillProvider,useDrills} from './drillContext.tsx'
-import {DrillLinks} from './drillLinks.tsx'
+import {DrillLinks,PracticeSwitch} from './drillLinks.tsx'
 const MixView=lazy(()=>import('./mixView.tsx'))
 const Setup=lazy(()=>import('./drillSetup.tsx').then(m=>({default:m.Setup})))
 const Player=lazy(()=>import('./drillPlayer.tsx').then(m=>({default:m.Player})))
@@ -76,7 +76,7 @@ function Header(){
 }
 function ChoosePractice(){
   const {models,demo}=useBooks()
-  return <main className="page compact choices"><h1>Chọn bài luyện</h1><DrillLinks/>
+  return <main className="page compact choices"><PracticeSwitch mode="single"/><h1>Chọn bài luyện</h1><DrillLinks/>
     {[...models.map(m=>m.deck),demo].map(d=><section className="card sheet" key={d.id}>
       <h2>{d.lesson.title}</h2><div className="srsActions"><Link className="primary" to={d===demo?'/practice':'/practice/'+d.id}>Luyện bài này</Link>
       <Link className="textlink" to={d===demo?'/errors':'/errors/'+d.id}>Sổ lỗi</Link></div>

@@ -102,7 +102,11 @@ async function openSetup(mode,group){
   await ready('.configuration')
   await btn(mode)
   await btn("Cả bài")
-  if(group)await btn(group)
+  if(group){
+    const custom=find('.configuration details.advanced')
+    if(!(await custom.evaluate(e=>e.open)))await custom.locator('summary').click()
+    await btn(group)
+  }
 }
 async function begin(){
   await btn('Bắt đầu luyện')
@@ -546,6 +550,8 @@ async function zoom(){
   await ready('.configuration')
   await checkLayout()
   await btn('Kiểm tra tổng hợp')
+  const custom=find('.configuration details.advanced')
+  if(!(await custom.evaluate(e=>e.open)))await custom.locator('summary').click()
   await btn('Đọc hiểu')
   await begin()
   await ready('.dialogueExtract')

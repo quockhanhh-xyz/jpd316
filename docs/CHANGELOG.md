@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## 1.3.2 · Chưa phát hành
+
+- Thống nhất lối vào Luyện tập trên thanh menu với công tắc chuyển nhanh "Một bài | Nhiều bài" ở đầu trang chọn bài luyện, thiết lập luyện một bài và trang Luyện nhiều bài; bỏ các liên kết lặp trên trang chủ và DrillLinks, thống nhất tên "Luyện nhiều bài" ở mọi nơi.
+- Thu gọn giao diện thiết lập luyện tập và Luyện nhiều bài bằng cách đưa Nhóm kiến thức, Loại kiến thức và chiều Chữ → Cách đọc vào mục Tùy chỉnh (giữ nguyên giá trị mặc định).
+- Rút gọn mô tả năm chế độ luyện còn một dòng ngắn (không quá 12 từ mỗi chế độ).
+
 ## 1.3.1 · Chưa phát hành
 
 - Làm rõ trạng thái khóa trong hộp Đưa vào lịch ôn: hiển thị nhãn "Chưa xác nhận", thông báo số thẻ bị khóa kèm nút "Mở phần kiểm tra" đi thẳng tới mục kiểm tra và tự mở phần xác nhận, khóa nút "Chọn tất cả" khi chưa có thẻ nào được xác nhận.

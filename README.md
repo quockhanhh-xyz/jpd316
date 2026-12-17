@@ -1,13 +1,13 @@
 # JPD316 · Tiếng Nhật trung cấp
 
-**[Vào học ngay](https://quockhanhh-xyz.github.io/jpd316/)** · [Chọn bài và đọc sách](https://quockhanhh-xyz.github.io/jpd316/#/) · [Tổng ôn](https://quockhanhh-xyz.github.io/jpd316/#/mix) · [Ôn hôm nay](https://quockhanhh-xyz.github.io/jpd316/#/review)
+**[Vào học ngay](https://quockhanhh-xyz.github.io/jpd316/)** · [Chọn bài và đọc sách](https://quockhanhh-xyz.github.io/jpd316/#/) · [Luyện nhiều bài](https://quockhanhh-xyz.github.io/jpd316/#/mix) · [Ôn hôm nay](https://quockhanhh-xyz.github.io/jpd316/#/review)
 
 Mở bằng Chrome, Edge hoặc Safari hiện đại có kết nối mạng. Người học không cần tài khoản, tải mã nguồn, cài Node.js hay chạy lệnh. Lần đầu trang kiểm tra 20 bài rồi mở Bài 1. Những lần sau dùng cùng đường dẫn để trở lại phiên ôn, buổi luyện hoặc vị trí đang học. Bấm **JPD316** ở góc trên để về kệ.
 
 ## Học và ôn
 
 - Bấm một từ trong hội thoại để tra nghĩa. Bật cách đọc và nghĩa Việt trong Cài đặt. Khi có nguồn, bấm liên kết trang sách để đối chiếu, sau đó chọn Quay lại.
-- Chọn **Luyện tập** để luyện theo bài. **Tổng ôn nhiều bài** có đề 20 hoặc 50 câu. Dùng **Cần luyện lại** để xem lỗi và mục chưa nhớ.
+- Chọn **Luyện tập** để luyện theo một bài hoặc chuyển sang **Luyện nhiều bài** (có đề 20 hoặc 50 câu). Dùng **Cần luyện lại** để xem lỗi và mục chưa nhớ.
 - Muốn ôn theo lịch FSRS, kiểm tra đáp án, xác nhận mục tiêu rồi chọn thẻ. Trang **Ôn hôm nay** hiển thị lịch riêng của bạn theo giờ Việt Nam.
 - Kệ có 20 bài với 5.032 mục. Ba cuốn gồm 155 trang giáo trình, 108 trang Kanji và 198 trang bài tập. Ảnh chỉ tải khi mở trang tương ứng. Xem ghi chú về phạm vi tài liệu ở từng cuốn.
 

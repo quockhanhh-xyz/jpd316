@@ -142,7 +142,7 @@ function ApplyTask({a,b}:{a:Activity,b:Book}){
     {x.choices&&<fieldset><legend>{x.map?'Chọn điểm đến':'Chọn phương án'} để tự đối chiếu</legend>{x.choices.map(v=><button key={v} aria-pressed={v===chosen} className="pick" onClick={()=>select(v)}>{v}</button>)}</fieldset>}
     <DraftBox applied a={a} b={b}/><details><summary>Gợi ý vận dụng</summary>{x.hint}</details>
     <details><summary>Đối chiếu bài làm</summary>{chosen&&<p>Đã chọn {chosen}</p>}<p><Annotated text={x.answer} pack={b.pack}/></p>
-      <div className="srsActions"><Link className="textlink" to={'/practice/'+b.id}>Luyện lại mẫu trong bài</Link><Link className="secondary" to="/mix">Tổng ôn toàn khóa</Link><Link className="textlink" to="/review">Ôn hôm nay</Link></div></details>
+      <div className="srsActions"><Link className="textlink" to={'/practice/'+b.id}>Luyện lại mẫu trong bài</Link><Link className="secondary" to="/mix">Luyện nhiều bài</Link><Link className="textlink" to="/review">Ôn hôm nay</Link></div></details>
   </section>
 }
 function Mission({a,b,p,answerOpen,entry,anchor}:{a:Activity,b:Book,p:Place,answerOpen:boolean,entry:string,anchor?:string}){
