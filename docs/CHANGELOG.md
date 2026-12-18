@@ -9,6 +9,8 @@
 - Thêm kiểm thử RC trên Chrome và lệnh riêng Edge. CI chỉ đọc tách job demo và Pages. Scale và privacy quản lý máy chủ riêng.
 - Chủ dự án đã xác nhận quyền công khai bộ 12.0 trên GitHub và Pages, bao gồm Kanji tập 2. Bản nhẹ giữ đường dẫn học hiện tại và bổ sung 374 mục ở Bài 11–20, nâng tổng số lên 5.406 mục.
 - Kiểm thử lại cả bản demo và Pages trên commit sau khi merge trước khi triển khai.
+- Dùng đúng đường dẫn mô-đun Vite trên Linux và Windows. Kiểm thử xuất bản sao chờ nút sẵn sàng.
+- Cấu hình Zod bỏ thao tác thử chạy mã động khi tạo bộ kiểm tra dữ liệu. Bộ kiểm thử Pages theo dõi cả sự kiện vi phạm CSP ngay từ khi mở trang.
 
 ### Mốc H (Hoàn thiện trải nghiệm và nghiệm thu toàn dự án)
 

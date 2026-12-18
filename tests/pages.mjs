@@ -29,7 +29,16 @@ try{
   async function fresh(mobile=false){
     const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1366,height:768},
       isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'})
+    // Chromium may suppress CSP errors in its console when a library catches them.
+    await ctx.addInitScript(()=>{
+      document.addEventListener('securitypolicyviolation',event=>{
+        console.error('JPD316 CSP violation: '+event.effectiveDirective)
+      })
+    })
     const p=await ctx.newPage()
+    p.on('console',message=>{
+      if(message.type()==='error'&&message.text().startsWith('JPD316 CSP violation:'))unexpected.push(message.text())
+    })
     p.setDefaultTimeout(remote?90000:18000)
     if(process.env.JPD_DEBUG)p.on('framenavigated',f=>console.log('opening',f.url()))
     p.on('request',req=>{

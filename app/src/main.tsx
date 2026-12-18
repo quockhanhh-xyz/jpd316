@@ -1,3 +1,4 @@
+import './validationConfig.ts'
 import {signal} from './included.ts'
 import {Personal} from './collectionView.tsx'
 import {Reader} from './reader.tsx'
