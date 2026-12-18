@@ -14,9 +14,11 @@ async function page(){
   return p
 }
 async function download(p){
-  const t=Date.now(),d=p.waitForEvent('download')
-  await p.getByText('Xuất bản sao JSON').click()
-  const s=await readFile(await (await d).path(),'utf8')
+  const button=p.getByRole('button',{name:'Xuất bản sao JSON',exact:true})
+  await button.waitFor({state:'visible'})
+  const t=Date.now()
+  const [downloaded]=await Promise.all([p.waitForEvent('download'),button.click()])
+  const s=await readFile(await downloaded.path(),'utf8')
   console.log('export ms, bytes',Date.now()-t,Buffer.byteLength(s))
   return s
 }

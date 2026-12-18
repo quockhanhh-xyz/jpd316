@@ -1,5 +1,5 @@
 import { defineConfig, normalizePath, type Connect, type Plugin } from 'vite'
-import { resolve } from 'node:path'
+import { posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
@@ -8,6 +8,8 @@ import tailwind from '@tailwindcss/vite'
 const project = fileURLToPath(new URL('.', import.meta.url))
 const root = resolve(project, 'app')
 const modules = resolve(project, 'node_modules')
+// Match Vite's URL on both POSIX and Windows without widening the file allowlist.
+const modulePrefix = posix.join('/@fs/', normalizePath(modules), '/')
 const outDir = resolve(project, 'dist')
 const host = '127.0.0.1'
 const headers = {
@@ -27,8 +29,7 @@ function boundary(preview:boolean): Connect.NextHandleFunction {
     let path = ''
     try { path = decodeURIComponent((req.url || '').split('?')[0]) } catch { /* reject */ }
     const safe = path && !path.includes('..') && !/[\\%\0]/.test(path)
-    const relative = path.startsWith('/@fs/'+normalizePath(modules)+'/')
-      ? path.slice(('/@fs/'+normalizePath(modules)+'/').length) : ''
+    const relative = path.startsWith(modulePrefix) ? path.slice(modulePrefix.length) : ''
     const core = path==='/assets/theme.js' || path==='/' || path==='/index.html'
     const built = /^\/assets\/[\w.-]+\.(js|css|woff2|png)$/.test(path)
     const dev = /^\/(@vite\/client|@react-refresh|src\/[\w/-]+\.(ts|tsx|css)|src\/demo\/station\.json|src\/art\/station\.png)$/.test(path)
