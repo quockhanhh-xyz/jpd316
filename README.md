@@ -4,11 +4,9 @@
 
 Mở bằng Chrome, Edge hoặc Safari hiện đại có kết nối mạng. Người học không cần tài khoản, tải mã nguồn, cài Node.js hay chạy lệnh. Lần đầu trang kiểm tra 20 bài rồi mở Bài 1. Những lần sau dùng cùng đường dẫn để trở lại phiên ôn, buổi luyện hoặc vị trí đang học. Bấm **JPD316** ở góc trên để về kệ.
 
-## Chưa phát hành · RC sau mốc H
+## Học liệu 12.0
 
-Khi kiểm tra, main `3e42cca` đang phục vụ bộ 11.0 với 5.032 mục và các trang sách cũ. Nhánh công khai `feat/hoc-on-c` tại `6bdf1b7` chứa bộ 12.0. Ứng viên cục bộ dùng 5.406 mục, bổ sung 374 mục Kanji tập 2 cho Bài 11–20. Đầu ra chỉ có 21 JSON học liệu, không kèm ảnh quét hoặc PDF.
-
-**Chưa xác nhận quyền công khai 12.0** trên GitHub và Pages. Phạm vi xác nhận trong AGENTS.md là bản nhẹ 11.0. Cần rà cả nhánh nguồn đã công khai trước khi quyết định phát hành.
+Bộ học gồm 20 bài và 5.406 mục. Bài 11–20 có thêm 374 mục từ Kanji tập 2. Chủ dự án đã xác nhận quyền công khai bộ 12.0 trên GitHub và GitHub Pages. Bản web phân phối 21 tệp JSON học liệu, không kèm ảnh quét hoặc PDF.
 
 Khi mạng lỗi hoặc một tệp không qua xác minh, bấm **Thử lại**. Trang giữ đích và kiểm tra phần còn thiếu. Bạn vẫn có thể mở bài đã lưu, nhập gói cá nhân hoặc sao lưu. Xem kệ chưa tạo tiến độ. Lần đầu mở bài chỉ ghi khi đủ bộ. Phiên nhiều bài thiếu nguồn được giữ lại. Nếu kho không ghi được, kiểm tra dung lượng và quyền lưu của trình duyệt.
 
@@ -23,7 +21,7 @@ Xuất bản sao riêng trước khi cập nhật. Trên cùng địa chỉ và 
 - Bấm một từ trong hội thoại để tra nghĩa. Bật cách đọc và nghĩa Việt trong Cài đặt. Xem chỉ dẫn nguồn bằng chữ (sách, phần, nhóm và trang in đối chiếu) trong mục **Nguồn chi tiết**.
 - Chọn **Luyện tập** để luyện theo một bài hoặc chuyển sang **Luyện nhiều bài** (có đề 20 hoặc 50 câu). Dùng **Cần luyện lại** để xem lỗi và mục chưa nhớ.
 - Muốn ôn theo lịch FSRS, kiểm tra đáp án, xác nhận mục tiêu rồi chọn thẻ. Trang **Ôn hôm nay** hiển thị lịch riêng của bạn theo giờ Việt Nam.
-- Kệ ứng viên có 20 bài với 5.406 mục kiến thức (Từ vựng, Ngữ pháp, Kanji và tình huống hội thoại). Bản nhẹ chỉ phân phối dữ liệu học có cấu trúc và chỉ dẫn nguồn bằng chữ, không phát hành ảnh quét sách.
+- Mở [Thư viện](https://quockhanhh-xyz.github.io/jpd316/#/library) để tìm từ vựng, ngữ pháp, Kanji hoặc tình huống hội thoại trong cả 20 bài.
 
 ## Giữ tiến độ
 
@@ -69,4 +67,4 @@ npm run test:rc -- msedge
 
 Scale và privacy tự quản lý máy chủ loopback và đồng bộ cổng. Scale mặc định dùng course/books/01.json. Privacy tự tạo chuỗi tổng hợp khi chưa có tệp. test:rc chỉ dùng Pages localhost và từ chối JPD_SITE. Dùng `npm run preview` để xem riêng bản dựng. Bản dựng kiểm chỉ mục, mã, phiên bản, kích thước, băm byte và băm nội dung. Xem giấy phép ở licenses.txt trong bản dựng.
 
-[CI](.github/workflows/ci.yml) kiểm PR vào main và nhánh release/jpd316-rc-*. Hai job tách bản demo và Pages. [Workflow phát hành](.github/workflows/pages.yml) có quyền triển khai khi đẩy lên main hoặc chạy thủ công. Không dùng để thử. Khi được phép, kiểm lại đúng SHA, liên kết sâu, bộ đệm và hồ sơ nâng cấp. Tránh quay lui về bản có ảnh quét. Trước khi phát hành, kiểm thêm thiết bị thật, bàn phím tiếng Nhật và trình đọc màn hình. Xem [nhật ký](docs/CHANGELOG.md).
+[CI](.github/workflows/ci.yml) kiểm PR vào main và nhánh release/jpd316-rc-*. Hai job tách bản demo và Pages. [Workflow phát hành](.github/workflows/pages.yml) có quyền triển khai khi đẩy lên main hoặc chạy thủ công. Không dùng để thử. Bước triển khai chỉ chạy sau khi bản dựng và cả hai nhóm kiểm thử trên cùng commit đều đạt. Sau khi triển khai, kiểm lại SHA, liên kết sâu, bộ đệm và hồ sơ nâng cấp. Tránh quay lui về bản có ảnh quét. Trước khi phát hành, kiểm thêm thiết bị thật, bàn phím tiếng Nhật và trình đọc màn hình. Xem [nhật ký](docs/CHANGELOG.md).
