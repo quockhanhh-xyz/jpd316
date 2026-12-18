@@ -6,7 +6,7 @@ import type {Place} from './model.ts'
 
 export const headSchema=z.strictObject({id:z.string(),stamp:z.uuid(),rev:z.number().int().positive()})
 export type Head=z.infer<typeof headSchema>
-export const pathSchema=z.strictObject({token:z.uuid().optional(),visited:z.array(z.string()).max(100).optional(),size:z.number().int().min(1).max(100).optional(),source:z.string().optional(),group:z.string().optional(),kind:z.string().optional(),stamp:z.uuid(),activity:z.string(),ids:z.array(z.string()).min(1).max(100),index:z.number().int().min(-1),started:z.number().int().positive()})
+export const pathSchema=z.strictObject({token:z.uuid().optional(),visited:z.array(z.string()).max(100).optional(),size:z.number().int().min(1).max(100).optional(),source:z.string().optional(),section:z.string().optional(),group:z.string().optional(),kind:z.string().optional(),stamp:z.uuid(),activity:z.string(),ids:z.array(z.string()).min(1).max(100),index:z.number().int().min(-1),started:z.number().int().positive()})
 export type Journey=z.infer<typeof pathSchema>
 export const draftSchema=z.strictObject({activity:z.string(),signature:z.string().max(100000),stamp:z.uuid(),text:z.string().max(4000),applied:z.boolean(),rev:z.number().int().positive()})
 export type Draft=z.infer<typeof draftSchema>

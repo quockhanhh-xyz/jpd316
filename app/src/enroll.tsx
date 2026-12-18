@@ -55,7 +55,8 @@ export function Enroll({items,anchor,origins}:Props){
         <button className="icon" aria-label="Đóng lựa chọn" onClick={()=>dialog.current?.close()}><X size={19}/></button></div>
         <Notice/>
         {done?<div className="enrollDone"><CheckCircle2/><p>{selected.length} thẻ đã chọn. Thẻ có sẵn giữ lịch và trạng thái tạm dừng.</p>
-          <Link to="/review" className="primary">Ôn hôm nay</Link></div>:<>
+          <div className="srsActions"><Link to="/review" className="primary">Ôn hôm nay</Link>
+          <button type="button" className="secondary" onClick={()=>dialog.current?.close()}>Về lại trang</button></div></div>:<>
           <p>Mỗi dạng thẻ có lịch riêng. Chọn những gì bạn muốn tự nhớ.</p>
           {locked.length>0&&<div className="enrollLocked" role="note">
             <span><strong>{locked.length} thẻ chưa tick được vì chưa xác nhận</strong></span>

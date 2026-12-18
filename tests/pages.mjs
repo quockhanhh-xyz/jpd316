@@ -20,8 +20,8 @@ if(!remote){
   assert.equal(files.filter(f=>f.startsWith('dist/course/')).length,21,'dist/course must contain exactly 21 files')
 }
 const server=remote?null:await preview({configFile:false,base:'/jpd316/',appType:'mpa',
-  build:{outDir:'dist'},preview:{host:'127.0.0.1',port:4399,strictPort:true}})
-const root=remote??'http://127.0.0.1:4399/jpd316/'
+  build:{outDir:'dist'},preview:{host:'127.0.0.1',port:4399,strictPort:false}})
+const root=remote??'http://127.0.0.1:'+server.httpServer.address().port+'/jpd316/'
 const unexpected=[]
 let browser
 try{
@@ -68,7 +68,8 @@ try{
   assert.equal(a.url(),root+'#/')
   assert.equal(await a.locator('.chapter').count(),20)
   assert.equal(await a.locator('.volume').count(),0,'No book scan reader cards on lightweight shelf')
-  // Quick shortcut from lesson card to Từ vựng tab
+  // Quick shortcut from lesson card to Từ vựng tab (real expand -> tab flow)
+  await a.locator('.chapter').first().locator('summary').click()
   await a.locator('.chapter').first().locator('.chapterTabs a',{hasText:'Từ vựng'}).click()
   await wait(a,'.wordList a')
   assert.ok(a.url().includes('/word/'))
@@ -93,7 +94,7 @@ try{
   await a.goto(root+'#/mix')
   await wait(a,'.mix')
   await a.getByRole('button',{name:'Đề nhanh · 20 câu'}).click()
-  await a.getByRole('button',{name:'Bắt đầu luyện'}).click()
+  await a.getByRole('button',{name:'Bắt đầu 20 câu'}).click()
   await wait(a,'.questionCard')
   await a.getByRole('button',{name:'Câu tiếp'}).click()
   await a.getByText('Câu 2 / 20',{exact:true}).waitFor()

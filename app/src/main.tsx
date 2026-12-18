@@ -1,12 +1,14 @@
 import {signal} from './included.ts'
 import {Personal} from './collectionView.tsx'
 import {Reader} from './reader.tsx'
-import {Component,type ReactNode,lazy,Suspense,useCallback, useEffect, useRef, useState} from 'react'
+import {Component,type ReactNode,lazy,Suspense,useCallback, useLayoutEffect, useEffect, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {HashRouter,Link,NavLink,Route,Routes,useLocation} from 'react-router-dom'
-import {ArrowUpRight, BookOpen, ChevronRight, Database, House, LibraryBig, Moon, Settings, Sun, TrainFront, ShieldCheck, ArrowRight, Monitor, ChevronLeft} from 'lucide-react'
+import {HashRouter,Link,Route,Routes,useLocation} from 'react-router-dom'
+import {ArrowUpRight, BookOpen, ChevronRight, Database, House, LibraryBig, Moon, Settings, Sun, TrainFront, ShieldCheck, ArrowRight} from 'lucide-react'
 import {initial,loadDeck,restore,tabs,url,type Deck,type Place} from './model.ts'
-import {Context,Continue,labels,OptionSwitch,summary,useStudy} from './ui.tsx'
+import {Context,Continue,labels,OptionSwitch,summary,useStudy,type StorageFeedback} from './ui.tsx'
+import {ResumeAction,useResumeTarget} from './resumeAction.tsx'
+import {resolveHeaderNav} from './navState.ts'
 import {defaults,loadOptions,storeOptions,loadPlace,savePlace,type Options} from './storage.ts'
 import {BooksProvider,useBooks} from './bookContext.tsx'
 import {BookList,Intake,DayPlan,Door,NeedsPractice} from './shelf.tsx'
@@ -53,30 +55,35 @@ class PageBoundary extends Component<{children:ReactNode}> {
 function Header(){
   const {options,toggle,deck}=useStudy()
   const {models}=useBooks()
-  const [,section,pageId]=useLocation().pathname.split('/')
-  const {runs}=useDrills()
-  const mixed=section==='results'?runs.find(r=>r.id===pageId)?.editions:undefined
-  const sectionLabel=section==='study'?'Đang học':section==='errors'?'Sổ lỗi':section==='results'?'Kết quả':'Đang luyện'
+  const {pathname}=useLocation()
+  const {allRuns}=useDrills()
+  const nav=resolveHeaderNav({pathname,deckId:deck.id,deckTitle:deck.lesson.title,modelCount:models.length,runs:allRuns})
   return <header className="top"><div className="bar">
     <Link to="/" className="brand" aria-label="JPD316 · Trang chủ"><span className="logo"><span/><BookOpen size={28} strokeWidth={2.2}/></span>JPD316</Link>
     <nav aria-label="Điều hướng chính">
-      <NavLink to="/"><House/>Trang chủ</NavLink><NavLink to="/library"><LibraryBig/>Thư viện</NavLink>
-      <NavLink to={mixed?'/mix':deck.id!=='station-demo'?'/practice/'+deck.id:models.length?'/choose-practice':'/practice'}><NotebookPen/>Luyện tập</NavLink>
-      <NavLink to="/review"><CalendarDays/>Ôn hôm nay</NavLink>
+      <Link to={nav.home.to} className={nav.home.active?'active':undefined} aria-current={nav.home.ariaCurrent}><House/>Trang chủ</Link>
+      <Link to={nav.library.to} className={nav.library.active?'active':undefined} aria-current={nav.library.ariaCurrent}><LibraryBig/>Thư viện</Link>
+      <Link to={nav.practice.to} className={nav.practice.active?'active':undefined} aria-current={nav.practice.ariaCurrent}><NotebookPen/>Luyện tập</Link>
+      <Link to={nav.review.to} className={nav.review.active?'active':undefined} aria-current={nav.review.ariaCurrent}><CalendarDays/>Ôn hôm nay</Link>
     </nav>
     <div className="actions flex items-center">
-      <button className="icon" aria-label={options.dark?'Chế độ sáng':'Chế độ tối'} title={options.dark?'Chế độ sáng':'Chế độ tối'} onClick={()=>toggle('dark')}>{options.dark?<Sun/>:<Moon/>}</button>
-      <NavLink className="settings" to="/settings" aria-label="Cài đặt"><Settings/><span>Cài đặt</span></NavLink>
+      <button type="button" className="icon" aria-label={options.dark?'Chế độ sáng':'Chế độ tối'} title={options.dark?'Chế độ sáng':'Chế độ tối'} onClick={()=>toggle('dark')}>{options.dark?<Sun/>:<Moon/>}</button>
+      <Link className={'settings'+(nav.settings.active?' active':'')} to={nav.settings.to} aria-label="Cài đặt" aria-current={nav.settings.ariaCurrent}><Settings/><span>Cài đặt</span></Link>
     </div>
   </div>
-  {deck.id!=='station-demo'&&!['study','reader'].includes(section)&&<div className="bookTrail"><span>{sectionLabel} · <b>{mixed?'Luyện nhiều bài · '+Object.keys(mixed).length+' bài':deck.lesson.title}</b></span>
-    <Link className="textlink" to={mixed?'/mix':section==='study'?'/library':'/choose-practice'}>{section==='study'?'Đổi bài':'Chọn bài luyện'} <ChevronRight size={16}/></Link>
+  {nav.contextTrail&&<div className="bookTrail">
+    <span>{nav.contextTrail.sectionLabel} · <b>{nav.contextTrail.title}</b></span>
+    <Link className="textlink" to={nav.contextTrail.switchTo}>{nav.contextTrail.switchLabel} <ChevronRight size={16}/></Link>
   </div>}
   </header>
 }
 function ChoosePractice(){
   const {models,demo}=useBooks()
-  return <main className="page compact choices"><PracticeSwitch mode="single"/><h1>Chọn bài luyện</h1><DrillLinks/>
+  return <main className="page compact choices">
+    <div className="setupTopRow">
+      <div className="setupTopLeft"><PracticeSwitch mode="single"/><h1>Chọn bài luyện</h1></div>
+      <div className="setupTopRight"><DrillLinks/></div>
+    </div>
     {[...models.map(m=>m.deck),demo].map(d=><section className="card sheet" key={d.id}>
       <h2>{d.lesson.title}</h2><div className="srsActions"><Link className="primary" to={d===demo?'/practice':'/practice/'+d.id}>Luyện bài này</Link>
       <Link className="textlink" to={d===demo?'/errors':'/errors/'+d.id}>Sổ lỗi</Link></div>
@@ -125,35 +132,162 @@ function Library(){
 }
 function SettingsPage(){
   const {library,models}=useBooks()
-  const choices=[['dark','Giao diện tối','Dùng màu nền tối trên mọi trang.'],['ruby','Furigana','Hiện cách đọc phía trên chữ Nhật.'],['vi','Nghĩa Việt','Hiện bản dịch của tin nhắn, ví dụ và mục từ.']] as const
-  return <main className="page compact"><h1>Cài đặt</h1><p className="lead">Tùy chỉnh cách đọc trên trình duyệt này.</p>
-    <Link className="textlink" to="/data"><Database size={18}/>Dữ liệu trên máy</Link><section className="card prefs">{choices.map(([key,label,message])=><div key={key}><div><h3>{label}</h3><p>{message}</p></div><OptionSwitch name={key} label={label}/></div>)}</section>
-    <p className="hint"><Monitor size={20}/> Điểm dừng và lựa chọn hiển thị chỉ dùng trên trình duyệt này.</p>
-    <div className="srsActions"><Continue/><Link className="textlink" to="/review/settings">Cài đặt ôn</Link><Link className="textlink" to="/review/backup">Sao lưu và phục hồi</Link></div>
-    <section className="card versionInfo"><h2>Phiên bản</h2>
-      <p>Ứng dụng · v1.3</p>
-      {library&&<p>Bộ học liệu · Bộ {library.version}</p>}
-      {!!models.length&&<details><summary>Phiên bản từng bài ({models.length})</summary>
-        <ul>{models.map(m=><li key={m.deck.id}>{m.book.pack.title} · v{m.book.pack.datasetVersion}</li>)}</ul>
-      </details>}
-    </section>
+  const {options,storageFeedback,storageDenied}=useStudy()
+  const plan=useResumeTarget()
+  const choices=[
+    ['dark','Giao diện tối','Dùng nền tối dịu mắt trên mọi màn hình.'],
+    ['ruby','Furigana','Hiện cách đọc kana phía trên chữ Hán.'],
+    ['vi','Nghĩa Việt','Hiện bản dịch tiếng Việt khi học và tra cứu.']
+  ] as const
+  return <main className="page compact">
+    <h1>Cài đặt</h1>
+    <p className="lead">Tùy chỉnh hiển thị, quay lại đúng phiên đang học và quản lý dữ liệu trên trình duyệt này.</p>
+    <div className="settingsStack">
+      <section className="settingsSection" aria-labelledby="set-display">
+        <h2 id="set-display">Hiển thị</h2>
+        <div className="card prefs">{choices.map(([key,label,message])=><div key={key}>
+          <div><h3>{label}</h3><p>{message}</p></div>
+          <div className="switchWrap"><span className="switchState" aria-hidden="true">{options[key]?'Bật':'Tắt'}</span><OptionSwitch name={key} label={label}/></div>
+        </div>)}</div>
+        {storageFeedback&&<p className={storageFeedback.kind==='error'?'alertBanner':'statusBanner'} role={storageFeedback.kind==='error'?'alert':'status'}>{storageFeedback.text}</p>}
+        {!storageFeedback&&storageDenied&&<p className="alertBanner" role="alert">Trình duyệt đang chặn lưu tùy chọn. Các thay đổi hiển thị chỉ giữ trong tab hiện tại.</p>}
+      </section>
+
+      <section className="settingsSection" aria-labelledby="set-study">
+        <h2 id="set-study">Học và ôn</h2>
+        <div className="card settingsCard">
+          <div>
+            <strong>{plan.primary.contextTitle}</strong>
+            <p className="muted">{plan.primary.contextDetail}{plan.dueCount>0&&plan.primary.kind!=='review'?` · ${plan.dueCount} thẻ đến hạn ôn`:''}</p>
+          </div>
+          <div className="srsActions">
+            <ResumeAction showSecondary/>
+            <Link className="secondary" to="/review/settings">Cài đặt ôn</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="settingsSection" aria-labelledby="set-data">
+        <h2 id="set-data">Dữ liệu trên máy</h2>
+        <div className="card settingsCard">
+          <ul className="dataInfoList">
+            <li>Tiến độ, lịch ôn FSRS, ghi chú và bản chỉnh sửa lưu riêng trong trình duyệt này (IndexedDB).</li>
+            <li>Bản sao JSON chứa toàn bộ bài đã lưu, tiến độ, lịch ôn và tùy chọn hiển thị; chỉ phục hồi vào hồ sơ trống.</li>
+          </ul>
+          <div className="srsActions">
+            <Link className="secondary" to="/review/backup">Sao lưu và phục hồi</Link>
+            <Link className="textlink" to="/data"><Database size={17}/>Dữ liệu trên máy</Link>
+            <Link className="textlink" to="/import">Nhập / cập nhật học liệu</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="card versionInfo"><h2>Phiên bản</h2>
+        <p>Ứng dụng · v1.3</p>
+        {library&&<p>Bộ học liệu · Bộ {library.version}</p>}
+        {!!models.length&&<details><summary>Phiên bản từng bài ({models.length})</summary>
+          <ul>{models.map(m=><li key={m.deck.id}>{m.book.pack.title} · v{m.book.pack.datasetVersion}</li>)}</ul>
+        </details>}
+      </section>
+    </div>
   </main>
+}
+const optionNames:Record<keyof Options,string>={dark:'Giao diện tối',ruby:'Furigana',vi:'Nghĩa Việt'}
+function applyThemeClass(dark:boolean){
+  document.documentElement.classList.toggle('dark',dark)
+  document.documentElement.classList.toggle('light',!dark)
+}
+try{applyThemeClass(loadOptions().dark)}catch{applyThemeClass(defaults.dark)}
+function isEditableInput(el:Element|null):el is HTMLInputElement|HTMLTextAreaElement{
+  if(!el)return false
+  if(el instanceof HTMLTextAreaElement)return !el.readOnly&&!el.disabled
+  if(el instanceof HTMLInputElement){
+    const t=(el.type||'text').toLowerCase()
+    return ['text','search','url','email','tel','number','password'].includes(t)&&!el.readOnly&&!el.disabled
+  }
+  return false
+}
+function findScrollParent(el:HTMLElement):HTMLElement|null{
+  let cur=el.parentElement
+  while(cur&&cur!==document.documentElement&&cur!==document.body){
+    const cs=getComputedStyle(cur)
+    if(/(auto|scroll)/.test(cs.overflowY)&&cur.scrollHeight>cur.clientHeight+1)return cur
+    cur=cur.parentElement
+  }
+  return null
+}
+function keepFocusedInputInView(){
+  const el=document.activeElement
+  if(!isEditableInput(el))return
+  const vv=window.visualViewport
+  const topBound=vv?vv.offsetTop:0
+  const bottomBound=vv?vv.offsetTop+vv.height:window.innerHeight
+  const r=el.getBoundingClientRect()
+  if(r.width===0&&r.height===0)return
+  const padBottom=16,padTop=12
+  let delta=0
+  if(r.bottom>bottomBound-padBottom)delta=r.bottom-(bottomBound-padBottom)
+  else if(r.top<topBound+padTop)delta=r.top-(topBound+padTop)
+  if(Math.abs(delta)<1)return
+  const scroller=findScrollParent(el)
+  if(scroller){
+    scroller.scrollTop+=delta
+    const after=el.getBoundingClientRect()
+    if(after.bottom>bottomBound-padBottom)window.scrollBy({top:after.bottom-(bottomBound-padBottom),behavior:'instant'})
+    else if(after.top<topBound+padTop)window.scrollBy({top:after.top-(topBound+padTop),behavior:'instant'})
+  }else{
+    window.scrollBy({top:delta,behavior:'instant'})
+  }
 }
 function App(){
   const loc=useLocation()
   const [deck,setDeck]=useState<Deck>()
   const [saved,setSaved]=useState<Place>()
-  const [options,setOptions]=useState(defaults)
+  const [options,setOptions]=useState<Options>(()=>{try{return loadOptions()}catch{return defaults}})
   const [error,setError]=useState(false)
+  const [storageFeedback,setStorageFeedback]=useState<StorageFeedback>()
   const [warning,setWarning]=useState('')
   const [loadFailed,setLoadFailed]=useState(false)
   const [blocked,setBlocked]=useState(false)
   const positions=useRef(new Map<string,Place>())
+  useLayoutEffect(()=>{applyThemeClass(options.dark)},[options.dark])
+  useEffect(()=>{
+    let prevH=window.visualViewport?.height??window.innerHeight
+    let raf=0
+    const onResize=()=>{
+      const nextH=window.visualViewport?.height??window.innerHeight
+      const shrunk=nextH<prevH-1
+      prevH=nextH
+      if(!shrunk)return
+      cancelAnimationFrame(raf)
+      raf=requestAnimationFrame(keepFocusedInputInView)
+    }
+    window.addEventListener('resize',onResize)
+    window.visualViewport?.addEventListener('resize',onResize)
+    return ()=>{
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize',onResize)
+      window.visualViewport?.removeEventListener('resize',onResize)
+    }
+  },[])
   useEffect(()=>{
     const wait=()=>setBlocked(true),ready=()=>setBlocked(false)
     window.addEventListener('studyblocked',wait)
     window.addEventListener('studyready',ready)
     return ()=>{window.removeEventListener('studyblocked',wait);window.removeEventListener('studyready',ready)}
+  },[])
+  useEffect(()=>{
+    const sync=()=>{
+      try{setOptions(loadOptions())}catch{setOptions(defaults)}
+    }
+    const onStorage=(e:StorageEvent)=>{if(e.key==='jpd316:display'||e.key===null)sync()}
+    const onShow=(e:PageTransitionEvent)=>{if(e.persisted)sync()}
+    window.addEventListener('storage',onStorage)
+    window.addEventListener('pageshow',onShow)
+    return ()=>{
+      window.removeEventListener('storage',onStorage)
+      window.removeEventListener('pageshow',onShow)
+    }
   },[])
   useEffect(()=>{
     try{setOptions(loadOptions())}catch{setError(true)}
@@ -166,7 +300,7 @@ function App(){
           setSaved(result.place)
           if(result.changed)setWarning('Một mục đã thay đổi. Đã chọn vị trí gần nhất còn dùng được.')
         }
-      }catch{setError(true)}
+      }catch{if(!signal)setError(true)}
       setDeck(d)
     }).catch(()=>setLoadFailed(true))
   },[])
@@ -177,19 +311,25 @@ function App(){
   function toggle(key:keyof Options){
     const updated={...options,[key]:!options[key]}
     setOptions(updated)
-    try{storeOptions(updated)}catch{setError(true)}
+    try{
+      storeOptions(updated)
+      setStorageFeedback({kind:'saved',text:`Đã lưu ${optionNames[key]} (${updated[key]?'Bật':'Tắt'}) trên trình duyệt này.`,at:Date.now()})
+    }catch{
+      setError(true)
+      setStorageFeedback({kind:'error',text:`Không lưu được ${optionNames[key]} do trình duyệt chặn lưu hoặc hết dung lượng. Thay đổi chỉ áp dụng trong tab này.`,at:Date.now()})
+    }
   }
   if(loadFailed)return <RetryPage/>
-  if(blocked)return <main className="shell"><div className="page compact" role="alert"><h1>Tab cũ đang giữ kho dữ liệu</h1>
-    <p>Hãy đóng các tab JPD316 cũ để nâng kho an toàn. Trang sẽ tự tiếp tục khi kho được mở.</p>
-    <button className="primary" onClick={()=>location.reload()}>Thử lại</button></div></main>
+  if(blocked)return <main className="shell"><div className="page compact"><section className="card errorCard" role="alert"><h1>Tab cũ đang giữ kho dữ liệu</h1>
+    <p>Dữ liệu hiện có vẫn an toàn. Hãy đóng các tab JPD316 cũ để mở kho phiên bản mới, hoặc tải lại sau khi đóng.</p>
+    <div className="srsActions"><button type="button" className="primary" onClick={()=>location.reload()}>Thử lại</button></div></section></div></main>
   if(!deck)return <main className="page" role="status">Đang mở bài học…</main>
-  return <Context.Provider value={{deck,saved,options,toggle,remember,positions:positions.current}}>
+  return <Context.Provider value={{deck,saved,options,toggle,remember,positions:positions.current,storageFeedback,storageDenied:error}}>
     <div className={'shell'+(options.dark?' dark':'')+(loc.pathname.startsWith('/learn/')?' learning':'')}>
       <BooksProvider><DrillProvider><ReviewProvider>
       {!loc.pathname.startsWith('/practice/run/')&&<Header/>}
       {error&&<p role="alert" className="warning">Trình duyệt đang chặn lưu hoặc hết dung lượng. Bạn vẫn có thể học tạm nhưng có thể mất điểm dừng hoặc cài đặt khi đóng trang.</p>}
-      {warning&&<div role="status" className="warning">{warning} <button onClick={()=>setWarning('')}>Đóng</button></div>}
+      {warning&&<div role="status" className="warning">{warning} <button type="button" onClick={()=>setWarning('')}>Đóng</button></div>}
       <Navigation/><Routes><Route path="/reader/:source/:page" element={<Reader/>}/><Route path="/mix" element={<MixView/>}/><Route path="/again" element={<NeedsPractice/>}/><Route path="/" element={<Home/>}/><Route path="/library" element={<Library/>}/>
         <Route path="/choose-practice" element={<ChoosePractice/>}/>
         <Route path="/review" element={<Today/>}/><Route path="/review/cards" element={<Manage/>}/>
@@ -199,7 +339,7 @@ function App(){
         <Route path="/practice" element={<Setup/>}/><Route path="/practice/run/:id" element={<Player/>}/>
         <Route path="/results/:id" element={<Results/>}/><Route path="/errors" element={<ErrorBook/>}/>
         <Route path="/learn/*" element={<Learn/>}/><Route path="/data" element={<DataPage/>}/><Route path="/settings" element={<SettingsPage/>}/>
-        <Route path="*" element={<main className="page compact"><h1>Liên kết không hợp lệ</h1><Link className="textlink" to="/"><ChevronLeft/>Về trang chủ</Link></main>}/>
+        <Route path="*" element={<main className="page compact"><section className="card errorCard" role="alert"><h1>Đường dẫn không tồn tại</h1><p>Liên kết này không khớp màn hình nào. Tiến độ và dữ liệu đã lưu trên máy không bị ảnh hưởng.</p><div className="srsActions"><Link className="primary" to="/">Về trang chủ</Link><Link className="secondary" to="/library">Mở thư viện</Link></div></section></main>}/>
       </Routes>
       </ReviewProvider></DrillProvider></BooksProvider>
     </div>

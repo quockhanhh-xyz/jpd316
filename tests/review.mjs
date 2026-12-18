@@ -448,7 +448,7 @@ async function manageAndDue(){
   await shot('forecast')
   await visit(manager,'.managed')
   await find('[aria-label="Tìm kiếm"]').fill('cua tay')
-  await find('select[aria-label="Nhóm"]').selectOption('word')
+  await find('select[aria-label="Loại kiến thức"]').selectOption('word')
   await find('select[aria-label="Kỹ năng"]').selectOption('reverse')
   await find('select[aria-label="Trạng thái"]').selectOption({label:'Có thể ôn'})
   assert.equal(await find('.managed').count(),1)

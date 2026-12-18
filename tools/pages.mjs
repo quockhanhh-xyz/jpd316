@@ -1,4 +1,4 @@
-// Publish exactly the owner's approved, byte-pinned lightweight knowledge edition.
+// The digest pins bytes, not distribution rights. Check those separately.
 // Do not traverse a user directory or copy book scan images / PDFs into the static site.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -73,6 +73,7 @@ for(const pkg of ['@fontsource-variable/noto-sans-jp','@fontsource/be-vietnam-pr
 await writeFile('dist/licenses.txt',licenses.join('\n\n'))
 const html=await readFile('dist/index.html','utf8')
 assert(html.includes('<head>')&&!/ (src|href)="\//.test(html))
+assert(html.includes('<script src="./assets/theme.js"></script>')&&assets.includes('dist/assets/theme.js'))
 const head=`<head>
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">

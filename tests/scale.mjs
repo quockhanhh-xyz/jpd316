@@ -4,7 +4,7 @@ import {rebuild} from '../app/src/history.ts'
 import {original,added,stores} from './legacy.mjs'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
-const root='http://127.0.0.1:5173/'
+const root='http://127.0.0.1:'+Number(process.env.JPD_DEV_PORT||5173)+'/'
 assert.ok(process.env.JPD_PACK)
 const b=await chromium.launch({channel:'chrome'})
 async function page(){
@@ -84,7 +84,7 @@ try{
  const a=await page();await a.goto(root+'#/review/backup')
  const start=Date.now()
  await a.locator('input[type=file]').setInputFiles({name:'copy.json',mimeType:'application/json',buffer:Buffer.from(saved)})
- await a.getByText('Phục hồi vào hồ sơ trống').click()
+ await a.getByRole('button',{name:'Phục hồi vào hồ sơ trống',exact:true}).click()
  await a.locator('.srsHero').waitFor()
  console.log('restore ms',Date.now()-start)
  const restored=await stores(a)
@@ -112,7 +112,7 @@ try{
  await second.goto(root+'#/review/backup');await second.locator('.reviewPrefs').waitFor()
  const arrived=Date.now()
  await second.locator('input[type=file]').setInputFiles({name:'extended.json',mimeType:'application/json',buffer:Buffer.from(extended)})
- await second.getByText('Phục hồi vào hồ sơ trống').click()
+ await second.getByRole('button',{name:'Phục hồi vào hồ sơ trống',exact:true}).click()
  await second.locator('.srsHero').waitFor()
  const finished=Date.now()
  assert.equal(await digest(await stores(second)),await digest(more))

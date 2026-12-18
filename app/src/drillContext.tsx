@@ -1,7 +1,8 @@
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
 import {makeBank,type Bank} from './demo/drills.ts'
 import {Context,useStudy} from './ui.tsx'
-import {useLocation} from 'react-router-dom'
+import {useLocation,Link} from 'react-router-dom'
+import {hasSources} from './availability.ts'
 import {useBooks} from './bookContext.tsx'
 import {mixedBank,sources} from './mix.ts'
 import {archived} from './books.ts'
@@ -9,12 +10,13 @@ import {studyModel,type StudyModel} from './pack.ts'
 import {emptyProgress,transition,toMistakes,type Progress,type Run,type Command} from './drillSession.ts'
 import {pendingPractice,commit,Conflict,readProgress,type Change} from './drillStore.ts'
 
-type Api=Progress&{sources:StudyModel[],bank:Bank,send:(r:Run,a:Command)=>void,create:(r:Run)=>void,star:(key:string)=>void}
+type Api=Progress&{allRuns:Run[],sources:StudyModel[],bank:Bank,send:(r:Run,a:Command)=>void,create:(r:Run)=>void,star:(key:string)=>void}
 const Drills=createContext<Api|null>(null)
+export const DrillsContext=Drills
 export const useDrills=()=>useContext(Drills)!
 export function DrillProvider({children}:{children:ReactNode}){
   const parent=useStudy()
-  const {demo,models,reading,ensure}=useBooks()
+  const {demo,models,reading,ensure,access,retry}=useBooks()
   const {pathname}=useLocation()
   const demoBank=useMemo(()=>makeBank(demo),[demo])
   const [loaded,ready]=useState(false)
@@ -36,22 +38,23 @@ export function DrillProvider({children}:{children:ReactNode}){
   const editions=run?.editions
   const [copies,restore]=useState<StudyModel[]>([])
   const sourceModels=useMemo(()=>editions?Object.values(editions).map(s=>models.find(m=>m.book.stamp===s)??copies.find(m=>m.book.stamp===s)).filter((m):m is StudyModel=>!!m):models,[models,editions,copies])
+  const missing=run&&(editions?!hasSources(Object.keys(editions),models.map(m=>m.deck)):!!currentId&&currentId!==demo.id&&!active)
   const waiting=editions&&sourceModels.length!==Object.keys(editions).length
   useEffect(()=>{
-    if(!editions||!waiting)return
+    if(!editions||!waiting||missing)return
     let live=true
     Promise.all(Object.values(editions).filter(s=>!models.some(m=>m.book.stamp===s)).map(s=>archived(s).then(studyModel)))
       .then(ms=>{if(live)restore(ms)}).catch(()=>{if(live)warn('blocked')})
     return ()=>{live=false}
-  },[waiting,editions,models])
+  },[waiting,editions,models,missing])
   const mixed=useMemo(()=>editions?mixedBank(sourceModels):undefined,[editions,sourceModels])
   const stamp=run?.edition
   const past=stamp&&stamp!==active?.book.stamp
   useEffect(()=>{
     let live=true
-    if(past&&stamp)archived(stamp).then(b=>{if(live)load(studyModel(b))}).catch(()=>warn('blocked'))
+    if(!missing&&past&&stamp)archived(stamp).then(b=>{if(live)load(studyModel(b))}).catch(()=>warn('blocked'))
     return ()=>{live=false}
-  },[past,stamp])
+  },[past,stamp,missing])
   const model=editions?sourceModels.find(m=>m.deck.id===currentId):past?history:active
   const deck=model?.deck??demo,bank=mixed??model?.bank??demoBank
   useEffect(()=>{
@@ -96,9 +99,14 @@ export function DrillProvider({children}:{children:ReactNode}){
     const run=transition(previous,action)
     if(run!==previous)apply({run,previous})
   }
-  if(issue==='blocked'&&(waiting||past&&history?.book.stamp!==stamp))return <main className="page" role="alert">Không mở được bản đã lưu. Dữ liệu chưa bị thay đổi. Hãy tải lại trang.</main>
+  if(missing||issue==='blocked'&&(waiting||past&&history?.book.stamp!==stamp))return <main className="page compact">
+    <p>Thiếu nguồn của phiên luyện. Phiên cũ được giữ nguyên.</p>
+    {access==='ready'&&<button className="primary" onClick={retry}>Thử lại</button>}
+    <Link className="textlink" to="/">Về trang chủ</Link>
+    <Link className="textlink" to="/review/backup">Sao lưu và phục hồi</Link>
+  </main>
   if(!loaded||waiting||past&&history?.book.stamp!==stamp)return <main className="page" role="status">Đang khôi phục phiên…</main>
-  if(['practice','errors'].includes(section)&&slug&&slug!=='run'&&!active)return <main className="page">Bộ học liệu không có trong thư viện.</main>
+  if(['practice','errors'].includes(section)&&slug&&slug!=='run'&&!active)return <main className="page">Bộ học liệu không có trong thư viện. <Link to="/">Về trang chủ</Link></main>
   if(issue==='conflict')return <main className="page compact" role="alert"><h1>Phiên đã thay đổi ở thẻ khác</h1>
     <p className="lead">Lần ghi cũ đã bị chặn. Tải lại để nhận phiên bản vừa lưu trước khi tiếp tục.</p>
     <button className="primary" onClick={()=>window.location.reload()}>Tải lại phiên</button></main>
@@ -107,7 +115,7 @@ export function DrillProvider({children}:{children:ReactNode}){
   const errors=scoped?view.errors.filter(e=>e.key.startsWith(deck.id+'/')):view.errors
   const stars=editions||section==='mix'?view.stars:view.stars.filter(k=>active?k.startsWith(deck.id+'/'):!k.includes('/'))
   return <Context.Provider value={{...parent,deck,saved:model?reading.find(r=>r.id===deck.id)?.place:parent.saved}}>
-    <Drills.Provider value={{sources:sourceModels,runs,errors,stars,bank,send,create:run=>apply({run:active&&!run.editions?{...run,edition:active.book.stamp}:run}),star:key=>apply({star:key,add:!current.current.stars.includes(key)})}}>
+    <Drills.Provider value={{allRuns:view.runs,sources:sourceModels,runs,errors,stars,bank,send,create:run=>apply({run:active&&!run.editions?{...run,edition:active.book.stamp}:run}),star:key=>apply({star:key,add:!current.current.stars.includes(key)})}}>
     {(past||editions&&sourceModels.some(a=>!models.includes(a)))&&<p className="warning">Bạn đang xem phiên theo nội dung đã lưu trước khi chỉnh sửa. Mở phiên mới để dùng bản hiện hành.</p>}
     {issue==='blocked'&&<p className="warning" role="alert">Không lưu được phiên luyện. Bạn có thể luyện tạm trong thẻ này. Tải lại hoặc đóng thẻ sẽ mất thay đổi chưa lưu. <button onClick={()=>location.reload()}>Thử lại</button></p>}
     {pending>0&&<span className="saving" role="status">Đang lưu…</span>}

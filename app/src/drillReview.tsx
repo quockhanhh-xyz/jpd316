@@ -19,6 +19,8 @@ import {issueKey,targetKey,modes,standard,solution,face} from './drillPlan.ts'
 import {ReturnReading,resultPath,runPath} from './drillSetup.tsx'
 import {subjects,skills,type Question} from './demo/drills.ts'
 import {difference} from './grade.ts'
+import {matchKanjiCompound} from './kanjiCard.ts'
+import {shouldCollapseSourceWhy} from './practiceDisplay.ts'
 
 export const outcomes={right:'Chính xác',wrong:'Chưa đúng',blank:'Bỏ trống',excluded:'Cần đối chiếu',known:'Đã nhớ',unknown:'Chưa nhớ'}
 function time(t:number){return new Date(t).toLocaleString('vi-VN')}
@@ -30,14 +32,18 @@ export function Missing({changed=false}:{changed?:boolean}){
 }
 export function WorkedExample({q}:{q:Question}){
   const {deck,options}=useStudy()
-  const item=deck.items.find(x=>x.id===q.itemId)
+  const {sources:books}=useDrills()
+  const unit=books.find(m=>m.book.id===q.deckId)?.units.find(x=>x.id===q.itemId)
+  const item=unit??deck.items.find(x=>x.id===q.itemId)
   if(!q.origins||!item)return null
   if(item.kind==='kanji'){
-    const c=item.compounds.find(c=>q.prompt.includes(c.text))??item.compounds[0]
+    const isCompoundSkill=q.skill==='reading'||q.skill==='part'
+    const c=isCompoundSkill?matchKanjiCompound(item,{skill:q.skill,prompt:q.prompt,questionId:q.localId??q.id,answers:q.answers,why:q.why}):item.compounds[0]
     return c?<p><b lang="ja">{c.text}</b>{options.ruby&&' '+c.read}{options.vi&&' · '+c.meaning}</p>:null
   }
   const example=item.examples[0]
-  return example?<div className="bilingual"><span lang="ja">{example.parts.map((s,i)=><Segment key={i} part={s}/>)}</span>{options.vi&&<p>{example.vi}</p>}</div>:null
+  const parts=example?.parts??(example?.ja?[{text:example.ja}]:undefined)
+  return example&&parts?<div className="bilingual"><span lang="ja">{parts.map((s,i)=><Segment key={i} part={s}/>)}</span>{options.vi&&<p>{example.vi}</p>}</div>:null
 }
 export function Feedback({q,a,back,context}:{q:Question,a?:Attempt,back:string,context:Place}){
   const {deck}=useStudy()
@@ -47,7 +53,8 @@ export function Feedback({q,a,back,context}:{q:Question,a?:Attempt,back:string,c
   const edition=sourceStamp(runs.find(r=>r.id===(a?.run??back.split('/').at(-1))),q.deckId)
   const i=deck.lesson.activity.dialogue.findIndex(s=>s.id===context.sentence)
   const line=deck.lesson.activity.dialogue[i]
-  const item=deck.items.find(x=>x.id===q.itemId)
+  const unit=books.find(m=>m.book.id===q.deckId)?.units.find(x=>x.id===q.itemId)
+  const item=unit??deck.items.find(x=>x.id===q.itemId)
   const wrong=a?.verdict==='wrong'
   const option=q.options.find(o=>o.text===a?.input)
   const diff=wrong&&q.form==='type'?difference(a.input,q.answers[0],q.rule==='kana'):null
@@ -59,11 +66,11 @@ export function Feedback({q,a,back,context}:{q:Question,a?:Attempt,back:string,c
     <p>Đáp án <strong>{q.answers.join(' / ')}</strong></p>
     {diff&&<div className="diff">{diff.map(([start,change,end],i)=><p key={i}><b>{i?'✓ Cần viết':'× Đã nhập'}</b> <span lang="ja">{start}<mark>{change}</mark>{end}</span></p>)}</div>}
     {wrong&&option&&<p><Annotated text={option.why} pack={pack} id={q.deckId}/></p>}
-    <p><Annotated text={q.why} id={q.deckId} pack={pack}/></p>
+    {q.why&&(shouldCollapseSourceWhy(options)?<details className="sourceWhy"><summary>Giải thích nguồn</summary><p><Annotated text={q.why} id={q.deckId} pack={pack}/></p></details>:<p><Annotated text={q.why} id={q.deckId} pack={pack}/></p>)}
     {q.origins&&q.options.length>0&&<details><summary>Giải thích các lựa chọn</summary>{q.options.map(o=><p key={o.id}><b>{o.text}</b> · <Annotated text={o.why} id={q.deckId} pack={pack}/></p>)}</details>}
     {q.skill==='gap'&&<p>Khôi phục mẫu đã học. Cách diễn đạt khác vẫn có thể tự nhiên dù nằm ngoài đáp án của lượt này.</p>}
     {q.origins&&<Personal id={q.itemId}/>}<Enroll items={[q.itemId]} anchor={context.anchor}/>
-    {item&&<p className="answerTerm"><strong lang="ja">{item.ja}</strong> {item.kind!=='kanji'&&item.kana&&<span lang="ja">{item.kana} · </span>}{item.vi}</p>}
+    {item&&<p className="answerTerm">{item.kind==='kanji'&&(q.skill==='reading'||q.skill==='part')?'Nghĩa của chữ ':''}<strong lang="ja">{item.ja}</strong> {item.kind!=='kanji'&&item.kana&&<span lang="ja">{item.kana} · </span>}{item.vi}</p>}
     <WorkedExample q={q}/>
     {line&&<div className="sourceQuote"><p lang="ja">{line.parts.map((s,i)=><Segment key={i} part={s}/>)}</p>{options.vi&&<p>{line.vi}</p>}
       <Link className="textlink" to={url(context)} state={{backKey:window.history.state?.key,returnTo:back,returnQuestion:q.id,edition,focus:'origin'}}><CornerUpLeft size={15}/>{q.origins?'Về mục gốc':'Về tin '+(i+1)}</Link></div>}
@@ -146,7 +153,7 @@ export function Results(){
     <div className="titleLine"><Link className="textlink" to={r.editions?'/mix':deckPath(deck.id,'/practice')}><ArrowLeft size={17}/>Luyện tập</Link><ReturnReading place={r.from}/></div>
     <section className="card summaryBox">
       <div className="eyebrow"><CheckCircle2 size={18}/>{modes[mode]} · {r.parent||r.filter.scope==='errors'?'Kết quả luyện lại':'Kết quả phiên'}</div>
-      {self?<><h1>Tự đánh giá</h1><p>Đã nhớ {score.known} · Chưa nhớ {score.unknown} · Chưa đánh giá {r.questions.length-score.known-score.unknown}</p>
+      {self?<><h1>Tự đánh giá · {score.known}/{r.questions.length} đã nhớ</h1><p>Đã nhớ {score.known} · Chưa nhớ {score.unknown} · Chưa đánh giá {r.questions.length-score.known-score.unknown}</p>
         <p className="muted">Thẻ tự đánh giá được tính riêng với bài chấm tự động.</p></>:
         pairs?<><h1>{r.matches.length}/{r.questions.length} cặp hoàn thành</h1><p>Ghép sai {score.misses} lần. Mỗi lần ghép sai chỉ ghi nhận ở từ bên trái.</p></>:
         <><h1>{score.total?<><strong>{score.right}/{score.total}</strong> {r.parent?'đúng khi luyện lại':'đúng lần đầu'}</>:'Chưa có câu hợp lệ để tính điểm'}</h1>
@@ -155,7 +162,11 @@ export function Results(){
         </>}
       <div className="drillActions">
         {eligible.length<misses.length&&<p>{misses.length-eligible.length} mục đã đổi hoặc thiếu căn cứ. Giữ kết quả cũ và chỉ luyện lại mục còn tương thích.</p>}
-        {!!eligible.length&&<button className="primary" onClick={()=>retry(eligible,id,r.from)}><RotateCcw size={17}/>Luyện lại câu sai</button>}
+        {!!eligible.length&&<button type="button" className="primary" onClick={()=>retry(eligible,id,r.from)}><RotateCcw size={17}/>Luyện lại câu sai</button>}
+        {!eligible.length&&mode==='exam'&&score.blank>0&&<button type="button" className="primary" onClick={()=>{
+          const firstBlank=document.querySelector<HTMLDetailsElement>('.reviewItem:has(.outcome.blank)')
+          if(firstBlank){firstBlank.open=true;firstBlank.scrollIntoView({block:'nearest'});firstBlank.querySelector('summary')?.focus()}
+        }}>Xem lại {score.blank} câu bỏ trống</button>}
         {!r.editions&&score.unknown>0&&<Link className="secondary" to={deckPath(deck.id,'/errors')} state={{unknown:true}}>Xem mục chưa nhớ</Link>}
         {!r.editions&&!!errors.length&&<Link className="secondary" to={deckPath(deck.id,'/errors')}><BookMarked size={16}/>Sổ lỗi</Link>}
         <Link className="textlink" to={r.editions?'/mix':deckPath(deck.id,'/practice')}>Luyện phiên mới <ArrowRight size={15}/></Link>
@@ -183,7 +194,7 @@ export function Results(){
 }
 export function ErrorBook(){
   const {errors,bank,runs}=useDrills()
-  const {deck}=useStudy()
+  const {deck,options}=useStudy()
   const {search:params,state:filters}=useLocation()
   const groupParams=new URLSearchParams(params)
   const uncertain=[...progress(bank,runs).unknown.values()]
@@ -211,7 +222,7 @@ export function ErrorBook(){
     <p className="lead">Xem từng lần trả lời và luyện lại theo kỹ năng. Dấu sao và thẻ Chưa nhớ được giữ riêng.</p>
     <section className="card errorTools"><input type="search" aria-label="Tìm lỗi" placeholder="Tìm đề hoặc câu trả lời" value={query} onChange={e=>search(e.target.value)}/>
       <div className="filters">
-        <label>Nhóm<select value={group} onChange={e=>groupBy(e.target.value)}><option value="">Tất cả nhóm</option>{Object.entries(subjects).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+        <label>Loại kiến thức<select aria-label="Loại kiến thức" value={group} onChange={e=>groupBy(e.target.value)}><option value="">Tất cả loại</option>{Object.entries(subjects).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
         <label>Kỹ năng<select value={skill} onChange={e=>setSkill(e.target.value)}><option value="">Tất cả kỹ năng</option>{Object.entries(skills).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
         <label>Loại lỗi<select value={type} onChange={e=>setType(e.target.value)}><option value="">Tất cả lỗi</option>{[...new Set(rows.flatMap(x=>x.wrongs.map(e=>e.issue)))].map(k=><option key={k}>{k}</option>)}</select></label>
         <label>Trạng thái<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">Tất cả trạng thái</option><option value="unknown">Chưa nhớ</option><option value="weak">Cần luyện lại</option><option value="fixed">Đã sửa</option></select></label>
@@ -236,7 +247,7 @@ export function ErrorBook(){
         <p>{q.task}</p>
         <p className="muted">Sai {x.wrongs.length} lần · {lastWrong.issue} · {time(lastWrong.when)}</p>
         <p>Đã nhập <del>{lastWrong.input}</del> · Đáp án <b>{q.answers.join(' / ')}</b></p>
-        <p><Annotated text={q.why} id={q.deckId}/></p>
+        {q.why&&(shouldCollapseSourceWhy(options)?<details className="sourceWhy"><summary>Giải thích nguồn</summary><p><Annotated text={q.why} id={q.deckId}/></p></details>:<p><Annotated text={q.why} id={q.deckId}/></p>)}
         {q.origins&&q.options.length>0&&<details><summary>Giải thích các lựa chọn</summary>{q.options.map(o=><p key={o.id}><b>{o.text}</b> · <Annotated text={o.why} id={q.deckId}/></p>)}</details>}
     {q.skill==='gap'&&<p>Khôi phục mẫu đã học. Cách diễn đạt khác vẫn có thể tự nhiên dù nằm ngoài đáp án của lượt này.</p>}
     {q.origins&&<Personal id={q.itemId}/>}<Enroll items={[q.itemId]} anchor={x.last.context.anchor}/>

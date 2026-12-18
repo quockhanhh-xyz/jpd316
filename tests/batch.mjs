@@ -27,8 +27,8 @@ export async function batch(api){
    await click('Lưu lựa chọn (1)');await ready('.enrollDone');await click('Đóng lựa chọn')
  }
  const learn=async q=>{
-   await visit(url(q.origins[0]),'.gloss');await link('Tự nhớ mục này');await click('Bắt đầu luyện')
-   if(await api.page.getByRole('button',{name:'Bắt đầu phiên khác'}).count())await click('Bắt đầu phiên khác')
+   await visit(url(q.origins[0]),'.gloss');await link('Tự nhớ mục này');await f('[data-start-practice]').click()
+   if(await f('.configuration .callout').count())await f('[data-start-practice]').click()
    await ready('.response input')
  }
  const correct=async q=>{
@@ -51,7 +51,10 @@ export async function batch(api){
  const commit=async n=>{
    await click('Xác nhận nhập '+n+' bài')
    await ready('.batch a.primary')
-   assert.ok((await f('.batch h2').textContent()).startsWith('Đã lưu '+n+' bài'))
+   const heading=await f('.batch h2').textContent()
+   assert.ok(heading.startsWith('Đã lưu '+n+' bài'))
+   assert.equal(await f('.batch [role=alert]').count(),0)
+   assert.ok(!/Chưa thể|Chưa lưu|Không thể/.test(heading))
    await idle()
  }
  const reload=async()=>{await api.page.reload();await ready('.batch')}

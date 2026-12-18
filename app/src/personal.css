@@ -15,9 +15,8 @@
 .volume:nth-child(2) .spine{background:#395d87}
 .volume:nth-child(3) .spine{background:#9b5328}
 .volume .spine:after{content:'';display:block;margin-top:12px;border-block:1px solid;height:5px}
-.lessonName{display:flex;align-items:center;gap:14px}
-.lessonName>span{padding:8px 12px;border-radius:12px;background:var(--wash);color:var(--green);font-size:21px;font-weight:700}
-.chapter{display:flex;flex-direction:column;gap:6px}
+.lessonName{display:flex;align-items:center;gap:12px}
+.chapter{display:flex;flex-direction:column;gap:4px}
 .origins{color:var(--muted);display:grid;gap:6px;margin:10px 0}
 .origins small{font-size:inherit}
 .origins.compact{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 0 10px}

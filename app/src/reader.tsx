@@ -138,11 +138,11 @@ function LegacyPageBridge({source,n}:{source?:string,n:number}){
           <Link className="textlink" to={lessonUrl(m,'kanji')}>Kanji</Link>
         </div>
       </div>)}</div>
-    </section>:<section className="card sheet">
+    </section>:<section className="card sheet" role="status">
       <h2>Không tìm thấy bài gắn trực tiếp với trang này</h2>
-      <p>Bản web giữ dữ liệu kiến thức có cấu trúc và không kèm ảnh quét sách. Bạn có thể mở thư viện để chọn bài hoặc quay lại vị trí trước.</p>
+      <p>Bản web giữ dữ liệu kiến thức có cấu trúc và không kèm ảnh quét sách. Dữ liệu học trên máy không bị ảnh hưởng. Bạn có thể mở thư viện để chọn bài hoặc quay lại vị trí trước.</p>
       <div className="srsActions">
-        {canGoBack&&<button className="secondary" onClick={()=>nav(-1)}>Quay lại vị trí trước</button>}
+        {canGoBack&&<button type="button" className="secondary" onClick={()=>nav(-1)}>Quay lại vị trí trước</button>}
         <Link className="primary" to="/library">Về thư viện</Link>
         <Link className="textlink" to="/">Về trang chủ</Link>
       </div>

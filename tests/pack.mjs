@@ -79,7 +79,7 @@ async function readAndRate(value,real){
   await ready('.myNote')
   await click('Đánh dấu')
   await f('a').filter({hasText:'Tự nhớ mục này'}).first().click()
-  await click('Bắt đầu luyện')
+  await f('[data-start-practice]').click()
   await ready('.response input')
   await f('.response input').evaluate(el=>{
     el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}))
@@ -186,7 +186,7 @@ async function collision(){
     await f('dialog.enrollBox input').first().check()
     await click('Lưu lựa chọn (1)');await ready('.enrollDone')
     await click('Đóng lựa chọn')
-    await link('Tự nhớ mục này');await click('Bắt đầu luyện')
+    await link('Tự nhớ mục này');await f('[data-start-practice]').click()
     await f('.response input').fill('な');await click('Kiểm tra')
     await click('Xem kết quả');await ready('.reportPage')
   }
@@ -278,7 +278,7 @@ async function modes(deck){
   for(const mode of ['Thẻ ghi nhớ','Ghép cặp','Kiểm tra tổng hợp','Học có hướng dẫn']){
     await visit(path,'.configuration')
     await click(mode)
-    await click('Bắt đầu luyện')
+    await f('[data-start-practice]').click()
     if(mode==='Thẻ ghi nhớ'){
       await click('Lật thẻ');await click('Đã nhớ');await click('Kết thúc')
     }else if(mode==='Ghép cặp'){
@@ -429,7 +429,7 @@ async function paths(){
     await f('[data-ref^="'+key+'-"]').click()
     assert.ok((await f('.gloss h2').textContent())===word)
     await link('Tự nhớ mục này')
-    await click('Bắt đầu luyện')
+    await f('[data-start-practice]').click()
     await ready('.response input')
     const answer=(await snap()).runs.find(r=>r.stage==='ask').questions[0].answers[0]
     await f('.response input').fill(answer)

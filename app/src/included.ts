@@ -54,21 +54,29 @@ const marker=typeof document==='undefined'?null:document.querySelector<HTMLMetaE
 export const signal=marker?.content
 export const online=marker?.hasAttribute('data-pages')===true
 const check=(ok:boolean)=>{if(!ok)throw Error('Sai chỉ mục, mã trùng hoặc sai phiên bản.')}
-async function load(path:string,hash:string,size?:number){
+class DownloadError extends Error {}
+function explanation(name:string,e:unknown){
+  return e instanceof DownloadError?'Không thể tải '+name+'.':name+' không qua xác minh.'
+}
+async function load(path:string,hash:string,size?:number,retry=false){
   const resource=online?'./course/'+path+'?v='+hash:'/bundle/'+path
-  const response=await fetch(resource,{mode:'same-origin',redirect:'error',cache:online?'default':'no-store',signal:AbortSignal.timeout(online?45000:15000)})
-  if(!response.ok)throw Error(response.status===409?'Sai băm hoặc kích thước.':'Không tải được học liệu. Hãy thử lại.')
+  let response:Response
+  try{
+    response=await fetch(resource,{mode:'same-origin',redirect:'error',cache:online&&!retry?'default':'no-store',signal:AbortSignal.timeout(online?45000:15000)})
+  }catch{throw new DownloadError()}
+  if(response.status===409)throw Error('Sai băm hoặc kích thước.')
+  if(!response.ok)throw new DownloadError()
   const limit=size??1048576
   if(!response.headers.has('Content-Encoding'))check(Number(response.headers.get('Content-Length'))<=limit)
-  const raw=await response.arrayBuffer()
+  const raw=await response.arrayBuffer().catch(()=>{throw new DownloadError()})
   const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',raw))
   if(raw.byteLength>(size??limit)||size&&raw.byteLength!==size||Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('')!==hash)
     throw Error('Sai băm hoặc kích thước.')
   return raw
 }
-export async function index(){
+export async function index(retry=false){
   if(!signal)return
-  const raw=await load(online?'index.json':'index',signal)
+  const raw=await load(online?'index.json':'index',signal,undefined,retry)
   return parseIndex(JSON.parse(new TextDecoder().decode(raw)))
 }
 export const pageBytes=(id:string,p:LegacyCollection['sources'][number]['pages'][number])=>{
@@ -78,10 +86,10 @@ export const pageBytes=(id:string,p:LegacyCollection['sources'][number]['pages']
 export function problem(e:unknown){
   return e instanceof Error&&e.constructor===Error?e.message:'Kiểm tra kết nối rồi thử lại.'
 }
-export async function includedFile(l:Lesson){
+export async function includedFile(l:Lesson,retry=false){
   const name=String(l.number).padStart(2,'0')
   try{
-    const raw=await load(online?'books/'+name+'.json':'pack/'+name,l.sha256,l.bytes)
+    const raw=await load(online?'books/'+name+'.json':'pack/'+name,l.sha256,l.bytes,retry)
     const file=new File([raw],name+'.json',{type:'application/json'})
     const pack=await packFile(file)
     check(pack.deckId===l.id&&pack.datasetVersion===l.version&&pack.lesson===l.lesson)
@@ -90,17 +98,17 @@ export async function includedFile(l:Lesson){
     // Stable identity for the first revision, shared even across racing tabs.
     const stamp=l.hash.slice(0,32).replace(/^(.{8})(.{4}).(.{3}).(.{3})(.+)$/,'$1-$2-8$3-8$4-$5')
     return {file,book:{...plan.resolve({}),stamp}}
-  }catch(e){throw Error('Bài '+name+' · '+problem(e))}
+  }catch(e){throw Error(explanation('Bài '+l.number,e))}
 }
-export async function available(books:Book[],progress?:(done:number,total:number)=>void){
+export async function available(books:Book[],progress?:(done:number,total:number)=>void,retry=false){
   const extra:Book[]=[],issues:string[]=[]
   try{
-    const library=await index()
+    const library=await index(retry)
     if(library){
       const missing=library.lessons.filter(l=>!books.some(b=>b.id===l.id))
       progress?.(0,missing.length)
       for(let i=0;i<missing.length;i+=4){
-        const pool=await Promise.allSettled(missing.slice(i,i+4).map(includedFile))
+        const pool=await Promise.allSettled(missing.slice(i,i+4).map(l=>includedFile(l,retry)))
         progress?.(i+pool.length,missing.length)
         for(const result of pool){
           if(result.status==='fulfilled')extra.push(result.value.book)
@@ -108,6 +116,6 @@ export async function available(books:Book[],progress?:(done:number,total:number
         }
       }
     }
-    return {library,extra,issues}
-  }catch(e){return {library:undefined,extra,issues:['Chỉ mục sách · '+problem(e)]}}
+    return {library,extra:issues.length?[]:extra,issues}
+  }catch(e){return {library:undefined,extra,issues:[explanation('chỉ mục học liệu',e)]}}
 }

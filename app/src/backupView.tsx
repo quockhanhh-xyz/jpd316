@@ -12,7 +12,9 @@ export function Backup({legacy}:{legacy?:2|3|4}){
   useEffect(()=>{
     if(navigator.storage?.estimate)void navigator.storage.estimate().then(s=>warn(!!s.quota&&(s.usage??0)>s.quota*.75)).catch(()=>{})
   },[])
-  const [status,tell]=useState(''),[file,set]=useState<Awaited<ReturnType<typeof validateBackup>>>()
+  const [status,tellStatus]=useState(''),[err,tellError]=useState(''),[file,set]=useState<Awaited<ReturnType<typeof validateBackup>>>()
+  const tell=(msg:string)=>{tellError('');tellStatus(msg)}
+  const fail=(msg:string)=>{tellStatus('');tellError(msg)}
   const [rescue,archive]=useState<Blob>()
   const [busy,lock]=useState(false)
   const [repair,offer]=useState<{text:string,amount:number,restore:boolean}>()
@@ -36,11 +38,11 @@ export function Backup({legacy}:{legacy?:2|3|4}){
             setTimeout(()=>URL.revokeObjectURL(url),30000)
             archive(undefined)
             tell('Đã kiểm và xuất hồ sơ lớn .jpd316 · '+container.size+' byte. Phục hồi bằng cùng bộ chọn bên dưới.')
-          }catch{tell('Không kiểm được hồ sơ lớn. Giữ hồ sơ gốc và tải bản cứu.')}
-        }else tell('Hồ sơ ngoài giới hạn phục hồi 96 MiB hoặc kho cũ. Giữ nguyên hồ sơ gốc.')
+          }catch{fail('Không kiểm được hồ sơ lớn. Giữ hồ sơ gốc và tải bản cứu.')}
+        }else fail('Hồ sơ ngoài giới hạn phục hồi 96 MiB hoặc kho cũ. Giữ nguyên hồ sơ gốc.')
         return
       }
-      tell(e instanceof BackupIssue?'Không xuất được bản đã kiểm. Cần đối chiếu '+e.message+'. Giữ hồ sơ gốc, đóng các thẻ khác và thử xuất lại. Nếu vẫn lỗi, thử bản sao gần nhất ở hồ sơ trống.':e instanceof Error&&e.message==='Vượt dung lượng'?'Bản sao vượt 64 MiB. Hồ sơ gốc được giữ.':legacy?'Không thể xuất kho v'+legacy+'. Kiểm tra phiên bản hoặc mở đúng hồ sơ.':'Không xuất được bản đã kiểm. Kiểm tra quyền lưu, các liên kết phiên và lịch. Đóng các tab khác rồi thử lại. Giữ nguyên hồ sơ và tệp cũ.')
+      fail(e instanceof BackupIssue?'Không xuất được bản đã kiểm. Cần đối chiếu '+e.message+'. Giữ hồ sơ gốc, đóng các thẻ khác và thử xuất lại. Nếu vẫn lỗi, thử bản sao gần nhất ở hồ sơ trống.':e instanceof Error&&e.message==='Vượt dung lượng'?'Bản sao vượt 64 MiB. Hồ sơ gốc được giữ.':legacy?'Không thể xuất kho v'+legacy+'. Kiểm tra phiên bản hoặc mở đúng hồ sơ.':'Không xuất được bản đã kiểm. Kiểm tra quyền lưu, các liên kết phiên và lịch. Đóng các tab khác rồi thử lại. Giữ nguyên hồ sơ và tệp cũ.')
     }finally{lock(false)}
   }
   function emit(text:string){
@@ -56,7 +58,7 @@ export function Backup({legacy}:{legacy?:2|3|4}){
   async function inspect(f:File){
     set(undefined);offer(undefined);archive(undefined)
     const large=/\.jpd316(-rescue)?$/i.test(f.name)
-    if(!large&&f.size>backupLimit){tell('Bản sao vượt 64 MiB. Chọn tệp nhỏ hơn.');return}
+    if(!large&&f.size>backupLimit){fail('Bản sao vượt 64 MiB. Chọn tệp nhỏ hơn.');return}
     lock(true);tell('Đang xác minh nội dung, phiên và lịch ôn…')
     try{
       if(large){
@@ -66,7 +68,7 @@ export function Backup({legacy}:{legacy?:2|3|4}){
       if(!/\.json$/i.test(f.name))throw Error()
       const text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
       const raw=JSON.parse(text)
-      if(raw?.format==='jpd316-study-pack'||raw?.coverage){tell(raw.coverage?'Chọn Xem danh mục đối chiếu.':'Chọn Nhập bộ học liệu.');return}
+      if(raw?.format==='jpd316-study-pack'||raw?.coverage){fail(raw.coverage?'Đây là danh mục đối chiếu. Hãy mở Dữ liệu trên máy để xem.':'Đây là gói học liệu. Hãy mở Nhập học liệu.');return}
       const candidate=await checkedFile(text,study.deck)
       const input=candidate.input
       if(input.repaired){
@@ -76,7 +78,7 @@ export function Backup({legacy}:{legacy?:2|3|4}){
       }
       set(input)
       tell('Bản sao v'+input.database+' hợp lệ · '+input.stores.runs.length+' phiên luyện · '+input.stores.cardStates.length+' thẻ · '+input.stores.reviewEvents.length+' sự kiện ôn · '+input.stores.heads.length+' bộ riêng.')
-    }catch(e){tell('Bản sao không hợp lệ hoặc khác phiên bản. Hồ sơ được giữ nguyên. Cần đối chiếu '+(e instanceof BackupIssue?e.message:large?'dung lượng tối đa 96 MiB, băm và thứ tự các phần':'tệp JSON')+'. Giữ nguyên tệp này và thử bản sao khác hoặc xuất lại từ hồ sơ gốc.')}
+    }catch(e){fail('Bản sao không hợp lệ hoặc khác phiên bản. Hồ sơ được giữ nguyên. Cần đối chiếu '+(e instanceof BackupIssue?e.message:large?'dung lượng tối đa 96 MiB, băm và thứ tự các phần':'tệp JSON')+'. Giữ nguyên tệp này và thử bản sao khác hoặc xuất lại từ hồ sơ gốc.')}
     finally{lock(false)}
   }
   async function restore(){
@@ -86,32 +88,36 @@ export function Backup({legacy}:{legacy?:2|3|4}){
       await restoreProgress(file)
       location.replace(location.pathname+'#/review')
       location.reload()
-    }catch(e){tell(e instanceof Error?e.message:'Không phục hồi được.');lock(false)}
+    }catch(e){fail(e instanceof Error?e.message:'Không phục hồi được.');lock(false)}
   }
   return <main className="page compact reviewPage">
     <Link to="/review" className="textlink" reloadDocument={!!legacy}>Ôn hôm nay</Link>
     <h1>{legacy?'Sao lưu trước khi nâng kho v'+legacy:'Sao lưu và phục hồi'}</h1>
     <section className="card reviewPrefs">
-      {pressure&&<p role="alert">Đã dùng hơn 75% hạn mức lưu của trang. Xuất ngay một bản sao trước khi nhập thêm.</p>}
+      {pressure&&<p className="alertBanner" role="alert">Đã dùng hơn 75% hạn mức lưu của trang. Xuất ngay một bản sao trước khi nhập thêm.</p>}
       {legacy===4&&<p>Đọc kho v4 và xuất gọn sang định dạng 3. Kho trên máy giữ nguyên v4. Không mở trang học trong hồ sơ này trước khi thử phục hồi.</p>}
-      <p>Lưu tùy chọn, điểm đọc, phiên luyện, câu trả lời, lỗi, sao{legacy===2?'':' và toàn bộ lịch ôn'}{(!legacy||legacy===4)&&', gói riêng và ghi chú cá nhân'}. Tệp không mã hóa, hãy cất riêng trên máy. Tệp không chứa danh mục riêng. Chờ các lượt ghi hoàn tất trước khi xuất.</p>
-      <button className="primary" disabled={busy} onClick={download}><Download size={17}/>Xuất bản sao JSON</button>
+      <div className="backupOverview">
+        <p><strong>Vị trí lưu:</strong> Toàn bộ tiến độ và học liệu nằm riêng trong trình duyệt này (IndexedDB).</p>
+        <p><strong>Nội dung bản sao:</strong> Tùy chọn hiển thị, điểm đọc, phiên luyện, câu trả lời, lỗi, sao{legacy===2?'':' và lịch ôn FSRS'}{(!legacy||legacy===4)&&', gói học và ghi chú cá nhân'}. Tệp không mã hóa, không chứa danh mục đối chiếu.</p>
+        {!legacy&&<p><strong>Điều kiện & rủi ro:</strong> Hồ sơ đích cần hoàn toàn trống (không gộp hoặc ghi đè). Bản sao cũ không lưu Phần Học mới vẫn đọc bình thường. Chờ các lượt ghi hoàn tất trước khi xuất.</p>}
+      </div>
+      <button type="button" className="primary" disabled={busy} onClick={download}><Download size={17}/>Xuất bản sao JSON</button>
       {!legacy&&<><hr className="restoreDivider"/><h2>Phục hồi ở hồ sơ trống</h2>
-        <p>Hồ sơ đích phải trống. Hãy kiểm tra đúng tệp trước khi xác nhận.</p><details className="advanced"><summary>Định dạng và giới hạn dung lượng</summary><p>JSON tối đa 64 MiB. Vượt mốc này, nút xuất sẽ tự tạo tệp .jpd316 có băm từng phần. Nhận cả .jpd316-rescue của bản cũ. Dữ liệu hồ sơ lớn tối đa 96 MiB, cần đủ RAM và dung lượng đĩa. Chọn bản sao v2, v3, v4 hoặc v5 trên máy. Hồ sơ đích phải trống, kể cả tùy chọn hiển thị. Không gộp hoặc ghi đè. Trang sẽ tải lại sau khi phục hồi.</p></details>
+        <p>Kiểm tra bản xem trước trước khi xác nhận. Dữ liệu chỉ được ghi sau khi bạn bấm Phục hồi vào hồ sơ trống.</p><details className="advanced"><summary>Định dạng và giới hạn dung lượng</summary><p>JSON tối đa 64 MiB. Vượt mốc này, nút xuất sẽ tự tạo tệp .jpd316 có băm từng phần. Nhận cả .jpd316-rescue của bản cũ. Dữ liệu hồ sơ lớn tối đa 96 MiB, cần đủ RAM và dung lượng đĩa. Chọn bản sao v2, v3, v4 hoặc v5 trên máy. Hồ sơ đích phải trống, kể cả tùy chọn hiển thị. Không gộp hoặc ghi đè. Trang sẽ tải lại sau khi phục hồi.</p></details>
         <label className="srsFile"><Upload size={18}/>Chọn bản sao<input type="file" accept=".json,.jpd316,.jpd316-rescue" disabled={busy} onChange={e=>{
           const f=e.target.files?.[0]
           if(f)void inspect(f)
           e.target.value=''
         }}/></label></>}
       {repair&&<div className="noticeText"><h3>Khôi phục liên kết cũ</h3><p>Có {repair.amount} liên kết luyện lại đã đối chiếu được. Còn 0 liên kết chưa rõ. Điểm gốc, lịch và ghi chú giữ nguyên. Tệp đầu vẫn được giữ.</p>
-      <button className="secondary" onClick={async()=>{
+      <button type="button" className="secondary" onClick={async()=>{
         emit(repair.text)
         if(repair.restore)set(await validateBackup(repair.text,study.deck))
         offer(undefined)
-      }}>Xác nhận và lưu bản đã sửa</button> <button className="textlink" onClick={()=>{offer(undefined);tell('Đã hủy.')}}>Hủy sửa</button></div>}
+      }}>Xác nhận và lưu bản đã sửa</button> <button type="button" className="textlink" onClick={()=>{offer(undefined);tell('Đã hủy.')}}>Hủy sửa</button></div>}
       {rescue&&<div className="warning">
         <p>Hãy giữ hồ sơ đang dùng và lưu riêng toàn bộ dữ liệu để cứu lịch sử. Tệp .jpd316-rescue chưa được kiểm liên kết, chỉ phục hồi được khi định dạng 3 hợp lệ và không quá 96 MiB. Giữ cả bản JSON gần nhất đã kiểm.</p>
-        <button className="secondary" onClick={()=>{
+        <button type="button" className="secondary" onClick={()=>{
           const a=document.createElement('a'),address=URL.createObjectURL(rescue)
           a.href=address
           a.download='JPD316-'+Date.now()+'.jpd316-rescue'
@@ -119,9 +125,10 @@ export function Backup({legacy}:{legacy?:2|3|4}){
           setTimeout(()=>URL.revokeObjectURL(address),30000)
         }}>Lưu tệp cứu dữ liệu</button>
       </div>}
-      {status&&<p role="status">{status}</p>}
+      {err&&<p className="alertBanner" role="alert">{err}</p>}
+      {status&&<p className="statusBanner" role="status">{status}</p>}
       {file&&<p>{file.stores.heads.length} bài · {file.stores.books.length} phiên bản · {file.stores.runs.length} phiên luyện · {file.stores.attempts.length} lượt trả lời · {file.stores.cardStates.length} thẻ · {file.stores.reviewEvents.length} sự kiện · {file.stores.runs.filter((r:unknown)=>!(r as {ended?:number}).ended).length} phiên luyện dở</p>}
-      {file&&<div className="srsActions"><button className="secondary" disabled={busy} onClick={restore}>Phục hồi vào hồ sơ trống</button><button className="textlink" disabled={busy} onClick={()=>{set(undefined);tell('Đã hủy. Dữ liệu trên máy được giữ nguyên.')}}>Hủy</button></div>}
+      {file&&<div className="srsActions"><button type="button" className="secondary" disabled={busy} onClick={restore}>Phục hồi vào hồ sơ trống</button><button type="button" className="textlink" disabled={busy} onClick={()=>{set(undefined);tell('Đã hủy. Dữ liệu trên máy được giữ nguyên.')}}>Hủy</button></div>}
     </section>
   </main>
 }

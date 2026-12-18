@@ -181,7 +181,9 @@ export function describeSourceFilter(f:SourceFilter,units:Pick<Unit,'refs'>[],pa
     parts.push({field:'source',label})
   }
   if(f.section!==''){
-    const label=sectionOptions(units,f.source,packSources).find(s=>s.key===f.section)?.label??f.section
+    const label=sectionOptions(units,f.source,packSources).find(s=>s.key===f.section)?.label
+      ??Object.values(sectionAliases).find(s=>s.key===f.section)?.label
+      ??(f.section==='cross-link'?'Liên kết trong bài':f.section)
     parts.push({field:'section',label})
   }
   if(f.group!=='')parts.push({field:'group',label:groupLabel(f.group)})
