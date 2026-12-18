@@ -1,0 +1,66 @@
+name: Test JPD316
+
+on:
+  workflow_call:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['release/jpd316-rc-*']
+
+permissions:
+  contents: read
+
+# Only one active run of each candidate or pull request.
+concurrency:
+  group: test-jpd316-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [pages, demo]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Check Chrome for Playwright
+        run: |
+          if ! command -v google-chrome >/dev/null; then
+            npx --no-install playwright install --with-deps chrome
+          fi
+          node --input-type=module -e "import {chromium} from 'playwright';const browser=await chromium.launch({channel:'chrome'});console.log(browser.version());await browser.close()"
+      - name: Test Pages locally
+        if: matrix.suite == 'pages'
+        run: |
+          set -eu
+          unset JPD_SITE JPD_PACK JPD_CATALOG
+          npm run lint
+          npm test
+          npm run build
+          npm run test:pages
+          node tests/mocD.mjs
+          node tests/mocE.mjs
+          node tests/mocF.mjs
+          node tests/mocG.mjs
+          node tests/mocH.mjs
+          npm run test:rc
+          npm run test:privacy
+      - name: Test demo separately
+        if: matrix.suite == 'demo'
+        run: |
+          set -eu
+          unset JPD_SITE JPD_PACK JPD_CATALOG
+          npm run build:demo
+          for suite in browser drills review pack recovery lessons course batch; do
+            npm run "test:$suite" -- --clean
+          done
+          JPD_PACK="$PWD/course/books/01.json" npm run test:scale

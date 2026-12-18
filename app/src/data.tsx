@@ -2,7 +2,8 @@ import {Intake} from './shelf.tsx'
 import {useRef,useState} from 'react'
 import {ChevronLeft,ChevronRight,FileJson,ShieldCheck,X} from 'lucide-react'
 import {readCatalog,filterRows,totals,vocabulary,type Catalog} from './catalog.ts'
-import {Continue,SearchBox} from './ui.tsx'
+import {SearchBox} from './ui.tsx'
+import {ResumeAction,useResumeTarget} from './resumeAction.tsx'
 
 const kinds:Record<string,string>={vocabulary:'Từ vựng',expression:'Biểu đạt',exercise:'Bài tập',footnote:'Chú thích',
   grammar:'Ngữ pháp SGK',grammarCue:'Dấu hiệu ngữ pháp workbook',kanji:'Chữ đích',read:'Mục chỉ đọc'}
@@ -51,6 +52,7 @@ export function DataPage(){
   const [data,setData]=useState<Catalog>()
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
+  const plan=useResumeTarget()
   const input=useRef<HTMLInputElement>(null)
   async function choose(file?:File){
     if(!file)return
@@ -72,6 +74,6 @@ export function DataPage(){
       {busy&&<p role="status">Đang kiểm tra tệp…</p>}
       {error&&<p className="warning" role="alert">{error}</p>}</section>
     {data&&<Viewer data={data}/>}
-    <div className="returnDemo"><h3>Quay lại bài học thử</h3><Continue/></div>
+    <div className="returnDemo"><h3>{plan.primary.isDemo?'Quay lại bài học thử':'Quay lại việc học'}</h3><div className="srsActions"><ResumeAction showSecondary/></div></div>
   </main>
 }

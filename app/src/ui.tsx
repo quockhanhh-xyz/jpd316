@@ -1,12 +1,13 @@
-import {createContext, useContext} from 'react'
+import {createContext, useContext, useRef} from 'react'
 import {BookOpenText, MessagesSquare, Braces, Languages, Search, X, ArrowRight} from 'lucide-react'
 import type {Deck,Item,Line,Part,Place,Tab} from './model.ts'
 import {initial,url} from './model.ts'
 import type {Options} from './storage.ts'
 import {Link} from 'react-router-dom'
 
+export type StorageFeedback={kind:'saved'|'error',text:string,at:number}
 export type Session={deck:Deck, options:Options, toggle:(key:keyof Options)=>void, saved?:Place,
-  remember:(place:Place)=>void, positions:Map<string,Place>}
+  remember:(place:Place)=>void, positions:Map<string,Place>, storageFeedback?:StorageFeedback, storageDenied?:boolean}
 export const Context=createContext<Session|null>(null)
 export function useStudy(){return useContext(Context)!}
 export const labels={
@@ -33,8 +34,9 @@ export function Headword({entry:x}:{entry:Item}){
   return <><strong lang="ja">{x.ja}</strong>{options.ruby&&x.ja!==x.kana&&<span lang="ja" className="reading">{x.kana}</span>}</>
 }
 export function SearchBox({q,set}:{q:string,set:(q:string)=>void}){
-  return <div className="search flex items-center gap-2"><Search size={18}/><input type="search" placeholder="Tìm chữ Nhật, kana, nghĩa Việt…" aria-label="Tìm kiếm" value={q} onChange={e=>set(e.target.value)}/>
-    {q&&<button onClick={()=>set('')} aria-label="Xóa tìm kiếm"><X size={16}/></button>}</div>
+  const inputRef=useRef<HTMLInputElement>(null)
+  return <div className="search flex items-center gap-2"><Search size={18}/><input ref={inputRef} type="search" placeholder="Tìm chữ Nhật, kana, nghĩa Việt…" aria-label="Tìm kiếm" value={q} onChange={e=>set(e.target.value)}/>
+    {q&&<button type="button" onClick={()=>{set('');inputRef.current?.focus()}} aria-label="Xóa tìm kiếm"><X size={16}/></button>}</div>
 }
 export function Continue({reset=false}:{reset?:boolean}){
   const {deck,saved}=useStudy()

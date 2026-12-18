@@ -36,8 +36,8 @@ export async function course(api){
  const setClock=async when=>{await api.page.evaluate(t=>{window.fakeNow=t;window.dispatchEvent(new Event('focus'))},when);await idle()}
  const now=Date.parse('2026-12-14T01:00:00Z')
  const learn=async q=>{
-   await visit(url(q.origins[0]),'.gloss');await link('Tự nhớ mục này');await click('Bắt đầu luyện')
-   if(await api.page.getByRole('button',{name:'Bắt đầu phiên khác'}).count())await click('Bắt đầu phiên khác')
+   await visit(url(q.origins[0]),'.gloss');await link('Tự nhớ mục này');await f('[data-start-practice]').click()
+   if(await f('.configuration .callout').count())await f('[data-start-practice]').click()
    await ready('.response input')
  }
  const correct=async q=>{

@@ -3,6 +3,7 @@ import {z} from 'zod'
 import type {Deck,Item,Place} from './model.ts'
 import type {Question,Bank} from './demo/drills.ts'
 import {normalize} from './grade.ts'
+import {matchKanjiCompound} from './kanjiCard.ts'
 import type {Templates} from './reviewCards.ts'
 
 export const personalSource={id:'personal',title:'Cá nhân',pages:0,edition:'Bản cá nhân'}
@@ -244,12 +245,16 @@ export function studyModel(b:Book){
     if(t.equivalent)q.equivalent=t.equivalent
     bank.push(q)
     if(!x||!item||!t.schedule||!t.checked||t.skill==='story')return
-    const meaning=x.vi,reading=x.kana
+    const isKanjiReading=x.kind==='kanji'&&(t.skill==='reading'||t.skill==='part')
+    const compound=isKanjiReading?matchKanjiCompound(x,{skill:t.skill,prompt:t.prompt,questionId:t.id,answers:t.answers,why:t.why}):undefined
+    const meaning=isKanjiReading?(compound?.meaning??''):x.vi
+    const reading=isKanjiReading?(compound?.read??''):x.kana
+    const term=isKanjiReading?(compound?.text??t.prompt):x.ja
     for(const skill of t.reverse?[t.skill,'reverse' as const]:[t.skill]){
       const reverse=skill==='reverse',d=reverse?'vi-ja':direction
       const id=[p.deckId,x.id,x.sense,d,skill,t.id,variant(semantic(x,t))].join('/')
       cards.set(id,{id,family:t.equivalent,item,skill,direction:d,semantic:semantic(x,t),question:t.id,version:p.datasetVersion,source:q.source,places:list,
-        front:reverse?meaning:t.prompt,task:reverse?'Nhớ từ tiếng Nhật đã học theo nghĩa này.':frontTask(q),answer:reverse?x.ja:t.answers.join(' / '),why:t.why,reading,term:x.ja,meaning,
+        front:reverse?x.vi:t.prompt,task:reverse?'Nhớ từ tiếng Nhật đã học theo nghĩa này.':frontTask(q),answer:reverse?x.ja:t.answers.join(' / '),why:t.why,reading,term,meaning,
         blocked:b.confirmed[t.id]!==consent(x,t),deckTitle:p.title})
     }
   }

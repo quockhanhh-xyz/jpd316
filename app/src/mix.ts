@@ -5,6 +5,7 @@ import type {StudyModel} from './pack.ts'
 import type {Run} from './drillSession.ts'
 import {normalize} from './grade.ts'
 import {issueKey,pool,shuffled,type Filter} from './drillPlan.ts'
+import {emptySourceFilter,hasSourceFilter,questionMatchesFilter,type SourceFilter} from './sourceFilters.ts'
 
 export function scopedQuestion(q:Question):Question{
   if(q.localId)return q
@@ -25,9 +26,11 @@ export function sources(rows:Bank,models:StudyModel[]){
   if(Object.keys(map).length!==ids.size)throw Error('Thiếu phiên bản nguồn.')
   return map
 }
-export function planMix(models:StudyModel[],f:Filter,stars:string[],weak:string[],seed:number){
+export function planMix(models:StudyModel[],f:Filter,stars:string[],weak:string[],seed:number,sf:SourceFilter=emptySourceFilter){
+  const activeSource=hasSourceFilter(sf)
   const byDeck=shuffled(models,seed).map(m=>{
-    const rows=shuffled(pool(m.bank,f,stars,weak,true),seed+17)
+    const bank=activeSource?m.bank.filter(q=>questionMatchesFilter(q,m,sf)):m.bank
+    const rows=shuffled(pool(bank,f,stars,weak,true),seed+17)
     return {id:m.deck.id,rows:rows.sort((a,b)=>Number(weak.includes(issueKey(b)))-Number(weak.includes(issueKey(a))))}
   })
   const report=(questions:Bank,available:number)=>({available,questions,parts:models.map(m=>({

@@ -1,5 +1,17 @@
 # Kiến trúc JPD316
 
+## Chưa phát hành · Mốc B (Bản web nhẹ không kèm ảnh quét sách)
+
+Chỉ mục `course/index.json` chuyển sang lược đồ v2 (`mode: "knowledge"`, `schema: 2`) chỉ giữ metadata nguồn (`id`, `title`, `ja`, `note`, `sha256`, `totalPages`) và danh mục 20 bài (`bytes`, `sha256`, `hash`, `origins`), không chứa mảng `pages` giả hay đường dẫn JPEG. `app/src/included.ts` hỗ trợ xác thực chặt lược đồ nhẹ (`z.strictObject` từ chối trường `pages`) đồng thời giữ tương thích đọc gói cục bộ đời cũ có ảnh. `tools/pages.mjs` xác minh đúng 21 tệp dữ liệu (`course/index.json` + 20 gói `course/books/01.json`–`20.json`, 5.032 mục, dưới 15 MiB) và chặn mọi `.jpg`/`.pdf` trong `dist/`.
+
+`Prepare` được tách sang `app/src/prepare.tsx` để độc lập với `app/src/reader.tsx`. Trên bản nhẹ (`!hasImages(library)`), kệ bài học không hiện khối đọc ảnh, bổ sung lối tắt trực tiếp tới `Từ vựng / Ngữ pháp / Kanji` trên mỗi thẻ bài; liên kết cũ `#/reader/:source/:page` đi qua `resolveLegacyPage()` đối chiếu `pageMap`, `refs` và `origins` để dẫn tới bài phù hợp hoặc cho người học chọn khi trang giao giữa hai bài. 461 ảnh cục bộ trong `course/pages/` được bỏ theo dõi khỏi Git (`git rm --cached`) và liệt kê trong `.gitignore`; các số đếm 482 tệp / 461 trang ở mục 1.3.0 là mốc lịch sử.
+
+## Chưa phát hành · Mốc A (Lọc nguồn dùng chung & thẻ FSRS gọn)
+
+Mô-đun `app/src/sourceFilters.ts` chuẩn hóa việc lọc theo sách nguồn (`s` → SGK, `w` → Workbook, `k`/`k2` → Sách Kanji, giữ tên gốc với nguồn lạ hoặc gói nhập mã trùng), nhãn phần đã gom đồng nghĩa (giữ nhóm đường tra S/W/K làm `Liên kết trong bài` thay vì sinh thêm nguồn giả) và số nhóm (kể cả nhóm 0 = `Mở đầu`). Mọi phép lọc kiểm trên **cùng một ref** (`refMatches` / `unitMatchesFilter` / `primaryRef`) và truy ngược từ câu hỏi về mục gốc (`questionMatchesFilter`) trước khi phân bổ câu ở cả luyện một bài lẫn `planMix`.
+
+Luồng **Luyện phần này** lưu bản mô tả phạm vi ngắn hạn (`PracticeHandoff`) vào bộ nhớ tab (`navigation.tsx`) thay vì đưa văn bản tìm kiếm cá nhân vào URL; `drillSetup.tsx` ánh xạ `itemIds` sang ID câu đã duyệt trong ngân hàng cùng `stamp` (`Filter.only`) và chặn chạy nhầm cả bài nếu ngữ cảnh bị mất sau tải lại. Không thay đổi lược đồ IndexedDB v5, `pathSchema` của `books.ts`, `scheduler.ts` hay dữ liệu `course/` bộ 11.0.
+
 ## 1.3.0 · Trang tĩnh
 
 Bản GitHub Pages tách khỏi thư mục chạy Windows. Dữ liệu công khai duy nhất là bộ 11.0 đã được chủ dự án xác nhận. Sau khi Vite dựng bản mẫu, tools/pages.mjs kiểm SHA-256 chỉ mục, ràng buộc từng tài nguyên, kiểm lược đồ bài và băm chuẩn hóa. Chỉ sau khi kiểm đủ, bước này gắn dấu data-pages vào HTML. Các chỉ dẫn về máy chủ và dữ liệu cá nhân trong tài liệu các mốc trước mô tả bản cũ.

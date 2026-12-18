@@ -110,8 +110,8 @@ async function openSetup(mode,group){
   }
 }
 async function begin(){
-  await btn('Bắt đầu luyện')
-  if(await role('Bắt đầu phiên khác').count())await btn('Bắt đầu phiên khác')
+  await find('[data-start-practice]').click()
+  if(await find('.configuration .callout').count())await find('[data-start-practice]').click()
   await ready('.player')
 }
 async function answer(ok=true){
@@ -515,9 +515,9 @@ async function more(){
   assert.equal(page.url(),oldUrl)
   assert.equal(await field().inputValue(),'あ')
   await go('Tạm dừng')
-  await btn('Bắt đầu luyện')
+  await find('[data-start-practice]').click()
   await ready('.configuration .callout')
-  await btn('Bắt đầu phiên khác')
+  await find('[data-start-practice]').click()
   await ready('.player')
   const runs=await data('runs')
   assert.ok(runs.filter(r=>r.stage!=='done').length>=2)
@@ -569,7 +569,7 @@ async function privacy(){
   await btn('Kiểm tra')
   await ready('.explanation')
   await go('Tạm dừng')
-  await ready('.drillLinks .secondary')
+  await ready('.resumeRunCard a.primary')
   console.log('OK storage denied, temporary practice')
 }
 async function zoom(){

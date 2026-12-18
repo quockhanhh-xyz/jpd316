@@ -3,6 +3,7 @@ import {readFile,readdir,lstat} from 'node:fs/promises'
 import {resolve,join,relative} from 'node:path'
 import {get} from 'node:http'
 
+const dev=Number(process.env.JPD_DEV_PORT||5173),built=Number(process.env.JPD_PREVIEW_PORT||4173)
 const name='privacy-probe-02.txt'
 const file=join('local',name)
 const marker=(await readFile(file,'utf8')).trim()
@@ -17,7 +18,7 @@ async function inspect(dir){
     for(const token of [marker,name,'local/lesson-','local\\\\lesson-'])assert.ok(!body.includes(token),'Có dấu riêng trong build')
     if(path.endsWith('.map'))maps++
     count++
-    const res=await fetch('http://127.0.0.1:4173/'+relative('dist',path).replaceAll('\\','/'))
+    const res=await fetch('http://127.0.0.1:'+built+'/'+relative('dist',path).replaceAll('\\','/'))
     assert.equal(res.status,200)
     assert.ok(body.equals(Buffer.from(await res.arrayBuffer())))
   }
@@ -32,7 +33,9 @@ const probes=['/local/evidence-08-final/sample.json','/local/evidence-08-final/t
   '/@fs/'+absolute.replaceAll('/','%2F'),'/src/../../local/'+name,'/src/%2e%2e%5clocal%5c'+name,
   '/docs/example.md','/sample.pdf','/src/sample.bak','/package.json','/lo-trinh/test.json',
   '/assets/fake.js/../../local/'+name]
-for(const port of [5173,4173]){
+assert(probes.length>=59)
+assert.equal(maps,0)
+for(const port of [dev,built]){
   const main=await fetch('http://127.0.0.1:'+port+'/')
   assert.ok(main.ok&&(await main.text()).includes('JPD316'))
   for(const path of probes)await new Promise((ok,fail)=>{

@@ -13,6 +13,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -26,8 +29,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run lint
-      - run: npm test
       - run: npm run build
       - run: npm run test:pages
       - uses: actions/upload-pages-artifact@v5.0.1
@@ -35,7 +36,7 @@ jobs:
           path: dist
 
   deploy:
-    needs: build
+    needs: [build, checks]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

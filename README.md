@@ -1,15 +1,27 @@
 # JPD316 · Tiếng Nhật trung cấp
 
-**[Vào học ngay](https://quockhanhh-xyz.github.io/jpd316/)** · [Chọn bài và đọc sách](https://quockhanhh-xyz.github.io/jpd316/#/) · [Luyện nhiều bài](https://quockhanhh-xyz.github.io/jpd316/#/mix) · [Ôn hôm nay](https://quockhanhh-xyz.github.io/jpd316/#/review)
+**[Vào học ngay](https://quockhanhh-xyz.github.io/jpd316/)** · [Chọn bài](https://quockhanhh-xyz.github.io/jpd316/#/) · [Luyện nhiều bài](https://quockhanhh-xyz.github.io/jpd316/#/mix) · [Ôn hôm nay](https://quockhanhh-xyz.github.io/jpd316/#/review)
 
 Mở bằng Chrome, Edge hoặc Safari hiện đại có kết nối mạng. Người học không cần tài khoản, tải mã nguồn, cài Node.js hay chạy lệnh. Lần đầu trang kiểm tra 20 bài rồi mở Bài 1. Những lần sau dùng cùng đường dẫn để trở lại phiên ôn, buổi luyện hoặc vị trí đang học. Bấm **JPD316** ở góc trên để về kệ.
 
+## Học liệu 12.0
+
+Bộ học gồm 20 bài và 5.406 mục. Bài 11–20 có thêm 374 mục từ Kanji tập 2. Chủ dự án đã xác nhận quyền công khai bộ 12.0 trên GitHub và GitHub Pages. Bản web phân phối 21 tệp JSON học liệu, không kèm ảnh quét hoặc PDF.
+
+Khi mạng lỗi hoặc một tệp không qua xác minh, bấm **Thử lại**. Trang giữ đích và kiểm tra phần còn thiếu. Bạn vẫn có thể mở bài đã lưu, nhập gói cá nhân hoặc sao lưu. Xem kệ chưa tạo tiến độ. Lần đầu mở bài chỉ ghi khi đủ bộ. Phiên nhiều bài thiếu nguồn được giữ lại. Nếu kho không ghi được, kiểm tra dung lượng và quyền lưu của trình duyệt.
+
+Trang đọc tùy chọn giao diện trước khi hiện nội dung. Nếu chưa có lựa chọn hoặc không đọc được thì dùng nền sáng và giữ nguyên dữ liệu gốc.
+
+### Nâng cấp từ 11.0
+
+Xuất bản sao riêng trước khi cập nhật. Trên cùng địa chỉ và hồ sơ, chọn **Để sau** để tiếp tục bản cũ. Tải lại kệ rồi chọn **Cập nhật từ bộ có sẵn**. Kiểm tra 10 bài thay đổi nếu đang dùng nguyên bộ chuẩn. Đọc trạng thái gói riêng và giải quyết xung đột trước khi xác nhận. Đối chiếu nháp, sao, ghi chú và lịch sau khi nhập. Đáp án thay đổi cần được xác nhận lại.
+
 ## Học và ôn
 
-- Bấm một từ trong hội thoại để tra nghĩa. Bật cách đọc và nghĩa Việt trong Cài đặt. Khi có nguồn, bấm liên kết trang sách để đối chiếu, sau đó chọn Quay lại.
+- Bấm một từ trong hội thoại để tra nghĩa. Bật cách đọc và nghĩa Việt trong Cài đặt. Xem chỉ dẫn nguồn bằng chữ (sách, phần, nhóm và trang in đối chiếu) trong mục **Nguồn chi tiết**.
 - Chọn **Luyện tập** để luyện theo một bài hoặc chuyển sang **Luyện nhiều bài** (có đề 20 hoặc 50 câu). Dùng **Cần luyện lại** để xem lỗi và mục chưa nhớ.
 - Muốn ôn theo lịch FSRS, kiểm tra đáp án, xác nhận mục tiêu rồi chọn thẻ. Trang **Ôn hôm nay** hiển thị lịch riêng của bạn theo giờ Việt Nam.
-- Kệ có 20 bài với 5.032 mục. Ba cuốn gồm 155 trang giáo trình, 108 trang Kanji và 198 trang bài tập. Ảnh chỉ tải khi mở trang tương ứng. Xem ghi chú về phạm vi tài liệu ở từng cuốn.
+- Mở [Thư viện](https://quockhanhh-xyz.github.io/jpd316/#/library) để tìm từ vựng, ngữ pháp, Kanji hoặc tình huống hội thoại trong cả 20 bài.
 
 ## Giữ tiến độ
 
@@ -25,19 +37,34 @@ Khi đổi thiết bị từ bản web, dùng cùng quy trình và xuất bản 
 
 ## Dành cho người duy trì
 
-Trang dùng React, TypeScript, Vite, IndexedDB và ts-fsrs. Kho có mã ứng dụng, tài liệu kỹ thuật, các kiểm thử và bộ học 11.0 đã được chủ dự án cho phép công khai. Quyền đối với tài liệu học và các thành phần bên thứ ba thuộc các chủ sở hữu tương ứng. Xem [thông báo giấy phép thư viện và phông chữ](https://quockhanhh-xyz.github.io/jpd316/licenses.txt).
-
-Với Node.js 24 và Chrome, chạy các lệnh sau từ thư mục gốc kho mã.
+Trang dùng React, TypeScript, Vite, IndexedDB và ts-fsrs. Dùng Node.js 24, npm theo lockfile và Chrome. Cài Edge để kiểm riêng. Bỏ biến JPD_SITE trước khi chạy trong thư mục sạch bằng `$env:JPD_SITE=$null` trên PowerShell hoặc `unset JPD_SITE` trên POSIX. Dừng ở lệnh lỗi.
 
 ```sh
-npm ci
+npm ci --no-audit --no-fund
 npm run lint
 npm test
+npm run build:demo
+npm run test:browser -- --clean
+npm run test:drills -- --clean
+npm run test:review -- --clean
+npm run test:pack -- --clean
+npm run test:recovery -- --clean
+npm run test:lessons -- --clean
+npm run test:course -- --clean
+npm run test:batch -- --clean
+npm run test:scale
 npm run build
 npm run test:pages
-npm run preview
+node tests/mocD.mjs
+node tests/mocE.mjs
+node tests/mocF.mjs
+node tests/mocG.mjs
+node tests/mocH.mjs
+npm run test:rc
+npm run test:privacy
+npm run test:rc -- msedge
 ```
 
-Lệnh build kiểm kiểu, dựng ứng dụng, kiểm 482 tệp theo SHA-256 và đối chiếu nội dung chuẩn hóa của cả 20 gói trước khi phát hành. Lệnh test:pages mở Chrome với hồ sơ tạm dưới đường dẫn con /jpd316/. Dùng npm run build:demo để dựng riêng bản mẫu cho các kiểm thử lịch sử. Các công cụ đóng gói Windows và kiểm nguồn đời trước chỉ phục vụ bảo trì phiên bản cũ.
+Scale và privacy tự quản lý máy chủ loopback và đồng bộ cổng. Scale mặc định dùng course/books/01.json. Privacy tự tạo chuỗi tổng hợp khi chưa có tệp. test:rc chỉ dùng Pages localhost và từ chối JPD_SITE. Dùng `npm run preview` để xem riêng bản dựng. Bản dựng kiểm chỉ mục, mã, phiên bản, kích thước, băm byte và băm nội dung. Xem giấy phép ở licenses.txt trong bản dựng.
 
-GitHub Pages dùng GitHub Actions. Mỗi lần đẩy lên main, [quy trình phát hành](.github/workflows/pages.yml) kiểm thử và chỉ đưa thư mục dist đã xác minh lên web. Không đóng gói tệp nhật ký, hồ sơ trình duyệt, bản sao lưu, PDF gốc hoặc thư mục local. Không sửa trực tiếp dist. Xem [kiến trúc](docs/ARCHITECTURE.md), [kiểm thử](docs/TEST_PLAN.md) và [nhật ký](docs/CHANGELOG.md).
+[CI](.github/workflows/ci.yml) kiểm PR vào main và nhánh release/jpd316-rc-*. Hai job tách bản demo và Pages. [Workflow phát hành](.github/workflows/pages.yml) có quyền triển khai khi đẩy lên main hoặc chạy thủ công. Không dùng để thử. Bước triển khai chỉ chạy sau khi bản dựng và cả hai nhóm kiểm thử trên cùng commit đều đạt. Sau khi triển khai, kiểm lại SHA, liên kết sâu, bộ đệm và hồ sơ nâng cấp. Tránh quay lui về bản có ảnh quét. Trước khi phát hành, kiểm thêm thiết bị thật, bàn phím tiếng Nhật và trình đọc màn hình. Xem [nhật ký](docs/CHANGELOG.md).

@@ -2,10 +2,10 @@ import {PageLinks} from './reader.tsx'
 import {pairCue} from './pairs.ts'
 import {Annotated} from './annotation.tsx'
 import {deckPath} from './pack.ts'
-import {useLayoutEffect,useRef} from 'react'
+import {useLayoutEffect,useRef,useState} from 'react'
 import {Enroll} from './enroll.tsx'
 import {Link,Navigate,useParams,useLocation} from 'react-router-dom'
-import {ArrowLeft,ArrowRight,Check,ChevronLeft,ChevronRight,Flag,Layers3,Moon,Pause,RotateCcw,Shuffle,Star,Sun,X} from 'lucide-react'
+import {ArrowLeft,ArrowRight,Check,ChevronLeft,ChevronRight,Flag,Layers3,ListChecks,Moon,Pause,RotateCcw,Shuffle,Star,Sun,X} from 'lucide-react'
 import {Segment,useStudy} from './ui.tsx'
 import {useDrills} from './drillContext.tsx'
 import {compatible,latest,question,type Command,type Run} from './drillSession.ts'
@@ -13,6 +13,8 @@ import {face,modes,solution,targetKey} from './drillPlan.ts'
 import {Feedback,Missing,WorkedExample} from './drillReview.tsx'
 import {skills,subjects} from './demo/drills.ts'
 import {icons,resultPath,runPath} from './drillSetup.tsx'
+import {matchKanjiCompound} from './kanjiCard.ts'
+import {groupDialogueLines,shouldCollapseSourceWhy} from './practiceDisplay.ts'
 
 export function Player(){
   const {id}=useParams()
@@ -50,10 +52,17 @@ function Pairs({r,act}:{r:Run,act:Send}){
         {(side==='left'?r.pairLeft:r.pairRight).map(key=>{
           const q=question(r,key)
           const ok=matches.includes(key),left=side==='left',chosen=left&&selected===key
-          return <button key={key} lang={left||r.filter.direction==='reading'?'ja':'vi'} className={ok?'paired':!left&&key===miss?'mismatch':''}
-            aria-pressed={chosen} disabled={ok||(!left&&(!selected||!!miss))} onClick={()=>act({type:side,id:key})}>
-            {ok?<Check size={17} aria-label="Đã khớp"/>:!left&&key===miss?<X size={17} aria-label="Ghép sai"/>:null}
-            {left?<>{q.prompt}{pairCue(q)&&<small> · {pairCue(q)}</small>}</>:q.answers[0]}</button>
+          const wrong=!left&&key===miss
+          const cue=left?pairCue(q):''
+          const text=left?q.prompt:q.answers[0]
+          const stateText=ok?'Đã khớp':wrong?'Ghép sai':chosen?'Đang chọn':'Chưa ghép'
+          return <button key={key} type="button" lang={left||r.filter.direction==='reading'?'ja':'vi'}
+            className={ok?'paired':wrong?'mismatch':chosen?'selectedPair':''}
+            aria-pressed={chosen}
+            aria-label={`${text}${cue?' · '+cue:''} (${stateText})`}
+            disabled={ok||(!left&&(!selected||!!miss))} onClick={()=>act({type:side,id:key})}>
+            {ok?<Check size={17} aria-hidden="true"/>:wrong?<X size={17} aria-hidden="true"/>:chosen?<span className="pairDot" aria-hidden="true">●</span>:null}
+            <span className="pairText">{left?<>{q.prompt}{cue&&<small> · {cue}</small>}</>:q.answers[0]}</span></button>
         })}
       </div>)}
     </div>
@@ -61,50 +70,84 @@ function Pairs({r,act}:{r:Run,act:Send}){
       {miss?'Chưa khớp. Chọn lại từ bên trái để thử tiếp.':selected?'Đã chọn '+question(r,selected).prompt+'. Hãy chọn ô bên phải.':
         done?'Bạn đã ghép đủ các cặp.':matches.length?'Đã khớp. Chọn từ tiếp theo.':'Bắt đầu từ một ô tiếng Nhật.'}
     </div>
-    {done&&<button className="primary" onClick={()=>act({type:'finish'})}>Xem kết quả <ArrowRight size={16}/></button>}
+    {done&&<button type="button" className="primary" onClick={()=>act({type:'finish'})}>Xem kết quả <ArrowRight size={16}/></button>}
   </section>
 }
 function ExamMap({r,act}:{r:Run,act:Send}){
-  return <section className="card examMap"><h3>Danh sách câu</h3><div className="jump">
-    {r.order.map((k,i)=><button key={k} className={r.drafts[k]?.trim()?'filled':''} aria-current={r.cursor===i?'step':undefined}
+  const [openMobile,setOpenMobile]=useState(false)
+  const answered=r.order.filter(k=>r.drafts[k]?.trim()).length
+  const grid=<div className="jump">
+    {r.order.map((k,i)=><button key={k} type="button" className={r.drafts[k]?.trim()?'filled':''} aria-current={r.cursor===i?'step':undefined}
       aria-label={'Câu '+(i+1)+(r.drafts[k]?.trim()?', đã trả lời':', bỏ trống')+(r.flags.includes(k)?', xem lại':'')}
-      onClick={()=>act({type:'goto',index:i})}>{i+1}{r.flags.includes(k)&&<Flag size={11}/>}</button>)}
-    </div><p>{r.order.filter(k=>r.drafts[k]?.trim()).length}/{r.order.length} đã trả lời · {r.flags.length} cần xem lại</p>
-    <button className="secondary" onClick={()=>act({type:'confirm'})}>Nộp bài</button></section>
+      onClick={()=>{act({type:'goto',index:i});setOpenMobile(false)}}>{i+1}{r.flags.includes(k)&&<Flag size={11}/>}</button>)}
+  </div>
+  return <section className="card examMap">
+    <div className="examMapBar">
+      <button type="button" className="secondary examMapToggle" aria-expanded={openMobile} onClick={()=>setOpenMobile(v=>!v)}>
+        <ListChecks size={17}/><span>Câu {r.cursor+1}/{r.order.length} · {answered} đã làm{r.flags.length?' · '+r.flags.length+' xem lại':''}</span>
+      </button>
+      <button type="button" className="secondary examSubmitBtn" onClick={()=>act({type:'confirm'})}>Nộp bài</button>
+    </div>
+    <div className={'examMapBody'+(openMobile?' isOpen':'')}>
+      <h3>Danh sách câu</h3>
+      {grid}
+      <p>{answered}/{r.order.length} đã trả lời · {r.flags.length} cần xem lại</p>
+      <button type="button" className="secondary examDesktopSubmit" onClick={()=>act({type:'confirm'})}>Nộp bài</button>
+    </div>
+  </section>
 }
 function Flashcard({r,act}:{r:Run,act:Send}){
   const q=question(r),id=q.id
   const revealed=r.flipped.includes(id),rating=r.first[id]
   const {stars,star,sources}=useDrills()
-  const {deck}=useStudy()
+  const {deck,options}=useStudy()
   const key=targetKey(q)
   const f=face(q,r.filter)
   const direction=r.filter.direction
   const isMeaning=direction==='meaning',isReverse=direction==='reverse'
   const answer=solution(q,r.filter)
-  const rawKana=q.skill==='use'?'':(sources.find(m=>m.deck.id===q.deckId)?.units.find(x=>x.id===q.itemId)?.kana??deck.items.find(x=>x.id===q.itemId)?.kana??'')
+  const unit=sources.find(m=>m.deck.id===q.deckId)?.units.find(x=>x.id===q.itemId)
+  const subject=unit??deck.items.find(x=>x.id===q.itemId)
+  const rawKana=q.skill==='use'?'':(subject?.kana??'')
   const term=isReverse?answer:f.prompt
   const kana=rawKana&&rawKana!==term?rawKana:''
+  const isKanjiReading=direction==='reading'&&subject?.kind==='kanji'&&(q.skill==='reading'||q.skill==='part')
+  const compound=isKanjiReading?matchKanjiCompound(subject,{skill:q.skill,prompt:q.prompt,questionId:q.localId??q.id,answers:q.answers,why:q.why}):undefined
+  const flashSubMeaning=isKanjiReading&&options.vi?(compound?.meaning||(subject?.vi?'Nghĩa của chữ '+subject.ja+': '+subject.vi:'')):''
+  const collapseWhy=shouldCollapseSourceWhy(options)
   return <section className="card flash">
     <div className="titleLine"><span className="eyebrow"><Layers3 size={17}/>{subjects[q.group]}</span><div className="flex gap-2">
-      {r.order.length>1&&<button className="icon" aria-label="Xáo trộn" onClick={()=>act({type:'shuffle'})}><Shuffle size={19}/></button>}
-      <button className="icon" aria-pressed={stars.includes(key)} aria-label="Đánh dấu sao" onClick={()=>star(key)}><Star size={20} fill={stars.includes(key)?'currentColor':'none'}/></button></div></div>
+      {r.order.length>1&&<button type="button" className="icon" aria-label="Xáo trộn" onClick={()=>act({type:'shuffle'})}><Shuffle size={19}/></button>}
+      <button type="button" className="icon" aria-pressed={stars.includes(key)} aria-label="Đánh dấu sao" onClick={()=>star(key)}><Star size={20} fill={stars.includes(key)?'currentColor':'none'}/></button></div></div>
     <p className="task">{f.task}</p>
     <div className="flashFace" tabIndex={0} aria-label="Nội dung thẻ"><h1 lang={isReverse?'vi':'ja'}>{isMeaning&&kana?<Segment part={{text:f.prompt,kana}}/>:f.prompt}</h1>
       {!revealed&&<SentenceCue r={r}/>}
       {revealed&&<>
         {isMeaning&&kana&&<div className="flashReading" lang="ja">{kana}</div>}
         <div className="backFace" lang={isMeaning?'vi':'ja'}>{answer}{isReverse&&kana&&<span className="flashReadingInline" lang="ja">{kana}</span>}</div>
-        {q.skill!=='use'&&<p><Annotated text={q.why} id={q.deckId}/></p>}<WorkedExample q={q}/><Enroll items={[q.itemId]} anchor={r.contexts[id].anchor}/></>}
+        {isKanjiReading&&q.skill==='part'&&compound&&options.ruby&&compound.read!==answer&&<div className="flashReading">Cả từ · <span lang="ja">{compound.read}</span></div>}
+        {flashSubMeaning&&<p className="srsSub">{flashSubMeaning}</p>}
+        {q.skill!=='use'&&q.why&&(collapseWhy?<details className="sourceWhy"><summary>Giải thích nguồn</summary><p><Annotated text={q.why} id={q.deckId}/></p></details>:<p><Annotated text={q.why} id={q.deckId}/></p>)}
+        <WorkedExample q={q}/><Enroll items={[q.itemId]} anchor={r.contexts[id].anchor}/></>}
     </div>
-    <div className="drillActions"><button className={revealed?'textlink':'primary'} onClick={()=>act({type:'flip'})}><RotateCcw size={17}/>{revealed?'Xem mặt trước':'Lật thẻ'}</button>
-      {revealed&&(rating?<b role="status">{rating.verdict==='known'?'Đã nhớ':'Chưa nhớ'}</b>:
-        <><button className="secondary" onClick={()=>act({type:'rate',known:false})}>Chưa nhớ</button>
-          <button className="primary" onClick={()=>act({type:'rate',known:true})}>Đã nhớ</button></>)}</div>
-    <div className="runNav"><button className="textlink" disabled={!r.cursor} onClick={()=>act({type:'goto',index:r.cursor-1})}><ChevronLeft size={16}/>Trước</button>
-      <button className="textlink" onClick={()=>act({type:'finish'})}>Kết thúc</button>
-      <button className="textlink" disabled={r.cursor===r.order.length-1} onClick={()=>act({type:'next'})}>Sau <ChevronRight size={16}/></button></div>
-    <p className="flashHints">Phím tắt: Space lật · ← → chuyển thẻ · 1 chưa nhớ · 2 đã nhớ · S đánh dấu sao</p>
+    <div className="flashDock">
+      <div className={'drillActions'+(revealed?' isBack':'')}>
+        {!revealed?<button type="button" className="primary flashFlipBtn" onClick={()=>act({type:'flip'})}><RotateCcw size={17}/>Lật thẻ</button>:
+          rating?<div className="flashRatedRow"><b role="status">{rating.verdict==='known'?'Đã nhớ':'Chưa nhớ'}</b>
+            <button type="button" className="textlink" onClick={()=>act({type:'flip'})}><RotateCcw size={16}/>Xem mặt trước</button></div>:
+          <div className="flashRateRow">
+            <button type="button" className="secondary" onClick={()=>act({type:'rate',known:false})}>Chưa nhớ</button>
+            <button type="button" className="primary" onClick={()=>act({type:'rate',known:true})}>Đã nhớ</button>
+          </div>}
+      </div>
+      <div className="runNav">
+        <button type="button" className="textlink" disabled={!r.cursor} onClick={()=>act({type:'goto',index:r.cursor-1})}><ChevronLeft size={16}/>Trước</button>
+        {revealed&&!rating&&<button type="button" className="textlink" onClick={()=>act({type:'flip'})}><RotateCcw size={15}/>Xem mặt trước</button>}
+        <button type="button" className="textlink" onClick={()=>act({type:'finish'})}>Kết thúc</button>
+        <button type="button" className="textlink" disabled={r.cursor===r.order.length-1} onClick={()=>act({type:'next'})}>Sau <ChevronRight size={16}/></button>
+      </div>
+      <p className="flashHints">Phím tắt: Space lật · ← → chuyển thẻ · 1 chưa nhớ · 2 đã nhớ · S đánh dấu sao</p>
+    </div>
   </section>
 }
 function Active({r}:{r:Run}){
@@ -216,12 +259,15 @@ function Active({r}:{r:Run}){
                 <Flag size={16} fill={r.flags.includes(id)?'currentColor':'none'}/>{r.flags.includes(id)?'Đã đánh dấu':'Xem lại'}</button>}
               {!exam&&ask&&r.first[id]&&<b className="again">Lượt thử lại</b>}</div>
             <h1 className="task">{questionFace.task}</h1>
-            {q.group==='story'?<div className="dialogueExtract">{q.related.map(k=>{
+            {q.group==='story'?<div className="dialogueExtract">{groupDialogueLines(q.related.map(k=>{
               const line=deck.lesson.activity.dialogue.find(s=>s.id===k)!
-              return <p key={k}><b>{line.speaker}</b><span lang="ja">{line.ja}</span></p>
-            })}</div>:<div className={'stimulus '+(questionFace.prompt.length>6?'long':'')} lang="ja">{questionFace.prompt}</div>}
+              return {k,speaker:line.speaker,ja:line.ja}
+            })).map((grp,gi)=><div className="dialogueGroup" key={grp.lines[0].k+'-'+gi}>
+              {grp.speaker&&<div className="dialogueSpeaker">{grp.speaker}</div>}
+              <div className="dialogueLines">{grp.lines.map(entry=><p key={entry.k} data-line-id={entry.k} lang="ja">{entry.ja}</p>)}</div>
+            </div>)}</div>:<div className={'stimulus '+(questionFace.prompt.length>6?'long':'')} lang="ja">{questionFace.prompt}</div>}
             {ask?<><SentenceCue r={r}/>{questionFace.input?
-              <label className="response">Câu trả lời của bạn
+              <label className="response">{q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu tiếng Nhật':'Nhập kana (hiragana / katakana)'}
                 <input key={id} lang="ja" ref={input} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={160}
                   defaultValue={draft} placeholder={q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu':'Nhập kana'}
                   onCompositionStart={()=>{composing.current=true}}

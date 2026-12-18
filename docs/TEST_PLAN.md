@@ -1,6 +1,10 @@
 # Kế hoạch kiểm tra và hồi quy
 
-## 1.3.0 · Bản web
+## Mốc B · Bản web nhẹ
+
+Chạy `npm run lint`, `npm test` (gồm `tests/pagesLight.test.ts` kiểm chỉ mục nhẹ v2, từ chối mảng `pages` rỗng, đối chiếu 21 tệp / 5.032 mục và ánh xạ `resolveLegacyPage`), `npm run build` và `npm run test:pages` với Chrome. Bản dựng phải đạt đúng 21 tệp dữ liệu trong `dist/course/`, tổng dữ liệu bộ 11.0 dưới 15 MiB và không có ảnh `.jpg`/`.pdf` trong `dist/`. `tests/pages.mjs` kiểm lối vào trống, 20 bài, lối tắt `Từ vựng` trên thẻ bài, Bài 20 + nguồn chi tiết, đề hỗn hợp 20 câu, trang phục hồi sạch, các đường dẫn cũ `#/reader/:source/:page` (1 bài, 2 bài và không xác định) và đảm bảo 0 yêu cầu tải ảnh sách.
+
+## 1.3.0 · Bản web (mốc lịch sử có 461 ảnh trang)
 
 Chạy npm run lint, npm test, npm run build và npm run test:pages với Chrome. Bản dựng cần vượt kiểm tra toàn bộ 482 tệp. Mô phỏng tệp tĩnh ở /jpd316/ để phát hiện lỗi đường dẫn. Kiểm hồ sơ mới vào Bài 1, quay lại kệ, sao chép đường dẫn chung, chọn Bài 20, trở lại đúng mục, mở ảnh rồi quay lại, luyện đề và tải lại ở câu 2. Hồ sơ di động riêng phải mở được trang phục hồi với kho trống, ba trang cuối, lịch ôn và Bài 1. Từ chối yêu cầu ngoài gốc hoặc ghi dữ liệu lên mạng. Kiểm lại địa chỉ thật bằng biến JPD_SITE trỏ đến URL có dấu gạch chéo cuối.
 

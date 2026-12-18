@@ -7,7 +7,7 @@
 .mixResults>div{border-top:1px solid #70847b55;margin-top:12px;padding-top:12px}
 .mixFilters label{font-size:14px;font-weight:600;min-width:0}
 .mixFilters select{font:inherit}
-@media(max-width:520px){.mix .sheet{margin:14px 0}.mixBooks{gap:8px}.mix .srsActions button{min-height:42px}}.mixBooks,.mixFilters{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));margin:18px 0}
+@media(max-width:520px){.mix .sheet{margin:14px 0}.mixBooks{gap:8px}.mix .srsActions button{min-height:44px}}.mixBooks,.mixFilters{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));margin:18px 0}
 .mixBooks label{display:flex;align-items:flex-start;gap:12px;cursor:pointer;padding:12px;border-radius:14px;border:1px solid #70847b55;overflow-wrap:anywhere}
 .mixBooks input{width:20px;height:20px;flex-shrink:0;accent-color:#12816b}
 .mixBooks small{display:block;opacity:.78;margin-top:4px}
