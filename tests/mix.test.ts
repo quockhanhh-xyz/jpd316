@@ -12,7 +12,7 @@ const garden=async (id:string)=>studyModel((await changes(validatePack(example(1
 test('Cùng mã cục bộ vẫn có hai ngữ cảnh, sao, lỗi và câu trả lời riêng',async()=>{
  const models=await Promise.all(['orchid','rose'].map(garden))
  for(const order of [models,models.slice().reverse()]){
-  const rows=order.map(m=>scopedQuestion(m.bank.find(q=>q.skill==='story')!))
+  const rows=order.map(m=>scopedQuestion(m.bank.find(q=>q.form==='choice'&&q.skill!=='story')!))
   const [a,b]=rows
   assert.equal(a.localId,b.localId)
   assert.notEqual(issueKey(a),issueKey(b))

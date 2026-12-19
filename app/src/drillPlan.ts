@@ -4,7 +4,7 @@ import {pairs} from './pairs.ts'
 
 export const modes={cards:'Thẻ ghi nhớ',guide:'Học có hướng dẫn',write:'Luyện viết',match:'Ghép cặp',exam:'Kiểm tra tổng hợp'}
 export type Mode=keyof typeof modes
-export type Filter={mode:Mode,groups:Group[],skill:Skill|'all',scope:'all'|'current'|'weak'|'stars'|'errors',
+export type Filter={quiz?:boolean,collection?:string,decks?:string[],mode:Mode,groups:Group[],skill:Skill|'all',scope:'all'|'current'|'weak'|'stars'|'errors',
   count:number,direction:'meaning'|'reverse'|'reading',current?:string,only?:string[],journey?:string}
 export const standard:Filter={mode:'guide',groups:[],skill:'all',scope:'all',count:5,direction:'meaning'}
 export const issueKey=(q:Question)=>[q.deckId,q.itemId,q.senseId??q.id,q.skill,...(q.origins?[q.localId??q.id,variant(q.signature??q.id)]:[])].join('/')
@@ -60,6 +60,7 @@ function breadth(rows:Bank,last:Map<string,number>){
 }
 export function pool(bank:Bank,f:Filter,stars:string[]=[],weak:string[]=[],allEdges=false){
   const rows=bank.filter(q=>{
+    if(q.skill==='story'||f.quiz&&q.form!=='choice')return false
     if(f.direction==='reverse'&&f.mode==='cards'&&q.origins&&!q.reverse)return false
     if(!q.approved||f.only&&!f.only.includes(q.id))return false
     if(f.groups.length&&!f.groups.includes(q.group))return false

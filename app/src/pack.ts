@@ -206,7 +206,9 @@ export function placeFor(p:Pack,a:string,sentence:string,anchor?:string,item?:st
   return {deck:p.deckId,lesson:p.lesson,activity:a,sentence,anchor,item,tab:'scene',step:'read',offset:0,scroll:0,panelScroll:0}
 }
 export const deckPath=(deck:string,path:string)=>deck==='station-demo'?path:path+'/'+deck
-export function studyModel(b:Book){
+export const studyModel=(b:Book)=>buildModel(b,false)
+export const historicalModel=(b:Book)=>buildModel(b,true)
+function buildModel(b:Book,historical:boolean){
   const p=b.pack,units=activeUnits(b),bank:Bank=[],cards:Templates=new Map()
   const places=new Map<string,Place[]>()
   const dialogue=p.activities.flatMap(a=>a.lines.map(l=>({...l,speaker:a.title,parts:l.parts.map(s=>{
@@ -240,7 +242,9 @@ export function studyModel(b:Book){
       sentence:list[0].sentence,anchor:list[0].anchor,related:x?[list[0].sentence]:a.lines.map(l=>l.id),source:x?.refs[0].source??p.sources[0].id,
       prompt:t.prompt,task,answers:t.answers,why:t.why,options,approved:t.checked,reverse:t.reverse,section:x?.group??p.activities.indexOf(a)+1,
       origins:list,signature:x?semantic(x,t):canonical(t)}
-    if(x&&b.edits.some(e=>e.item===x.id&&e.sense===x.sense&&(
+    const base=x&&(b.pack.items.find(i=>i.id===x.id)??b.personal.find(i=>i.id===x.id))
+    if(base&&x&&(base.vi!==x.vi&&t.skill==='meaning'||base.kana!==x.kana&&['reading','part'].includes(t.skill))&&!historical)q.approved=false
+    if(historical&&x&&b.edits.some(e=>e.item===x.id&&e.sense===x.sense&&(
       e.field==='vi'&&t.skill==='meaning'||e.field==='kana'&&t.skill==='reading'))&&b.confirmed[t.id]!==consent(x,t))q.approved=false
     if(t.equivalent)q.equivalent=t.equivalent
     bank.push(q)
@@ -255,11 +259,11 @@ export function studyModel(b:Book){
       const id=[p.deckId,x.id,x.sense,d,skill,t.id,variant(semantic(x,t))].join('/')
       cards.set(id,{id,family:t.equivalent,item,skill,direction:d,semantic:semantic(x,t),question:t.id,version:p.datasetVersion,source:q.source,places:list,
         front:reverse?x.vi:t.prompt,task:reverse?'Nhớ từ tiếng Nhật đã học theo nghĩa này.':frontTask(q),answer:reverse?x.ja:t.answers.join(' / '),why:t.why,reading,term,meaning,
-        blocked:b.confirmed[t.id]!==consent(x,t),deckTitle:p.title})
+        blocked:historical?b.confirmed[t.id]!==consent(x,t):!q.approved,deckTitle:p.title})
     }
   }
   for(const x of units)for(const t of x.targets)append(t,p.activities.find(a=>a.id===x.activity)!,x)
-  for(const a of p.activities)for(const t of a.questions)append(t,a)
+  if(historical)for(const a of p.activities)for(const t of a.questions)append(t,a)
   for(const c of cards.values())if(c.family)c.places=[...cards.values()].filter(t=>t.family===c.family).flatMap(t=>places.get(t.item.id)!)
   const a=p.activities[0]
   const deck:Deck={id:p.deckId,schemaVersion:1,datasetVersion:p.datasetVersion,status:'demo',source:p.sources[0].id,

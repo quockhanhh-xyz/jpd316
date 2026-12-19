@@ -1,3 +1,4 @@
+import type {StudySet,Flip} from './studySets.ts'
 import {origin} from './retry.ts'
 import {contextOf,revision,type Bank,type Question} from './demo/drills.ts'
 import {grade,type Grade} from './grade.ts'
@@ -8,14 +9,15 @@ export type Attempt=Grade&{id:string,run:string,question:string,source:'free',mo
   when:number,input:string,key:string,context:Place,retry:boolean}
 export type Mistake={key:string,events:Attempt[],fixed:boolean}
 export type Run={
+  cancelled?:boolean,
   id:string,version:string,rev:number,updated:number,from?:Place,filter:Filter,source:'free',questions:Bank,
   editions?:Record<string,string>,edition?:string,signature:string,contexts:Record<string,Place>,order:string[],options:Record<string,string[]>,
   cursor:number,stage:'ask'|'answer'|'confirm'|'done',drafts:Record<string,string>,flags:string[],
   first:Record<string,Attempt>,attempts:Attempt[],round:number,flipped:string[],pairLeft:string[],pairRight:string[],
   matches:string[],selected?:string,miss?:string,parent?:string,ended?:number
 }
-export type Progress={runs:Run[],stars:string[],errors:Mistake[]}
-export const emptyProgress=():Progress=>({runs:[],stars:[],errors:[]})
+export type Progress={sets:StudySet[],flips:Flip[],runs:Run[],stars:string[],errors:Mistake[]}
+export const emptyProgress=():Progress=>({sets:[],flips:[],runs:[],stars:[],errors:[]})
 function signature(rows:Bank,deck:Deck){
   if(rows[0]?.origins)return JSON.stringify(rows.map(q=>[q.id,q.signature,q.answers,q.rule,q.options.map(o=>o.text),q.approved]))
   const lines=deck.lesson.activity.dialogue
@@ -63,7 +65,7 @@ export type Command=
   |{type:'rate',known:boolean}|{type:'left'|'right',id:string}
   |{type:'unknown'|'flip'|'next'|'retry'|'flag'|'confirm'|'submit'|'cancel'|'finish'|'shuffle'}
 export function transition(old:Run,action:Command):Run{
-  if(old.stage==='done')return old
+  if(old.cancelled||old.stage==='done')return old
   const r=structuredClone(old)
   const q=question(r),id=q.id,mode=r.filter.mode
   const toggle=(ids:string[])=>ids.includes(id)?ids.filter(k=>k!==id):[...ids,id]

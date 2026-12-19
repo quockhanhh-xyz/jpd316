@@ -49,7 +49,7 @@ export function Backup({legacy}:{legacy?:2|3|4}){
       const url=URL.createObjectURL(new Blob([text],{type:'application/json'}))
       const link=document.createElement('a')
       link.href=url
-      link.download='JPD316-v'+(legacy&&legacy<4?legacy:5)+'-'+Date.now()+'.json'
+      link.download='JPD316-v'+(legacy&&legacy<4?legacy:legacy===4?5:6)+'-'+Date.now()+'.json'
       link.click()
       setTimeout(()=>URL.revokeObjectURL(url),30000)
       tell('Đã tạo tệp JSON. '+(new Blob([text]).size/1048576).toFixed(2)+' MiB. '+(new Blob([text]).size>backupLimit*.75?'Gần giới hạn 64 MiB, hãy giữ ngay bản sao. ':'')+'Đã kiểm tra liên kết và lịch. Hãy giữ tệp ở nơi riêng tư trên máy.')
@@ -77,7 +77,7 @@ export function Backup({legacy}:{legacy?:2|3|4}){
         return
       }
       set(input)
-      tell('Bản sao v'+input.database+' hợp lệ · '+input.stores.runs.length+' phiên luyện · '+input.stores.cardStates.length+' thẻ · '+input.stores.reviewEvents.length+' sự kiện ôn · '+input.stores.heads.length+' bộ riêng.')
+      tell('Bản sao v'+input.database+' hợp lệ · '+input.stores.runs.length+' phiên luyện · '+input.stores.cardStates.length+' thẻ · '+input.stores.reviewEvents.length+' sự kiện ôn · '+input.stores.heads.length+' bài học.')
     }catch(e){fail('Bản sao không hợp lệ hoặc khác phiên bản. Hồ sơ được giữ nguyên. Cần đối chiếu '+(e instanceof BackupIssue?e.message:large?'dung lượng tối đa 96 MiB, băm và thứ tự các phần':'tệp JSON')+'. Giữ nguyên tệp này và thử bản sao khác hoặc xuất lại từ hồ sơ gốc.')}
     finally{lock(false)}
   }
@@ -98,12 +98,12 @@ export function Backup({legacy}:{legacy?:2|3|4}){
       {legacy===4&&<p>Đọc kho v4 và xuất gọn sang định dạng 3. Kho trên máy giữ nguyên v4. Không mở trang học trong hồ sơ này trước khi thử phục hồi.</p>}
       <div className="backupOverview">
         <p><strong>Vị trí lưu:</strong> Toàn bộ tiến độ và học liệu nằm riêng trong trình duyệt này (IndexedDB).</p>
-        <p><strong>Nội dung bản sao:</strong> Tùy chọn hiển thị, điểm đọc, phiên luyện, câu trả lời, lỗi, sao{legacy===2?'':' và lịch ôn FSRS'}{(!legacy||legacy===4)&&', gói học và ghi chú cá nhân'}. Tệp không mã hóa, không chứa danh mục đối chiếu.</p>
+        <p><strong>Nội dung bản sao:</strong> Tùy chọn hiển thị, điểm đọc, phiên luyện, câu trả lời, lỗi, sao{legacy===2?'':' và lịch ôn FSRS'}{(!legacy||legacy===4)&&', gói học và ghi chú cá nhân'}. Bản mới gồm bộ học cá nhân và thẻ đang lật. Tệp không được mã hóa. Hãy giữ tệp ở nơi riêng tư.</p>
         {!legacy&&<p><strong>Điều kiện & rủi ro:</strong> Hồ sơ đích cần hoàn toàn trống (không gộp hoặc ghi đè). Bản sao cũ không lưu Phần Học mới vẫn đọc bình thường. Chờ các lượt ghi hoàn tất trước khi xuất.</p>}
       </div>
       <button type="button" className="primary" disabled={busy} onClick={download}><Download size={17}/>Xuất bản sao JSON</button>
       {!legacy&&<><hr className="restoreDivider"/><h2>Phục hồi ở hồ sơ trống</h2>
-        <p>Kiểm tra bản xem trước trước khi xác nhận. Dữ liệu chỉ được ghi sau khi bạn bấm Phục hồi vào hồ sơ trống.</p><details className="advanced"><summary>Định dạng và giới hạn dung lượng</summary><p>JSON tối đa 64 MiB. Vượt mốc này, nút xuất sẽ tự tạo tệp .jpd316 có băm từng phần. Nhận cả .jpd316-rescue của bản cũ. Dữ liệu hồ sơ lớn tối đa 96 MiB, cần đủ RAM và dung lượng đĩa. Chọn bản sao v2, v3, v4 hoặc v5 trên máy. Hồ sơ đích phải trống, kể cả tùy chọn hiển thị. Không gộp hoặc ghi đè. Trang sẽ tải lại sau khi phục hồi.</p></details>
+        <p>Kiểm tra bản xem trước trước khi xác nhận. Dữ liệu chỉ được ghi sau khi bạn bấm Phục hồi vào hồ sơ trống.</p><details className="advanced"><summary>Định dạng và giới hạn dung lượng</summary><p>JSON tối đa 64 MiB. Vượt mốc này, nút xuất sẽ tự tạo tệp .jpd316 có băm từng phần. Nhận cả .jpd316-rescue của bản cũ. Dữ liệu hồ sơ lớn tối đa 96 MiB, cần đủ RAM và dung lượng đĩa. Chọn bản sao từ v2 đến v6 trên máy. Hồ sơ đích phải trống, kể cả tùy chọn hiển thị. Không gộp hoặc ghi đè. Trang sẽ tải lại sau khi phục hồi.</p></details>
         <label className="srsFile"><Upload size={18}/>Chọn bản sao<input type="file" accept=".json,.jpd316,.jpd316-rescue" disabled={busy} onChange={e=>{
           const f=e.target.files?.[0]
           if(f)void inspect(f)
@@ -116,7 +116,7 @@ export function Backup({legacy}:{legacy?:2|3|4}){
         offer(undefined)
       }}>Xác nhận và lưu bản đã sửa</button> <button type="button" className="textlink" onClick={()=>{offer(undefined);tell('Đã hủy.')}}>Hủy sửa</button></div>}
       {rescue&&<div className="warning">
-        <p>Hãy giữ hồ sơ đang dùng và lưu riêng toàn bộ dữ liệu để cứu lịch sử. Tệp .jpd316-rescue chưa được kiểm liên kết, chỉ phục hồi được khi định dạng 3 hợp lệ và không quá 96 MiB. Giữ cả bản JSON gần nhất đã kiểm.</p>
+        <p>Hãy giữ hồ sơ đang dùng và lưu riêng toàn bộ dữ liệu để cứu lịch sử. Tệp .jpd316-rescue chưa được kiểm liên kết, chỉ phục hồi được khi định dạng hợp lệ và không quá 96 MiB. Giữ cả bản JSON gần nhất đã kiểm.</p>
         <button type="button" className="secondary" onClick={()=>{
           const a=document.createElement('a'),address=URL.createObjectURL(rescue)
           a.href=address
@@ -127,7 +127,7 @@ export function Backup({legacy}:{legacy?:2|3|4}){
       </div>}
       {err&&<p className="alertBanner" role="alert">{err}</p>}
       {status&&<p className="statusBanner" role="status">{status}</p>}
-      {file&&<p>{file.stores.heads.length} bài · {file.stores.books.length} phiên bản · {file.stores.runs.length} phiên luyện · {file.stores.attempts.length} lượt trả lời · {file.stores.cardStates.length} thẻ · {file.stores.reviewEvents.length} sự kiện · {file.stores.runs.filter((r:unknown)=>!(r as {ended?:number}).ended).length} phiên luyện dở</p>}
+      {file&&<p>{file.stores.heads.length} bài · {file.stores.books.length} phiên bản · {file.stores.runs.length} phiên luyện · {file.stores.attempts.length} lượt trả lời · {file.stores.cardStates.length} thẻ · {file.stores.reviewEvents.length} sự kiện · {file.stores.runs.filter((r:unknown)=>!(r as {ended?:number}).ended&&!(r as {cancelled?:boolean}).cancelled).length} phiên luyện dở · {file.stores.studySets.length} bộ cá nhân · {file.stores.flips.length} phiên lật thẻ</p>}
       {file&&<div className="srsActions"><button type="button" className="secondary" disabled={busy} onClick={restore}>Phục hồi vào hồ sơ trống</button><button type="button" className="textlink" disabled={busy} onClick={()=>{set(undefined);tell('Đã hủy. Dữ liệu trên máy được giữ nguyên.')}}>Hủy</button></div>}
     </section>
   </main>

@@ -1,44 +1,45 @@
 import './validationConfig.ts'
-import {signal} from './included.ts'
-import {Personal} from './collectionView.tsx'
-import {Reader} from './reader.tsx'
-import {Component,type ReactNode,lazy,Suspense,useCallback, useLayoutEffect, useEffect, useRef, useState} from 'react'
-import {createRoot} from 'react-dom/client'
-import {HashRouter,Link,Route,Routes,useLocation} from 'react-router-dom'
-import {ArrowUpRight, BookOpen, ChevronRight, Database, House, LibraryBig, Moon, Settings, Sun, TrainFront, ShieldCheck, ArrowRight} from 'lucide-react'
-import {initial,loadDeck,restore,tabs,url,type Deck,type Place} from './model.ts'
-import {Context,Continue,labels,OptionSwitch,summary,useStudy,type StorageFeedback} from './ui.tsx'
-import {ResumeAction,useResumeTarget} from './resumeAction.tsx'
-import {resolveHeaderNav} from './navState.ts'
-import {defaults,loadOptions,storeOptions,loadPlace,savePlace,type Options} from './storage.ts'
-import {BooksProvider,useBooks} from './bookContext.tsx'
-import {BookList,Intake,DayPlan,Door,NeedsPractice} from './shelf.tsx'
-const BookPage=lazy(()=>import('./packView.tsx').then(m=>({default:m.BookPage})))
-const ImportPage=lazy(()=>import('./packView.tsx').then(m=>({default:m.ImportPage})))
+import { signal } from './included.ts'
+import { Layers,ListChecks } from 'lucide-react'
+import { SetsPage,FlipPlayer,SessionsPage } from './quick.tsx'
+import { PracticeHub,Personal } from './collectionView.tsx'
+import { Reader } from './reader.tsx'
+import { Component,type ReactNode,lazy,Suspense,useCallback,useLayoutEffect,useEffect,useRef,useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { HashRouter,Link,Route,Routes,useLocation } from 'react-router-dom'
+import { BookOpen,ChevronRight,Database,House,LibraryBig,Moon,Settings,Sun } from 'lucide-react'
+import { loadDeck,restore,type Deck,type Place } from './model.ts'
+import { Context,Continue,OptionSwitch,useStudy,type StorageFeedback } from './ui.tsx'
+import { ResumeAction,useResumeTarget } from './resumeAction.tsx'
+import { resolveHeaderNav } from './navState.ts'
+import { defaults,loadOptions,storeOptions,loadPlace,savePlace,type Options } from './storage.ts'
+import { BooksProvider,useBooks } from './bookContext.tsx'
+import { Intake,NeedsPractice } from './shelf.tsx'
 import './books.css'
-const Learn=lazy(()=>import('./learn.tsx').then(m=>({default:m.Learn})))
-const DataPage=lazy(()=>import('./data.tsx').then(m=>({default:m.DataPage})))
-import station from './art/station.png'
 import './style.css'
 import './drill.css'
-import {NotebookPen} from 'lucide-react'
-import {DrillProvider,useDrills} from './drillContext.tsx'
-import {DrillLinks,PracticeSwitch} from './drillLinks.tsx'
+import { DrillProvider,useDrills } from './drillContext.tsx'
+import { DrillLinks } from './drillLinks.tsx'
+import { ReviewProvider } from './reviewContext.tsx'
+import './review.css'
+import './experience.css'
+import './compact.css'
+import { Navigation } from './navigation.tsx'
+import { CalendarDays } from 'lucide-react'
+const BookPage=lazy(()=>import('./packView.tsx').then(m=>({default:m.BookPage})))
+const ImportPage=lazy(()=>import('./packView.tsx').then(m=>({default:m.ImportPage})))
+const Learn=lazy(()=>import('./learn.tsx').then(m=>({default:m.Learn})))
+const DataPage=lazy(()=>import('./data.tsx').then(m=>({default:m.DataPage})))
 const MixView=lazy(()=>import('./mixView.tsx'))
 const Setup=lazy(()=>import('./drillSetup.tsx').then(m=>({default:m.Setup})))
 const Player=lazy(()=>import('./drillPlayer.tsx').then(m=>({default:m.Player})))
 const Results=lazy(()=>import('./drillReview.tsx').then(m=>({default:m.Results})))
 const ErrorBook=lazy(()=>import('./drillReview.tsx').then(m=>({default:m.ErrorBook})))
-import {ReviewProvider} from './reviewContext.tsx'
 const Today=lazy(()=>import('./review.tsx').then(m=>({default:m.Today})))
 const Manage=lazy(()=>import('./review.tsx').then(m=>({default:m.Manage})))
 const ReviewSettings=lazy(()=>import('./review.tsx').then(m=>({default:m.ReviewSettings})))
 const ReviewPlayer=lazy(()=>import('./reviewPlayer.tsx').then(m=>({default:m.ReviewPlayer})))
 const Backup=lazy(()=>import('./backupView.tsx').then(m=>({default:m.Backup})))
-import './review.css'
-import './experience.css'
-import {Navigation} from './navigation.tsx'
-import {CalendarDays} from 'lucide-react'
 
 function RetryPage(){
   return <main className="page compact" role="alert">
@@ -59,17 +60,19 @@ function Header(){
   const {pathname}=useLocation()
   const {allRuns}=useDrills()
   const nav=resolveHeaderNav({pathname,deckId:deck.id,deckTitle:deck.lesson.title,modelCount:models.length,runs:allRuns})
-  return <header className="top"><div className="bar">
-    <Link to="/" className="brand" aria-label="JPD316 · Trang chủ"><span className="logo"><span/><BookOpen size={28} strokeWidth={2.2}/></span>JPD316</Link>
+  const sets=pathname.startsWith('/sets')
+  return <header className="vTop"><div className="vBar">
+    <Link to="/" className="brand" aria-label="JPD316 · Trang chủ"><BookOpen/>JPD316</Link>
     <nav aria-label="Điều hướng chính">
       <Link to={nav.home.to} className={nav.home.active?'active':undefined} aria-current={nav.home.ariaCurrent}><House/>Trang chủ</Link>
       <Link to={nav.library.to} className={nav.library.active?'active':undefined} aria-current={nav.library.ariaCurrent}><LibraryBig/>Thư viện</Link>
-      <Link to={nav.practice.to} className={nav.practice.active?'active':undefined} aria-current={nav.practice.ariaCurrent}><NotebookPen/>Luyện tập</Link>
+      <Link to="/sets" aria-current={sets?'page':undefined}><Layers/>Bộ học</Link>
+      <Link to={models.length?'/choose-practice':nav.practice.to} className={nav.practice.active?'active':undefined} aria-current={nav.practice.active&&models.length&&pathname!=='/choose-practice'?'true':nav.practice.ariaCurrent}><ListChecks/>Luyện tập</Link>
       <Link to={nav.review.to} className={nav.review.active?'active':undefined} aria-current={nav.review.ariaCurrent}><CalendarDays/>Ôn hôm nay</Link>
     </nav>
     <div className="actions flex items-center">
       <button type="button" className="icon" aria-label={options.dark?'Chế độ sáng':'Chế độ tối'} title={options.dark?'Chế độ sáng':'Chế độ tối'} onClick={()=>toggle('dark')}>{options.dark?<Sun/>:<Moon/>}</button>
-      <Link className={'settings'+(nav.settings.active?' active':'')} to={nav.settings.to} aria-label="Cài đặt" aria-current={nav.settings.ariaCurrent}><Settings/><span>Cài đặt</span></Link>
+      <Link className={'settings'+(nav.settings.active?' active':'')} to={nav.settings.to} aria-label="Cài đặt" aria-current={nav.settings.ariaCurrent}><Settings/></Link>
     </div>
   </div>
   {nav.contextTrail&&<div className="bookTrail">
@@ -79,63 +82,25 @@ function Header(){
   </header>
 }
 function ChoosePractice(){
-  const {models,demo}=useBooks()
-  return <main className="page compact choices">
-    <div className="setupTopRow">
-      <div className="setupTopLeft"><PracticeSwitch mode="single"/><h1>Chọn bài luyện</h1></div>
-      <div className="setupTopRight"><DrillLinks/></div>
-    </div>
-    {[...models.map(m=>m.deck),demo].map(d=><section className="card sheet" key={d.id}>
-      <h2>{d.lesson.title}</h2><div className="srsActions"><Link className="primary" to={d===demo?'/practice':'/practice/'+d.id}>Luyện bài này</Link>
-      <Link className="textlink" to={d===demo?'/errors':'/errors/'+d.id}>Sổ lỗi</Link></div>
-    </section>)}
-  </main>
+ const {models}=useBooks()
+ return models.length?<PracticeHub/>:<main className="page"><Link to="/practice">Luyện bài thử</Link></main>
 }
 function Home(){
-  const {deck,saved}=useStudy()
-  const {models}=useBooks()
-  if(signal)return <Personal/>
-  if(models.length)return <main className="page home"><DayPlan/><BookList home/><Intake/><DrillLinks/></main>
-  const l=deck.lesson
-  const entry=deck.items.find(x=>x.id===saved?.item)
-  const position=l.activity.dialogue.findIndex(x=>x.id===saved?.sentence)+1
-  return <main className="page home">
-    <Intake trial/>
-    <p className="muted">Bạn có thể chọn nhiều gói cùng lúc. Tiến độ lưu trên trình duyệt này. Hãy xuất bản sao trước khi đổi máy.</p>
-    <section className="hero">
-      <img className="sceneArt" src={station} alt="Tàu đang đỗ bên sân ga có đồng hồ treo dưới mái che"/>
-      <div className="heroCopy">
-        <div className="kicker"><TrainFront size={17}/> Bài học thử · Tự biên soạn</div>
-        <h1>{l.title}</h1>
-        <p>{l.goal}</p>
-        {saved&&<div className="resume">{saved.step!=='read'?l.practice.title+({say:'',hint:' · Gợi ý',sample:' · Câu mẫu'}[saved.step]):saved.tab==='scene'?l.activity.title+' · Tin '+position:labels[saved.tab].vi}{entry&&<> · <b lang="ja">{entry.ja}</b></>}</div>}
-        <div className="flex flex-wrap items-center gap-5"><Continue/>{saved&&<Continue reset/>}</div>
-      </div>
-    </section>
-    <DrillLinks home/>
-    <Door/>
-    <div className="sectionTitle"><h2>Khám phá bài học</h2><Link className="textlink" to="/library">Thư viện <ArrowRight size={16}/></Link></div>
-    <section className="tiles" aria-label="Khám phá bài học">{tabs.map(tab=>{
-      const {Icon,jp,vi}=labels[tab]
-      return <Link key={tab} className={'tile '+tab} to={url({...initial(deck),tab})}>
-        <span className="tileIcon"><Icon/></span><ChevronRight className="chev" size={18}/>
-        <h3>{vi} <span lang="ja">{jp}</span></h3><p>{summary(deck,tab)}</p>
-      </Link>})}</section>
-    <Link to="/data" className="localRow"><span className="dataIcon"><Database/></span><div><h3>Dữ liệu trên máy</h3><p>Mở danh mục riêng từ tệp JSON để xem và đối chiếu.</p></div><ArrowUpRight/></Link>
-  </main>
+ const {models}=useBooks()
+ if(signal||models.length)return <Personal/>
+ return <main className="page home"><Intake trial/><h1>Bài học thử</h1><div className="resume"><Continue/></div><Link to="/review">Ôn hôm nay</Link><DrillLinks/></main>
 }
 function Library(){
-  const {deck,saved}=useStudy()
-  if(signal)return <Personal search/>
-  return <main className="page compact"><h1>Thư viện</h1><p className="lead">Chọn tình huống để học hoặc xem danh mục riêng trên máy.</p>
-    <Intake/><BookList/><DrillLinks/><article className="libraryCard card"><img src={station} alt=""/><div><div className="kicker">Bài học thử · Tự biên soạn</div><h2>{deck.lesson.title}</h2><p>{deck.lesson.goal}</p><div className="flex items-center gap-4 flex-wrap"><Continue/>{saved&&<Continue reset/>}</div></div></article>
-    <Link to="/data" className="localRow"><ShieldCheck/><div><h3>Danh mục đối chiếu</h3><p>Chỉ đọc trong thẻ trình duyệt hiện tại.</p></div><ChevronRight/></Link></main>
+ const {models}=useBooks()
+ if(signal||models.length)return <Personal search/>
+ return <main className="page compact"><h1>Thư viện</h1><Intake/><Continue/><DrillLinks/><Link to="/data">Danh mục đối chiếu</Link></main>
 }
 function SettingsPage(){
   const {library,models}=useBooks()
   const {options,storageFeedback,storageDenied}=useStudy()
   const plan=useResumeTarget()
   const choices=[
+    ['auto','Tự chuyển khi trả lời đúng','Trắc nghiệm chuyển sau 0,6 giây. Các chế độ khác giữ nhịp riêng.'],
     ['dark','Giao diện tối','Dùng nền tối dịu mắt trên mọi màn hình.'],
     ['ruby','Furigana','Hiện cách đọc kana phía trên chữ Hán.'],
     ['vi','Nghĩa Việt','Hiện bản dịch tiếng Việt khi học và tra cứu.']
@@ -193,10 +158,14 @@ function SettingsPage(){
     </div>
   </main>
 }
-const optionNames:Record<keyof Options,string>={dark:'Giao diện tối',ruby:'Furigana',vi:'Nghĩa Việt'}
+const optionNames:Record<keyof Options,string>={auto:'Tự chuyển khi trả lời đúng',dark:'Giao diện tối',ruby:'Furigana',vi:'Nghĩa Việt'}
 function applyThemeClass(dark:boolean){
+  const root=document.documentElement
+  root.classList.add('still')
   document.documentElement.classList.toggle('dark',dark)
   document.documentElement.classList.toggle('light',!dark)
+  void root.offsetHeight
+  requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('still')))
 }
 try{applyThemeClass(loadOptions().dark)}catch{applyThemeClass(defaults.dark)}
 function isEditableInput(el:Element|null):el is HTMLInputElement|HTMLTextAreaElement{
@@ -229,8 +198,14 @@ function keepFocusedInputInView(){
   let delta=0
   if(r.bottom>bottomBound-padBottom)delta=r.bottom-(bottomBound-padBottom)
   else if(r.top<topBound+padTop)delta=r.top-(topBound+padTop)
-  if(Math.abs(delta)<1)return
   const scroller=findScrollParent(el)
+  if(scroller){
+    const b=scroller.getBoundingClientRect()
+    const top=Math.max(topBound,b.top),bottom=Math.min(bottomBound,b.bottom)
+    if(r.bottom>bottom-6)delta=r.bottom-bottom+6
+    else if(r.top<top+6)delta=r.top-top-6
+  }
+  if(Math.abs(delta)<1)return
   if(scroller){
     scroller.scrollTop+=delta
     const after=el.getBoundingClientRect()
@@ -253,13 +228,14 @@ function App(){
   const positions=useRef(new Map<string,Place>())
   useLayoutEffect(()=>{applyThemeClass(options.dark)},[options.dark])
   useEffect(()=>{
-    let prevH=window.visualViewport?.height??window.innerHeight
     let raf=0
     const onResize=()=>{
-      const nextH=window.visualViewport?.height??window.innerHeight
-      const shrunk=nextH<prevH-1
-      prevH=nextH
-      if(!shrunk)return
+      const view=window.visualViewport
+      // At pinch zoom the visual viewport is a magnifier, not a keyboard.
+      const hasKeyboard=!!view&&view.scale===1&&innerHeight-view.height>100
+      document.documentElement.toggleAttribute('data-keyboard',hasKeyboard)
+      if(hasKeyboard)document.documentElement.style.setProperty('--keyboard-view',view.height+'px')
+      else document.documentElement.style.removeProperty('--keyboard-view')
       cancelAnimationFrame(raf)
       raf=requestAnimationFrame(keepFocusedInputInView)
     }
@@ -328,10 +304,14 @@ function App(){
   return <Context.Provider value={{deck,saved,options,toggle,remember,positions:positions.current,storageFeedback,storageDenied:error}}>
     <div className={'shell'+(options.dark?' dark':'')+(loc.pathname.startsWith('/learn/')?' learning':'')}>
       <BooksProvider><DrillProvider><ReviewProvider>
-      {!loc.pathname.startsWith('/practice/run/')&&<Header/>}
+      {!/^\/(practice\/run|review\/run|flip)\//.test(loc.pathname)&&<Header/>}
       {error&&<p role="alert" className="warning">Trình duyệt đang chặn lưu hoặc hết dung lượng. Bạn vẫn có thể học tạm nhưng có thể mất điểm dừng hoặc cài đặt khi đóng trang.</p>}
       {warning&&<div role="status" className="warning">{warning} <button type="button" onClick={()=>setWarning('')}>Đóng</button></div>}
-      <Navigation/><Routes><Route path="/reader/:source/:page" element={<Reader/>}/><Route path="/mix" element={<MixView/>}/><Route path="/again" element={<NeedsPractice/>}/><Route path="/" element={<Home/>}/><Route path="/library" element={<Library/>}/>
+      <Navigation/><Routes>
+        <Route path="/sets/:id?" element={<SetsPage key={loc.pathname}/>}/>
+        <Route path="/sessions" element={<SessionsPage/>}/>
+        <Route path="/flip/:id" element={<FlipPlayer/>}/>
+        <Route path="/flip-done" element={<main className="vPage vPanel vNarrow vDone"><h1>Đã hoàn thành</h1><Link className="vPrimary" to="/sets">Về Bộ học</Link></main>}/><Route path="/reader/:source/:page" element={<Reader/>}/><Route path="/mix" element={<MixView/>}/><Route path="/again" element={<NeedsPractice/>}/><Route path="/" element={<Home/>}/><Route path="/library" element={<Library/>}/>
         <Route path="/choose-practice" element={<ChoosePractice/>}/>
         <Route path="/review" element={<Today/>}/><Route path="/review/cards" element={<Manage/>}/>
         <Route path="/review/settings" element={<ReviewSettings/>}/><Route path="/review/backup" element={<Backup/>}/>

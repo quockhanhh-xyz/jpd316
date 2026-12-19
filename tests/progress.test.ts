@@ -35,10 +35,11 @@ test('Chưa nhớ, trống, thử lại và tự đánh giá là các sự kiệ
 test('Phủ nhóm 0, 1, 2, 5, hơn 5 mục, bộ lọc và 100 hạt giống',async()=>{
   const m=await fixture(),bank=m.bank
   for(const n of [0,1,2,5,6]){
-    const rows=bank.filter(q=>new Set(bank.map(t=>t.itemId)).size&&[...new Set(bank.map(t=>t.itemId))].slice(0,n).includes(q.itemId))
+    const expanded=bank.concat({...bank[0],id:"sixth",itemId:"sixth",equivalent:undefined})
+    const rows=expanded.filter(q=>[...new Set(expanded.map(t=>t.itemId))].slice(0,n).includes(q.itemId))
     for(const count of [3,5,9]){
       const f={...standard,count,only:rows.map(x=>x.id)}
-      for(let i=1;i<=100;i++)assert.equal(new Set(choose(pool(bank,f),f,i).map(q=>q.itemId)).size,Math.min(n,count))
+      for(let i=1;i<=100;i++)assert.equal(new Set(choose(pool(expanded,f),f,i).map(q=>q.itemId)).size,Math.min(n,count))
     }
   }
   for(const n of [0,1,2,5]){

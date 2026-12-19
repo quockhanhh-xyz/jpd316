@@ -119,7 +119,7 @@
 .srsRatings button:first-child{background:var(--peach);color:var(--accent)}
 .srsRatings button:nth-child(3){background:var(--wash);color:var(--active)}
 .srsRatings button:nth-child(4){background:var(--sky);color:var(--blue)}
-.srsRatings button:hover{border-color:currentColor}
+@media (hover:hover){.srsRatings button:hover{border-color:currentColor}}
 .srsRatings b{font-size:15px;justify-content:center;gap:6px}
 .srsRatings time{display:block;font-variant-numeric:tabular-nums;font-size:13px;line-height:1.3;color:var(--ink);opacity:.85}
 .srsFooter{justify-content:space-between;align-items:flex-start}

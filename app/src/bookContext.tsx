@@ -8,7 +8,7 @@ import {useStudy} from './ui.tsx'
 import type {Deck,Place} from './model.ts'
 
 type Api={access:Access,retry:()=>void,library?:Collection,stored:Book[],ensure:(ids:string[])=>Promise<Book[]>,install:(rows:BookChange[],snapshot:Book[])=>Promise<void>,demo:Deck,models:StudyModel[],reading:Reading[],ready:boolean,error:string,
-  draft:(book:Book,d:Draft)=>void,save:(next:Book,old?:Book,guard?:string)=>Promise<boolean>,mark:(book:Book,p:Place,answer?:boolean|'spoken'|'written',journey?:Journey|null)=>void}
+  draft:(book:Book,d:Draft)=>void,save:(next:Book,old?:Book,guard?:string)=>Promise<boolean>,mark:(book:Book,p:Place,answer?:boolean|'spoken'|'written',journey?:Journey|null)=>Promise<boolean>}
 const Books=createContext<Api|null>(null)
 export const BooksContext=Books
 export const useBooks=()=>useContext(Books)!
@@ -22,7 +22,7 @@ export function BooksProvider({children}:{children:ReactNode}){
   const [checking,check]=useState(false)
   const access=availability(!!bundle,stored.length,bundle?.issues.length??0,failure)
   const books=useMemo(()=>usable(access,stored,bundle?.extra??[]),[access,stored,bundle])
-  const models=useMemo(()=>books.map(studyModel).sort((a,b)=>a.book.pack.lesson.localeCompare(b.book.pack.lesson,'en',{numeric:true})),[books])
+  const models=useMemo(()=>books.map(b=>studyModel(b)).sort((a,b)=>a.book.pack.lesson.localeCompare(b.book.pack.lesson,'en',{numeric:true})),[books])
   const [count,report]=useState({done:0,total:0})
   const [ready,init]=useState(false),[error,warn]=useState('')
   const channel=useRef<BroadcastChannel|null>(null)
@@ -96,7 +96,10 @@ export function BooksProvider({children}:{children:ReactNode}){
     return ()=>{supersede();bc?.close()}
   },[reload])
   const mark=useCallback((b:Book,p:Place,answer:boolean|'spoken'|'written'=false,journey?:Journey|null)=>{
-    markReading(b,p,answer,journey).then(row=>track(list=>[row,...list.filter(x=>x.id!==row.id)])).catch(e=>warn(e.message))
+    return markReading(b,p,answer,journey).then(row=>{
+      track(list=>[row,...list.filter(x=>x.id!==row.id)])
+      return true
+    }).catch(e=>{warn(e.message);return false})
   },[])
   const draft=useCallback((book:Book,d:Draft)=>{
     saveDraft(book,d).then(row=>track(list=>[row,...list.filter(x=>x.id!==row.id)])).catch(e=>warn(e.message))

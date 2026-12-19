@@ -1,5 +1,18 @@
 # Nhật ký thay đổi
 
+## GitHub Pages · Học gọn, ôn ngay V2 · 19/12/2026
+
+- Khi chọn sai, lời giải hiện ngay dưới đáp án. Với lựa chọn dễ nhầm, phần giải thích nhắc rõ nghĩa vừa chọn. Khi chọn đúng vẫn chỉ hiện “Chính xác”.
+- Thẻ từ vựng hiện ghi chú ngay dưới ví dụ đầu tiên khi bật Nghĩa Việt. Trong Bộ học và chế độ Thẻ ghi nhớ của Luyện tập, ghi chú chỉ xuất hiện ở mặt sau. Màn hình thấp dùng chiều ngang cho ví dụ và câu hỏi, giữ hàng chuyển mục ở cuối thẻ.
+- Trang đọc giữ Trước, vị trí và Tiếp trong tầm bấm. Mục xem thêm, ghi chú và kỹ năng có vùng cuộn riêng. Tùy chọn mở hộp thoại có nhãn Nghĩa Việt và Furigana.
+- Học mới dùng thứ tự nhóm cho cả chuột, chạm và phím. Có thể tra xen kẽ, quay lại nhóm hoặc tổng kết ở mục cuối. Đổi nhóm dở cần xác nhận.
+- Tách phản hồi khi nhấn, rê, gắn sao, đang xem và dùng phím. Giữ nút lật, chuyển thẻ và chấm bài khi nội dung dài, kể cả ở 320 × 568. Thêm bộ kiểm trình duyệt `test:study-ui` trong CI.
+- Trang chủ ưu tiên một hành động tiếp tục, tách số thẻ đến hạn, số mục và số phiên. Tìm xuyên bài ở Thư viện. Mỗi bài có Từ vựng, Ngữ pháp và Kanji, gồm cả mục tra cứu và chỉ đọc. Liên kết cũ về đúng mục khi còn hợp lệ. Đề mới loại câu hội thoại.
+- Sao và bộ riêng dùng chung khóa mục. Thẻ tự lật có thể trộn và đổi chiều. Thêm lịch trực tiếp với kỹ năng hợp lệ. Giữ thẻ đã chấm, thẻ tạm dừng và tách đáp án bị ảnh hưởng bởi chỉnh sửa riêng.
+- Quản lý phiên dở, chống tạo trùng, xác nhận thay thế hoặc hủy. Giữ kết quả đã chấm. Trắc nghiệm tự luyện đúng tự tiến sau 600 ms với tùy chọn tắt. Luyện viết tôn trọng IME. Rút gọn phản hồi và bỏ chú thích biên tập khỏi phần học.
+- Nâng IndexedDB lên 6 và bản sao lên định dạng 4. Giữ tương thích khi nhập bản cũ, chỉ phục hồi vào hồ sơ trống. Nên xuất bản sao trước khi đổi phiên bản. Thẻ và tiến độ lưu theo trình duyệt.
+- Kiểm thử V2 bằng npm run test:hoc-gon trên bản dựng Pages cục bộ. Cập nhật các ca D–H và demo theo ba nhóm học. Giữ nguyên học liệu 12.0, định danh, thuật toán FSRS và thư viện phụ thuộc.
+
 ## GitHub Pages · Bộ học liệu 12.0 · 18/12/2026
 
 ### Mở bài và khôi phục khi mạng lỗi

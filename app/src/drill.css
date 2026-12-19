@@ -5,7 +5,7 @@
 .drillDoor{margin-right:auto;flex-wrap:nowrap;font-size:17px;gap:15px}
 .drillDoor .tileIcon{background:var(--wash);color:var(--green)}
 .drillDoor small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
-.drillDoor:hover{color:var(--green)}
+@media (hover:hover){.drillDoor:hover{color:var(--green)}}
 .homeDrills+.sectionTitle{margin-top:24px}
 .entryActions{padding:11px 16px 11px 21px;border-bottom:1px solid var(--line);gap:8px}
 .entryActions a{font-size:13px}
@@ -16,7 +16,7 @@
 .drillPage>.titleLine+.titleLine {margin-top:6px}
 .practiceSwitch{display:inline-flex;align-items:center;gap:4px;padding:4px;background:var(--soft);border:1px solid var(--line);border-radius:13px;margin:8px 0 14px;width:fit-content;max-width:100%}
 .practiceSwitch a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:10px;font-size:14px;font-weight:600;color:var(--muted)}
-.practiceSwitch a:hover{color:var(--green)}
+@media (hover:hover){.practiceSwitch a:hover{color:var(--green)}}
 .practiceSwitch a[aria-current="page"]{background:var(--green);color:var(--card)}
 .drillActions{margin-top:24px}
 .drillPage{max-width:1040px}
@@ -26,7 +26,7 @@
 .modeList button{border-radius:12px;text-align:left;display:flex;align-items:center;gap:13px;font-size:15px;font-weight:600;padding:17px 15px;line-height:1.5}
 .modeList svg{color:var(--muted)}
 .modeList button svg:last-child{margin-left:auto}
-.modeList button:hover{background:var(--card)}
+@media (hover:hover){.modeList button:hover{background:var(--card)}}
 .modeList button[aria-pressed=true]{background:var(--wash);color:var(--green)}
 .modeList [aria-pressed=true] svg {color:var(--green)}
 .configuration,.errorTools,.summaryBox,.questionCard,.pairBoard,.flash,.confirmExam,.examMap,.errorRow{padding:28px 32px}
@@ -37,7 +37,8 @@
 .configuration small{font-weight:400;color:var(--muted);margin-left:6px;font-size:12px}
 .chips{gap:8px}
 .pick,.pause{gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:14px;min-height:41px}
-.pick[aria-pressed=true],.pick:hover:not(:disabled),.pause:hover,.flag[aria-pressed=true]{border-color:var(--green);background:var(--wash);color:var(--green)}
+.pick[aria-pressed=true],.flag[aria-pressed=true]{border-color:var(--green);background:var(--wash);color:var(--green)}
+@media (hover:hover){.pick:hover:not(:disabled),.pause:hover{border-color:var(--green);background:var(--wash);color:var(--green)}}
 .pick[aria-pressed=true]{font-weight:600}
 .configuration select,.filters select{font-weight:400;background:var(--card)}
 .availability{border-radius:11px;padding:14px 18px;background:var(--soft);margin-top:24px;font-size:14px}
@@ -48,7 +49,7 @@
 .archive summary,.errorRow summary{font-weight:600;color:var(--green)}
 .archive a{background:var(--card);border:1px solid var(--line);padding:14px 20px;border-radius:12px;margin-top:9px}
 .archive a span{margin-left:auto;color:var(--muted);font-size:13px}
-.archive a:hover{border-color:var(--green)}
+@media (hover:hover){.archive a:hover{border-color:var(--green)}}
 .player:focus{outline:none}
 .player{min-height:100dvh}
 .runHeader{background:var(--card);border-bottom:1px solid var(--line)}
@@ -80,7 +81,7 @@ progress::-webkit-progress-value{background:var(--green);border-radius:10px}
 .options button,.pairGrid button,.jump button{background:var(--card);border:1px solid var(--line);border-radius:13px;display:flex;align-items:center;gap:11px;text-align:left;line-height:1.6;font-size:16px;font-weight:500;padding:15px;min-height:65px}
 .options button>span{display:grid;place-items:center;font-weight:600;border-radius:8px;background:var(--soft);font-size:13px;width:30px;height:30px;flex:none;color:var(--muted)}
 .options button svg{margin-left:auto}
-.options button:hover,.pairGrid button:not(:disabled):hover,.jump button:hover{border-color:var(--green)}
+@media (hover:hover){.options button:hover,.pairGrid button:not(:disabled):hover,.jump button:hover{border-color:var(--green)}}
 .options button[aria-pressed=true],.pairGrid button[aria-pressed=true],.jump .filled{color:var(--green);border-color:var(--green);background:var(--wash)}
 .dialogueExtract{background:var(--soft);padding:15px 20px;margin-bottom:20px;border-radius:12px}
 .dialogueExtract p{display:flex;gap:13px;line-height:1.9;font-size:18px;padding:6px 0}

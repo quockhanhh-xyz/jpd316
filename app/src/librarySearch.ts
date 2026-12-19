@@ -103,7 +103,7 @@ export function matchUnitWithReason(u:Unit,normalizedKey:string):MatchReason|und
   const vi=u.vi?normalizeQuery(u.vi):''
   const direct=ja.includes(normalizedKey)||kana.includes(normalizedKey)||vi.includes(normalizedKey)
 
-  const han=u.han?normalizeQuery(u.han):''
+  const han=u.han&&!u.han.includes('KANJIDIC')?normalizeQuery(u.han):''
   const on=u.on?normalizeQuery(u.on):''
   const kun=u.kun?normalizeQuery(u.kun):''
 

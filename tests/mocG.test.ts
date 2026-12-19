@@ -43,15 +43,17 @@ async function loadLesson1(){
   return studyModel(book)
 }
 
-test('G2: Bài 1 đếm tách bạch 129 mục và 4 hoạt động (không gộp 133 mục kiến thức) cùng bảng 5 chế độ WB1',async()=>{
+test('G2: Bài 1 giữ 129 mục, loại 4 hoạt động (không gộp 133 mục kiến thức) cùng bảng 5 chế độ WB1',async()=>{
   const m=await loadLesson1()
   const available=pool(m.bank,standard,[],[])
   const breakdown=countSetupBreakdown(available)
   assert.equal(breakdown.itemCount,129)
-  assert.equal(breakdown.storyCount,4)
-  assert.equal(breakdown.questionCount,248)
+  assert.equal(m.book.pack.activities.length,4)
+  assert.equal(m.book.pack.activities.flatMap(a=>a.questions).length,5)
+  assert.equal(breakdown.storyCount,0)
+  assert.equal(breakdown.questionCount,248-5)
   const summary=formatAvailabilitySummary(breakdown,'guide',available.length)
-  assert.equal(summary,'129 mục · 4 hoạt động · 248 câu khả dụng')
+  assert.equal(summary,'129 mục · 243 câu khả dụng')
   assert.ok(!summary.includes('133'))
 
   // WB1 filter on vocab -> 12 items, 3 trainable, 7 questions

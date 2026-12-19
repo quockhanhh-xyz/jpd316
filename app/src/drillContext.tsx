@@ -1,16 +1,18 @@
-import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
-import {makeBank,type Bank} from './demo/drills.ts'
-import {Context,useStudy} from './ui.tsx'
-import {useLocation,Link} from 'react-router-dom'
-import {hasSources} from './availability.ts'
-import {useBooks} from './bookContext.tsx'
-import {mixedBank,sources} from './mix.ts'
-import {archived} from './books.ts'
-import {studyModel,type StudyModel} from './pack.ts'
-import {emptyProgress,transition,toMistakes,type Progress,type Run,type Command} from './drillSession.ts'
-import {pendingPractice,commit,Conflict,readProgress,type Change} from './drillStore.ts'
+import { setsWrite,runScope,activeRun,type SetAction } from './studySets.ts'
+import { Dialog } from './overlay.tsx'
+import { startTransition,createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode } from 'react'
+import { makeBank,type Bank } from './demo/drills.ts'
+import { Context,useStudy } from './ui.tsx'
+import { useLocation,Link,useNavigate } from 'react-router-dom'
+import { hasSources } from './availability.ts'
+import { useBooks } from './bookContext.tsx'
+import { mixedBank,sources } from './mix.ts'
+import { archived } from './books.ts'
+import { studyModel,type StudyModel } from './pack.ts'
+import { emptyProgress,transition,toMistakes,type Progress,type Run,type Command } from './drillSession.ts'
+import { pendingPractice,commit,Conflict,readProgress,type Change } from './drillStore.ts'
 
-type Api=Progress&{allRuns:Run[],sources:StudyModel[],bank:Bank,send:(r:Run,a:Command)=>void,create:(r:Run)=>void,star:(key:string)=>void}
+type Api=Progress&{saveSets:(a:SetAction)=>Promise<void>,saving:boolean,writable:boolean,allRuns:Run[],sources:StudyModel[],bank:Bank,send:(r:Run,a:Command)=>void,create:(r:Run,moved?:boolean)=>void,star:(key:string)=>void}
 const Drills=createContext<Api|null>(null)
 export const DrillsContext=Drills
 export const useDrills=()=>useContext(Drills)!
@@ -18,7 +20,22 @@ export function DrillProvider({children}:{children:ReactNode}){
   const parent=useStudy()
   const {demo,models,reading,ensure,access,retry}=useBooks()
   const {pathname}=useLocation()
-  const demoBank=useMemo(()=>makeBank(demo),[demo])
+  const navigate=useNavigate()
+  const [problem,report]=useState('')
+  const [existing,conflict]=useState<{prior:Run,next:Run,action?:'replace'|'cancel'}>()
+  const channel=useRef<BroadcastChannel|null>(null)
+  const generation=useRef(0)
+  const creating=useRef(false)
+  const refresh=async(after?:()=>void)=>{
+    const step=++generation.current
+    const data=await readProgress()
+    if(step===generation.current){
+      current.current=data
+      if(after)startTransition(()=>{setView(data);after()})
+      else setView(data)
+    }
+  }
+  const demoBank=useMemo(()=>makeBank(demo).filter(q=>q.skill!=="story"),[demo])
   const [loaded,ready]=useState(false)
   const [view,setView]=useState(emptyProgress)
   const current=useRef(view)
@@ -31,7 +48,7 @@ export function DrillProvider({children}:{children:ReactNode}){
   const queue=useRef(Promise.resolve())
   const [pending,setPending]=useState(0)
   const [,section,slug]=pathname.split('/')
-  const run=['results','practice'].includes(section)?view.runs.find(r=>r.id===pathname.split('/').at(-1)):undefined
+  const run=['results','practice'].includes(section)?view.runs.find(r=>!r.cancelled&&r.id===pathname.split('/').at(-1)):undefined
   const currentId=run?.questions.find(q=>q.id===run.order[run.cursor])?.deckId
   const active=models.find(m=>m.deck.id===(currentId??(['practice','errors','study'].includes(section)?slug:undefined)))
   const [history,load]=useState<StudyModel>()
@@ -62,7 +79,57 @@ export function DrillProvider({children}:{children:ReactNode}){
       warn('blocked');state.current='blocked'
     }).finally(()=>ready(true))
   },[])
+  useEffect(()=>{
+    const bc='BroadcastChannel' in window?new BroadcastChannel('jpd316-sessions'):null
+    channel.current=bc
+    function sync(){void queue.current.then(()=>refresh()).catch(()=>report('Chưa đọc được thay đổi. Hãy mở lại trang.'))}
+    if(bc)bc.onmessage=sync
+    window.addEventListener('pageshow',sync)
+    return ()=>{bc?.close();window.removeEventListener('pageshow',sync)}
+  },[])
+  async function saveSets(a:SetAction){
+    await queue.current
+    const ids=a.type==='cancel'?[]:(a.type==='set'?a.set:a.flip).members.map(x=>x.key.split('/')[0])
+    const heads=await ensure(ids)
+    await setsWrite(a,Object.fromEntries(heads.filter(m=>ids.includes(m.id)).map(m=>[m.id,m.stamp])))
+    channel.current?.postMessage('sets')
+    await refresh()
+  }
+  async function start(next:Run,replace?:Run,moved=false){
+    if(creating.current)return
+    if(state.current==='blocked'&&!replace&&next.questions.every(q=>q.deckId===demo.id)){
+      apply({run:next})
+      navigate('/practice/run/'+next.id)
+      return
+    }
+    creating.current=true
+    try{
+      const ids=Object.keys(next.editions??{[next.questions[0].deckId]:''})
+      await queue.current
+      const saved=await ensure(ids)
+      const expected=Object.fromEntries(saved.filter(m=>ids.includes(m.id)).map(m=>[m.id,m.stamp]))
+      for(const id of ids)if(id!==demo.id&&(!expected[id]||models.find(m=>m.deck.id===id)?.book.stamp!==expected[id]))throw new Conflict()
+      if(!next.editions&&expected[ids[0]])next.edition=expected[ids[0]]
+      await commit({run:next,replace},expected)
+      if(next.editions)guards.current.set(next.id,expected)
+      channel.current?.postMessage('runs')
+      await refresh(()=>{
+        conflict(undefined);report('')
+        navigate('/practice/run/'+next.id,{replace:pathname.startsWith('/practice/run/'),state:{moved}})
+      })
+    }catch(e){
+      conflict(undefined)
+      report(e instanceof Conflict?'Phiên đã thay đổi ở tab khác. Hãy kiểm tra phiên dở.':'Chưa tạo được phiên. Kiểm tra dung lượng và thử lại.')
+      await refresh().catch(()=>{})
+    }finally{creating.current=false}
+  }
+  function create(next:Run,moved=false){
+    const prior=view.runs.find(x=>activeRun(x)&&runScope(x)===runScope(next))
+    if(prior){conflict({prior,next,action:prior.questions.some(q=>q.skill==='story')?'replace':undefined});return}
+    void start(next,undefined,moved)
+  }
   function apply(change:Change){
+    generation.current++
     if(state.current==='conflict')return
     const p=current.current
     const subject='run' in change?change.run:run
@@ -83,13 +150,20 @@ export function DrillProvider({children}:{children:ReactNode}){
       current.current={...p,stars:change.add?[...p.stars,change.star]:p.stars.filter(k=>k!==change.star)}
     }
     setView(current.current)
-    if(state.current)return
+    if(state.current&&'run' in change)return
     setPending(n=>n+1)
     queue.current=queue.current.then(async()=>{
-      if(state.current)return
+      if(state.current&&'run' in change)return
       if(expected)await ensure(typeof expected==='string'?models.filter(m=>m.book.stamp===expected).map(m=>m.deck.id):Object.keys(expected))
       await commit(change,expected)
-    }).catch(e=>{
+      channel.current?.postMessage('changed')
+    }).catch(async e=>{
+      if('star' in change){
+        report('Chưa lưu được mục này. Thử lại.')
+        current.current={...current.current,stars:p.stars};setView(current.current)
+        await refresh().catch(()=>{})
+        return
+      }
       state.current=e instanceof Conflict?'conflict':'blocked'
       warn(state.current)
     }).finally(()=>setPending(n=>n-1))
@@ -113,12 +187,26 @@ export function DrillProvider({children}:{children:ReactNode}){
   const scoped=!editions&&(active||['practice','results','errors','learn'].includes(section))
   const runs=scoped?view.runs.filter(r=>r.questions.some(q=>q.deckId===deck.id)):view.runs
   const errors=scoped?view.errors.filter(e=>e.key.startsWith(deck.id+'/')):view.errors
-  const stars=editions||section==='mix'?view.stars:view.stars.filter(k=>active?k.startsWith(deck.id+'/'):!k.includes('/'))
+  const stars=view.stars
   return <Context.Provider value={{...parent,deck,saved:model?reading.find(r=>r.id===deck.id)?.place:parent.saved}}>
-    <Drills.Provider value={{allRuns:view.runs,sources:sourceModels,runs,errors,stars,bank,send,create:run=>apply({run:active&&!run.editions?{...run,edition:active.book.stamp}:run}),star:key=>apply({star:key,add:!current.current.stars.includes(key)})}}>
+    <Drills.Provider value={{allRuns:view.runs,sources:sourceModels,runs,errors,stars,bank,send,saveSets,sets:view.sets,flips:view.flips,saving:pending>0,writable:!issue,create,star:key=>apply({star:key,add:!current.current.stars.includes(key)})}}>
     {(past||editions&&sourceModels.some(a=>!models.includes(a)))&&<p className="warning">Bạn đang xem phiên theo nội dung đã lưu trước khi chỉnh sửa. Mở phiên mới để dùng bản hiện hành.</p>}
-    {issue==='blocked'&&<p className="warning" role="alert">Không lưu được phiên luyện. Bạn có thể luyện tạm trong thẻ này. Tải lại hoặc đóng thẻ sẽ mất thay đổi chưa lưu. <button onClick={()=>location.reload()}>Thử lại</button></p>}
+    {issue==='blocked'&&<p className="warning" role="alert">Không lưu được phiên luyện. Lượt vừa làm chưa được lưu. Tải lại để mở phiên đã lưu gần nhất. <button onClick={()=>location.reload()}>Thử lại</button></p>}
     {pending>0&&<span className="saving" role="status">Đang lưu…</span>}
+    {problem&&<div className="warning" role="alert">{problem} <button onClick={()=>report('')}>Đóng</button></div>}
+    {existing&&<Dialog title={existing.action?'Bỏ phần chưa làm?':'Bạn có một phiên đang dở'} close={()=>conflict(undefined)}>
+      {!existing.action?<div className="srsActions">
+       <Link className="primary" to={'/practice/run/'+existing.prior.id} onClick={()=>conflict(undefined)}>Tiếp tục</Link>
+       <button className="secondary" onClick={()=>conflict({...existing,action:'replace'})}>Bắt đầu lại</button>
+       <button onClick={()=>conflict({...existing,action:'cancel'})}>Hủy phiên</button>
+      </div>:<><p>Kết quả đã lưu vẫn được giữ.</p><div className="srsActions">
+       <button data-dialog-focus="" onClick={()=>conflict(undefined)}>Giữ lại</button>
+       <button className="primary" onClick={()=>{
+        if(existing.action==='replace')void start(existing.next,existing.prior)
+        else void saveSets({type:'cancel',rows:[{kind:'runs',id:existing.prior.id,rev:existing.prior.rev}]}).catch(e=>report(e.message)).finally(()=>conflict(undefined))
+       }}>{existing.action==='replace'?'Bắt đầu lại':'Hủy phiên'}</button>
+      </div></>}
+    </Dialog>}
     {children}
   </Drills.Provider></Context.Provider>
 }

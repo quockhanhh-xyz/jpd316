@@ -24,7 +24,7 @@ async function list(dir,skipPages=false){
 }
 const inputs=await list('course',true)
 const assets=await list('dist')
-for(const name of assets)assert.match(name,/^dist\/(index\.html|assets\/[\w.-]+\.(js|css|woff2|png))$/)
+for(const name of assets)assert.match(name,/^dist\/(index\.html|assets\/train-[\w-]+\.svg|assets\/[\w.-]+\.(js|css|woff2|png))$/)
 async function publish(path,meta){
   assert(!expected.has(path))
   expected.add(path)

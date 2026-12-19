@@ -1,8 +1,10 @@
 # JPD316 · Tiếng Nhật trung cấp
 
-**[Vào học ngay](https://quockhanhh-xyz.github.io/jpd316/)** · [Chọn bài](https://quockhanhh-xyz.github.io/jpd316/#/) · [Luyện nhiều bài](https://quockhanhh-xyz.github.io/jpd316/#/mix) · [Ôn hôm nay](https://quockhanhh-xyz.github.io/jpd316/#/review)
+**[Vào học ngay](https://quockhanhh-xyz.github.io/jpd316/)** · [Chọn bài](https://quockhanhh-xyz.github.io/jpd316/#/library) · [Luyện nhiều bài](https://quockhanhh-xyz.github.io/jpd316/#/mix) · [Ôn hôm nay](https://quockhanhh-xyz.github.io/jpd316/#/review)
 
-Mở bằng Chrome, Edge hoặc Safari hiện đại có kết nối mạng. Người học không cần tài khoản, tải mã nguồn, cài Node.js hay chạy lệnh. Lần đầu trang kiểm tra 20 bài rồi mở Bài 1. Những lần sau dùng cùng đường dẫn để trở lại phiên ôn, buổi luyện hoặc vị trí đang học. Bấm **JPD316** ở góc trên để về kệ.
+**Học gọn, ôn ngay V2** · [Trang chủ](https://quockhanhh-xyz.github.io/jpd316/#/) · [Bộ học](https://quockhanhh-xyz.github.io/jpd316/#/sets) · [Phiên đang dở](https://quockhanhh-xyz.github.io/jpd316/#/sessions) · [Sao lưu và phục hồi](https://quockhanhh-xyz.github.io/jpd316/#/review/backup)
+
+Mở bằng trình duyệt hiện đại có kết nối mạng. Lần đầu trang kiểm tra 20 bài và hiện **Bắt đầu Bài 1** cùng **Chọn bài**. Những lần sau, đường dẫn trần có thể đưa bạn về phiên đang dở hoặc vị trí vừa học. Bấm **JPD316** để về Trang chủ. Bạn có thể mở trang đã phát hành mà không cần tài khoản hay cài Node.js.
 
 ## Học liệu 12.0
 
@@ -14,16 +16,21 @@ Trang đọc tùy chọn giao diện trước khi hiện nội dung. Nếu chưa
 
 ### Nâng cấp từ 11.0
 
-Xuất bản sao riêng trước khi cập nhật. Trên cùng địa chỉ và hồ sơ, chọn **Để sau** để tiếp tục bản cũ. Tải lại kệ rồi chọn **Cập nhật từ bộ có sẵn**. Kiểm tra 10 bài thay đổi nếu đang dùng nguyên bộ chuẩn. Đọc trạng thái gói riêng và giải quyết xung đột trước khi xác nhận. Đối chiếu nháp, sao, ghi chú và lịch sau khi nhập. Đáp án thay đổi cần được xác nhận lại.
+Xuất bản sao riêng trước khi cập nhật. Trên cùng địa chỉ và hồ sơ, chọn **Để sau** để tiếp tục bản cũ. Tải lại kệ rồi chọn **Cập nhật từ bộ có sẵn**. Kiểm tra 10 bài thay đổi nếu đang dùng nguyên bộ chuẩn. Đọc trạng thái gói riêng và giải quyết xung đột trước khi xác nhận. Đối chiếu nháp, sao, ghi chú và lịch sau khi nhập. Nếu nội dung thay đổi làm đáp án cũ mất hiệu lực, thẻ liên quan được tách khỏi lịch tự động và giữ lịch sử. Hãy đối chiếu nội dung đang dùng.
 
 ## Học và ôn
 
-- Bấm một từ trong hội thoại để tra nghĩa. Bật cách đọc và nghĩa Việt trong Cài đặt. Xem chỉ dẫn nguồn bằng chữ (sách, phần, nhóm và trang in đối chiếu) trong mục **Nguồn chi tiết**.
-- Chọn **Luyện tập** để luyện theo một bài hoặc chuyển sang **Luyện nhiều bài** (có đề 20 hoặc 50 câu). Dùng **Cần luyện lại** để xem lỗi và mục chưa nhớ.
-- Muốn ôn theo lịch FSRS, kiểm tra đáp án, xác nhận mục tiêu rồi chọn thẻ. Trang **Ôn hôm nay** hiển thị lịch riêng của bạn theo giờ Việt Nam.
-- Mở [Thư viện](https://quockhanhh-xyz.github.io/jpd316/#/library) để tìm từ vựng, ngữ pháp, Kanji hoặc tình huống hội thoại trong cả 20 bài.
+- **Thư viện** cho phép chọn bài hoặc tìm bằng chữ Nhật, kana, nghĩa Việt và âm Hán Việt có trong dữ liệu. Mỗi bài gồm **Từ vựng**, **Ngữ pháp** và **Kanji**. Mục tra cứu và mục chỉ đọc vẫn có thể mở, gắn sao và tự lật nếu có đủ hai mặt. Liên kết hội thoại cũ mở mục tương ứng hoặc danh sách từ vựng cùng bài.
+- **Tùy chọn → Học mới** mở nhóm mặc định 5 mục. Bấm **Trước** và **Tiếp** để đi trong nhóm, rồi **Tổng kết → Tự nhớ nhóm này** để luyện. Mở dòng khác để tra và chọn **Quay lại nhóm** để tiếp tục đúng mục. Trong danh sách, ↑ và ↓ di chuyển tiêu điểm. Trong khung đọc, hai phím này chuyển mục. Trên điện thoại, nút tùy chọn nằm cạnh nút thêm vào bộ.
+- Khi bật **Nghĩa Việt**, thẻ từ vựng hiển thị ghi chú dưới ví dụ đầu tiên. Khi tự lật thẻ, ghi chú chỉ xuất hiện ở mặt sau. Nếu chọn sai khi luyện, bạn thấy lời giải ngay dưới đáp án.
+- **Gắn sao** để lưu một mục. Từ Trang chủ, chọn **Đã gắn sao → Ôn ngay** để tự lật. Trong **Bộ học** bạn có thể tạo bộ riêng, lấy danh sách sao hiện có, chọn nhiều mục hoặc thêm từ chi tiết. Bỏ sao vẫn giữ thành viên bộ riêng. Một kỹ năng của cùng mục dùng chung lịch dù thuộc nhiều bộ.
+- **Luyện tập** có năm chế độ trong từng bài, luyện nhiều bài, trắc nghiệm nhanh, sổ lỗi và luyện từ bộ học. Một mục có thể có nhiều câu cho từng kỹ năng. Số đã xem chỉ tính việc mở mục. Trắc nghiệm đúng tự tiến sau 0,6 giây. Có thể nhấn Enter, bấm **Tiếp theo** hoặc tắt **Tự chuyển khi trả lời đúng** trong Cài đặt. Khi viết, Enter dùng để nộp và tiến câu sau khi kết thúc nhập IME.
+- **Thêm vào lịch** ghi danh các kỹ năng đủ điều kiện. Tự lật và luyện tự do giữ nguyên lịch FSRS. **Ôn hôm nay** tính hạn theo giờ Việt Nam. Lật trước khi chấm Quên, Khó, Nhớ hoặc Dễ. Đổi cách đọc và nghĩa Việt ở Tùy chọn trong bài hoặc Cài đặt.
+- **Phiên đang dở** cho tiếp tục hoặc hủy từng phiên. Khi có nhiều phiên, bạn có thể hủy tất cả sau khi kiểm tra số lượng. Hủy sẽ bỏ nháp và giữ kết quả đã chấm. Đề chưa nộp sẽ không được chấm. Nếu một phiên cũ chứa câu hội thoại, bạn có thể bắt đầu lại từ những câu còn hợp lệ. Phiên chỉ chứa hội thoại được giữ trong dữ liệu cũ.
 
 ## Giữ tiến độ
+
+Khi nâng cấp, đóng các tab ứng dụng cũ và mở lại trong đúng hồ sơ. V2 nâng IndexedDB lên phiên bản 6 bằng giao dịch, bổ sung `studySets` và `flips`. Bản sao định dạng 4 ghi thêm bộ học, phiên lật và tùy chọn tự chuyển. Các bản sao hợp lệ từ cơ sở dữ liệu 2–5 vẫn đọc được. Hãy xuất bản sao trước khi chuyển phiên bản. Bản cũ có thể không đọc được tệp mới. Không hạ cấp kho hoặc xóa dữ liệu để thử quay lui.
 
 Ứng dụng lưu tiến độ, lịch, lỗi sai và ghi chú trong trình duyệt đang dùng. Những người dùng chung một hồ sơ trình duyệt có thể thấy chung dữ liệu. Dùng hồ sơ riêng để học độc lập. Tránh chế độ ẩn danh nếu muốn giữ kết quả. Khi xóa dữ liệu trang web, bạn có thể mất tiến độ. Trang tĩnh không đồng bộ giữa các thiết bị và không gửi bài làm về kho mã.
 
@@ -42,6 +49,7 @@ Trang dùng React, TypeScript, Vite, IndexedDB và ts-fsrs. Dùng Node.js 24, np
 ```sh
 npm ci --no-audit --no-fund
 npm run lint
+npm run typecheck
 npm test
 npm run build:demo
 npm run test:browser -- --clean
@@ -52,7 +60,7 @@ npm run test:recovery -- --clean
 npm run test:lessons -- --clean
 npm run test:course -- --clean
 npm run test:batch -- --clean
-npm run test:scale
+JPD_PACK="$PWD/course/books/01.json" npm run test:scale
 npm run build
 npm run test:pages
 node tests/mocD.mjs
@@ -61,9 +69,13 @@ node tests/mocF.mjs
 node tests/mocG.mjs
 node tests/mocH.mjs
 npm run test:rc
+npm run test:hoc-gon
+npm run test:study-ui
 npm run test:privacy
 npm run test:rc -- msedge
 ```
+
+Khối lệnh trên dùng cú pháp POSIX. Trên PowerShell, đặt `$env:JPD_PACK=(Resolve-Path 'course/books/01.json').Path` trước lệnh `npm.cmd run test:scale`, rồi bỏ biến sau khi chạy. Tránh chạy đồng thời demo và Pages trong một thư mục đầu ra. Muốn lưu ảnh so sánh cục bộ, chạy `npm run test:hoc-gon -- --capture`. Đặt `JPD_BROWSER=msedge` để chạy bộ này bằng Edge. Cả hai trình duyệt dùng hồ sơ tạm. Bộ `npm run test:study-ui` kiểm vị trí trước khi cuộn, nhóm học, trạng thái tương tác, luyện, ôn và phục hồi. Thêm `-- --capture` để lưu ảnh cùng số đo vào `local/ui-v2/UI-04/` theo trình duyệt.
 
 Scale và privacy tự quản lý máy chủ loopback và đồng bộ cổng. Scale mặc định dùng course/books/01.json. Privacy tự tạo chuỗi tổng hợp khi chưa có tệp. test:rc chỉ dùng Pages localhost và từ chối JPD_SITE. Dùng `npm run preview` để xem riêng bản dựng. Bản dựng kiểm chỉ mục, mã, phiên bản, kích thước, băm byte và băm nội dung. Xem giấy phép ở licenses.txt trong bản dựng.
 

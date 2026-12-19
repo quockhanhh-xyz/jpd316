@@ -1,239 +1,115 @@
-import {useEffect,useMemo,useState} from 'react'
-import {Link,useNavigate} from 'react-router-dom'
-import {hasImages,online} from './included.ts'
-import {ArrowRight,BookOpen,CalendarDays,ChevronDown} from 'lucide-react'
-import {BookList,Intake} from './shelf.tsx'
-import {Origins} from './reader.tsx'
-import {useBooks} from './bookContext.tsx'
-import {useDrills} from './drillContext.tsx'
-import {useReview} from './reviewContext.tsx'
-import {progress,resumePlace} from './progress.ts'
-import {placeFor,type StudyModel} from './pack.ts'
-import {url} from './model.ts'
-import {firstPlaceOf,lessonDisplay} from './resumeTarget.ts'
-import {ResumeAction,useResumeTarget} from './resumeAction.tsx'
-import {formatProgressRatio} from './studyDisplay.ts'
-import './personal.css'
+import { useMemo,useState,type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight,CalendarDays,ChevronRight,Clock3,Library,Play,RotateCcw,Star,ListChecks,NotebookPen } from 'lucide-react'
+import train from './art/train.svg'
+import { useBooks } from './bookContext.tsx'
+import { useDrills } from './drillContext.tsx'
+import { resumePlace } from './progress.ts'
+import { url } from './model.ts'
+import { lessonDisplay,firstPlaceOf } from './resumeTarget.ts'
+import { useResumeTarget } from './resumeAction.tsx'
+import { Row,SearchField,position,fmt,FlipStart,useSessions,useCollections,groups,categories } from './quick.tsx'
+import { category } from './studySets.ts'
+import { useField } from './navigation.tsx'
+import { classifyBookOrigin,searchLibrary } from './librarySearch.ts'
+import { standard,pool,choose } from './drillPlan.ts'
+import { createRun } from './drillSession.ts'
+import { Intake } from './shelf.tsx'
+import type { StudyModel } from './pack.ts'
 
-// Record the shelf as the first history entry. Explicit hash routes always win.
-let enter=online&&!location.hash
-if(enter)history.replaceState(history.state,'',location.pathname+location.search+'#/')
-
-const CHUNK_SIZE=5
-
+function QuickLink({to,icon,label,count}:{to:string,icon:ReactNode,label:string,count:string}){
+ return <Link className="vLine" to={to}>{icon}<span>{label}</span><small>{count}</small><ChevronRight size={16}/></Link>
+}
+function Update(){
+ const {library,stored,access}=useBooks(),[later,hide]=useState(false)
+ const changed=library?.lessons.filter(l=>{
+  const s=stored.find(b=>b.id===l.id)
+  return s&&s.hash!==l.hash&&l.version.localeCompare(s.pack.datasetVersion,'en',{numeric:true})>=0
+ })
+ if(later||access!=='ready'||!changed?.length)return null
+ return <div className="statusBanner noticeText">Có bản cập nhật cho {changed.length} bài.
+ <Link className="secondary" to="/import" state={{autoIncluded:true}}>Cập nhật từ bộ có sẵn</Link>
+ <button className="textlink" onClick={()=>hide(true)}>Để sau</button></div>
+}
+function QuickList({practice=false}:{practice?:boolean}){
+ const list=useCollections(),sessions=useSessions(),plan=useResumeTarget()
+ return <>
+ {!practice&&<QuickLink to="/review" icon={<CalendarDays/>} label="Ôn hôm nay" count={fmt(plan.dueCount)+' thẻ'}/>}
+ <QuickLink to="/sets" icon={<Star/>} label="Đã gắn sao" count={fmt(list[0].members.length)+' mục'}/>
+ <QuickLink to="/sets/wrong" icon={<RotateCcw/>} label="Cần luyện lại" count={fmt(list.at(-1)!.members.length)+' mục'}/>
+ <QuickLink to="/sessions" icon={<Clock3/>} label="Phiên đang dở" count={sessions.length+' phiên'}/>
+ </>
+}
 export function Personal({search=false}:{search?:boolean}){
-  const {library,models,reading,stored,ready,access}=useBooks()
-  const {allRuns}=useDrills()
-  const {loaded}=useReview()
-  const plan=useResumeTarget()
-  const navigate=useNavigate()
-  const [activeChunk,setActiveChunk]=useState(0)
-  const [deferUpdate,setDeferUpdate]=useState(false)
-
-  const lessonPath=(m:StudyModel)=>{
-    const r=reading.find(x=>x.id===m.deck.id)
-    return url(r?resumePlace(r,m):firstPlaceOf(m))
-  }
-
-  const autoNext=plan.primary.kind==='loading'||plan.primary.kind==='empty'?undefined:plan.primary.to
-
-  useEffect(()=>{
-    if(!enter||!loaded||!ready)return
-    enter=false
-    if(!search&&location.hash==='#/'&&autoNext&&access==='ready'){
-      navigate(autoNext,{state:plan.primary.state??{resume:true}})
-    }
-  },[access,loaded,ready,autoNext,navigate,search,plan.primary.state])
-
-  const changed=useMemo(()=>access!=='ready'?[]:library?.lessons.filter(l=>{
-    const s=stored.find(b=>b.id===l.id)
-    if(!s||s.hash===l.hash)return false
-    return l.version.localeCompare(s.pack.datasetVersion,'en',{numeric:true})>=0
-  })??[],[access,library,stored])
-
-  const chunks=useMemo(()=>{
-    const out:{index:number,label:string,firstId:string}[]=[]
-    for(let i=0;i<models.length;i+=CHUNK_SIZE){
-      const slice=models.slice(i,i+CHUNK_SIZE)
-      const firstInfo=lessonDisplay(slice[0],library)
-      const lastInfo=lessonDisplay(slice[slice.length-1],library)
-      const startNum=firstInfo.num||i+1
-      const endNum=lastInfo.num||i+slice.length
-      const label=startNum===endNum
-        ?String(startNum).padStart(2,'0')
-        :`${String(startNum).padStart(2,'0')}–${String(endNum).padStart(2,'0')}`
-      out.push({index:out.length,label,firstId:slice[0].deck.id})
-    }
-    return out
-  },[models,library])
-
-  const withImages=hasImages(library)
-
-  // Search-first Library view: no duplicate welcome block after the list.
-  if(search){
-    return <main className="page personal">
-      <BookList/>
-      {!!changed.length&&!deferUpdate&&<div className="statusBanner noticeText">
-        <span>Có bản cập nhật mới cho {changed.length} bài (giữ nguyên tiến độ, ghi chú và lịch ôn).</span>
-        <Link className="secondary" to="/import" state={{autoIncluded:true}}>Cập nhật từ bộ có sẵn</Link>
-        <button type="button" className="textlink" onClick={()=>setDeferUpdate(true)}>Để sau</button>
-      </div>}
-    </main>
-  }
-
-  function jumpToChunk(chunkIndex:number,firstDeckId:string){
-    setActiveChunk(chunkIndex)
-    const row=document.getElementById('lesson-'+firstDeckId)
-    if(!row)return
-    row.scrollIntoView({behavior:'instant',block:'start'})
-    const link=row.querySelector<HTMLElement>('a.lessonName')
-    link?.focus({preventScroll:true})
-  }
-
-  const currentDeckId=plan.currentModel?.deck.id??models[0]?.deck.id
-  const contextKicker=plan.primary.kind==='review'
-    ?'Đang ôn theo lịch'
-    :plan.primary.kind==='drill'
-      ?'Phiên luyện đang dở'
-      :plan.primary.kind==='reading'
-        ?'Đang học gần nhất'
-        :plan.primary.kind==='start-lesson'
-          ?'Bắt đầu lộ trình'
-          :plan.primary.kind==='loading'
-            ?'Đang chuẩn bị'
-            :'Chưa có bài học'
-
-  const heroModel=plan.primary.deckId?models.find(m=>m.deck.id===plan.primary.deckId):plan.currentModel
-  const heroLesson=heroModel&&['reading','start-lesson'].includes(plan.primary.kind)?lessonDisplay(heroModel,library):undefined
-
-  return <main className="page personal">
-    <section className="homeHero dayPlan" aria-labelledby="homeHeroTitle">
-      <div className="homeHeroHead">
-        <span className="homeContext">{contextKicker}{heroLesson&&heroLesson.num?` · Bài ${heroLesson.num}`:''}</span>
-        <Link className="dayQueue" to="/review">
-          <CalendarDays size={14}/>
-          {loaded?<>Đến hạn ôn: <strong>{plan.dueCount}</strong> thẻ</>:<>Đang mở lịch…</>}
-        </Link>
-      </div>
-      <div className="homeHeroBody">
-        <div className="homeHeroCopy">
-          <h1 id="homeHeroTitle">
-            {heroLesson?<span lang="ja">{heroLesson.ja}</span>:plan.primary.contextTitle}
-          </h1>
-          <p className="homeHeroSub">{heroLesson?(heroLesson.vi||plan.primary.contextDetail):plan.primary.contextDetail}</p>
-        </div>
-        <div className="homeHeroActions">
-          {loaded?<ResumeAction mark showSecondary/>:<span role="status" className="muted">Đang kiểm tra phiên học…</span>}
-        </div>
-      </div>
-      <div className="homeQuickLinks" aria-label="Lối tắt">
-        <Link to="/again">Cần luyện lại</Link>
-        <Link to="/review">Lịch ôn</Link>
-        <Link to="/review/backup">Sao lưu</Link>
-        <Link to="/data">Dữ liệu</Link>
-      </div>
-    </section>
-
-    {online&&<p className="storageFoot">Tiến độ lưu riêng trên trình duyệt này. Hãy <Link className="inlineLink" to="/review/backup">sao lưu</Link> trước khi đổi máy hoặc xóa dữ liệu.</p>}
-
-    {!!changed.length&&!deferUpdate&&<div className="statusBanner noticeText">
-      <span>Có bản cập nhật mới cho {changed.length} bài (giữ nguyên tiến độ, ghi chú và lịch ôn).</span>
-      <Link className="secondary" to="/import" state={{autoIncluded:true}}>Cập nhật từ bộ có sẵn</Link>
-      <button type="button" className="textlink" onClick={()=>setDeferUpdate(true)}>Để sau</button>
-    </div>}
-
-    {library&&withImages&&<section>
-      <h2 id="shelf" tabIndex={-1}>Đọc sách</h2>
-      <div className="volumes">{library.sources.map(s=><article key={s.id} className="card volume">
-        <div className="spine" aria-hidden="true"><BookOpen size={24}/></div>
-        <div><h3>{s.title}</h3><b lang="ja">{s.ja}</b>
-        <p>{s.pages.length} trang PDF · {s.note}</p>
-        <div className="srsActions">
-          <Link className="textlink" to={'/reader/'+s.id+'/1'} state={{back:true}}>Đọc từ đầu <ArrowRight size={15}/></Link>
-          <Link className="textlink" to={'/reader/'+s.id+'/'+s.toc} state={{back:true}}>Mục lục</Link>
-        </div></div>
-      </article>)}</div>
-    </section>}
-
-    {!ready&&!models.length&&<section className="card settingsCard" role="status">
-      <p>Đang tải danh sách bài học…</p>
-    </section>}
-
-    {ready&&!models.length&&<section className="card errorCard" role="status">
-      <h2>Chưa có bài học nào trong hồ sơ</h2>
-      <p>Không tải được bộ có sẵn hoặc hồ sơ hiện đang trống. Bạn có thể thử tải lại hoặc nhập gói JSON từ máy.</p>
-      <div className="srsActions">
-        <button type="button" className="primary" onClick={()=>location.reload()}>Thử tải lại</button>
-        <Link className="secondary" to="/import">Nhập học liệu từ máy</Link>
-      </div>
-    </section>}
-
-    {!!models.length&&<section aria-labelledby="lessons">
-      <div className="tocHeader">
-        <h2 id="lessons" tabIndex={-1}>Mục lục · {models.length} bài</h2>
-        {chunks.length>1&&<div className="tocJumps" role="group" aria-label="Nhảy nhanh theo nhóm 5 bài">
-          {chunks.map(c=><button
-            key={c.firstId}
-            type="button"
-            className="tocJumpBtn"
-            aria-pressed={activeChunk===c.index}
-            onClick={()=>jumpToChunk(c.index,c.firstId)}
-          >{c.label}</button>)}
-        </div>}
-      </div>
-      <div className="courseList">{models.map((m,idx)=>{
-        const p=m.book.pack,r=reading.find(x=>x.id===p.deckId)
-        const info=lessonDisplay(m,library)
-        const numDisplay=info.num?String(info.num).padStart(2,'0'):String(idx+1).padStart(2,'0')
-        const {eligible,remaining}=progress(m.bank,allRuns,r)
-        const answeredCount=eligible.size-remaining.length
-        const started=!!r||answeredCount>0
-        const isCurrent=p.deckId===currentDeckId
-        const ratioText=formatProgressRatio(answeredCount,eligible.size)
-        const firstUrl=url(firstPlaceOf(m))
-        const tabPath=(tab:'word'|'grammar'|'kanji')=>url({...placeFor(p,p.activities[0].id,p.activities[0].lines[0].id),tab})
-        return <article
-          key={p.deckId}
-          id={'lesson-'+p.deckId}
-          className={'chapter'+(isCurrent?' isCurrent':'')}
-          data-lesson={info.num||idx+1}
-        >
-          <div className="chapterRowMain">
-            <Link to={lessonPath(m)} state={{resume:true}} className="lessonName">
-              <span className="chapterNum">{numDisplay}</span>
-              <span className="chapterTitles">
-                <span className="chapterJa" lang="ja">{info.ja}</span>
-                {info.vi&&<span className="chapterVi">{info.vi}</span>}
-              </span>
-              <span className="chapterRight">
-                <span className="chapterStat">{ratioText}</span>
-                <span className="chapterActionTag">{started?'Học tiếp':'Mở bài'}</span>
-              </span>
-            </Link>
-            <details className="chapterDetails">
-              <summary aria-label={`Mục nhanh và nguồn Bài ${info.num||idx+1}`}>
-                <span>Mục bài {numDisplay}</span><ChevronDown size={14}/>
-              </summary>
-              <div className="chapterExpandBody">
-                <div className="chapterTabs" aria-label={`Mục nhanh Bài ${info.num||idx+1}`}>
-                  <Link to={tabPath('word')}>Từ vựng</Link>
-                  <Link to={tabPath('grammar')}>Ngữ pháp</Link>
-                  <Link to={tabPath('kanji')}>Kanji</Link>
-                  <Link to={'/practice/'+p.deckId}>Luyện tập</Link>
-                  <Link to="/review/cards" state={{deck:p.deckId}}>Thẻ ôn</Link>
-                  <Link to={firstUrl}>Mở đầu bài</Link>
-                </div>
-                <div className="chapterFootMeta">
-                  <span>{started?(answeredCount===eligible.size&&eligible.size>0?'Hoàn thành':'Đang học'):'Chưa học'} · {eligible.size>0?`${answeredCount}/${eligible.size} mục có câu luyện`:'Chỉ tra cứu'}</span>
-                  <Origins id={p.deckId} compact/>
-                </div>
-              </div>
-            </details>
-          </div>
-        </article>
-      })}</div>
-    </section>}
-
-    <details className="card sheet"><summary>Quản lý học liệu nâng cao</summary><Intake/></details>
-  </main>
+ const {library}=useBooks(),plan=useResumeTarget()
+ const m=plan.currentModel,p=plan.primary
+ if(search)return <LibraryPage/>
+ if(!m)return <main className="vPage"><Intake/></main>
+ const info=lessonDisplay(m,library),seen=plan.latestReading?.reading.seen.filter(id=>m.places.has(id)).length??0
+ const peek=m.units.filter(x=>x.kind==='word').slice(0,4)
+ const lookups=m.units.filter(x=>x.kind==='lookup'&&!x.targets.length)
+ const sample=lookups.find(x=>/^[ぁ-ん]+っと$/.test(x.ja))??lookups[0]
+ const reading=plan.latestReading?.place
+ const selected=m.units.find(x=>x.id===reading?.item)
+ const ongoing=['review','drill','flip'].includes(p.kind)
+ return <main className="vPage personal">
+ <div className="vSpace vHeading"><h1>Hôm nay</h1><Link className="vBare" to="/library"><Library/>Chọn bài</Link></div>
+ <Update/>
+ <div className="vHero">
+ <section className="vLand"><img className="vTrain" alt="" src={train}/><div className="vLandText">
+ <b>{ongoing?'Phiên đang dở':info.shortNum}</b>
+ <h2 lang={ongoing?'vi':'ja'}>{ongoing?p.contextTitle:info.ja.replace(/^Bài \d+ · /,'')}</h2>
+ <p>{ongoing?p.contextDetail:selected?<><span lang="ja">{selected.ja}</span> · {groups[category(selected)]}</>:seen?'Đã xem '+seen+' / '+m.units.length+' mục':m.units.length+' mục học'}</p>
+ <Link data-resume-study="" className="vPrimary" to={p.to} state={p.state}><Play/>{p.label}</Link></div></section>
+ <section className="vPanel vQuick"><h2>Ôn tập</h2><QuickList/></section></div>
+ <div className="vSpace vBelow"><h2>Khám phá {info.shortNum}</h2><div className="vTools">
+ {(['grammar','kanji'] as const).map(k=><Link key={k} className="vBare" to={url(position(m,undefined,k))}>{groups[k]}</Link>)}</div></div>
+ <section className="vPanel vRows">{[...peek,...sample?[sample]:[]].map(x=><Row key={x.id} x={x} m={m}/>)}</section>
+ <div className="vFoot"><Link to="/review/backup">Sao lưu và phục hồi</Link><Link to="/data">Dữ liệu trên máy</Link></div>
+ </main>
+}
+function LibraryPage(){
+ const {library,models,reading}=useBooks()
+ const [query,set]=useField('query',''),[kind,tab]=useField('category',''),[deck,select]=useField('book',''),[limit,more]=useField('limit',20)
+ const hits=useMemo(()=>searchLibrary(models,library,{query,deckId:deck}).hits.filter(h=>!kind||category(h.unit)===kind),[models,library,query,kind,deck])
+ const n=new Set(hits.map(h=>h.deckId)).size
+ return <main className="vPage personal"><div className="vSpace vHeading"><h1>Thư viện</h1><small>{models.length} bài</small></div>
+ <Update/>
+ <SearchField label="Tìm trong mọi bài" value={query} onChange={q=>{set(q);more(20);if(!q){tab('');select('')}}}/>
+ {query.trim()?<>
+ <div className="vSpace vPad"><span role="status">{fmt(hits.length)} mục trong {n} bài</span><div className="vTools"><select aria-label="Bài" value={deck} onChange={e=>select(e.target.value)}><option value="">Tất cả bài</option>{models.map(m=><option key={m.deck.id} value={m.deck.id}>{m.book.pack.title}</option>)}</select>
+ <select aria-label="Loại kiến thức" value={kind} onChange={e=>tab(e.target.value)}><option value="">Tất cả nhóm</option>{categories.map(k=><option key={k} value={k}>{groups[k]}</option>)}</select></div></div>
+ {hits.length?<section className="vPanel vRows">{hits.slice(0,limit).map(h=><div key={h.key} data-result-key={h.key} className="resultRow"><Row m={h.model} x={h.unit} caption={h.lessonLabel+' · '+groups[category(h.unit)]} compound={h.reason.kind==='compound'?h.reason.compound?.text:undefined}/></div>)}</section>:<div className="vEmpty">Không tìm thấy “{query}”. <button className="vBare" onClick={()=>{set('');tab('');select('')}}>Xóa tìm kiếm và bộ lọc</button></div>}
+ {hits.length>limit&&<button className="vSoft" onClick={()=>more(limit+20)}>Xem thêm</button>}</>:<div className="vBooks">
+ {models.map(m=>{
+  const info=lessonDisplay(m,library),r=reading.find(r=>r.id===m.deck.id)
+  return <article className="vPanel chapter" key={m.deck.id} data-lesson={info.num}>
+   <Link className="lessonName" to={url(r?resumePlace(r,m):firstPlaceOf(m))} state={{resume:true}}>
+    <small>{info.shortNum}{classifyBookOrigin(m.book,library).kind==='personal'&&<span className="originBadge personal">Gói cá nhân</span>}</small><b lang="ja">{info.ja.replace(/^Bài \d+ · /,'')}</b><small>{r?.seen.filter(id=>m.places.has(id)).length??0} / {m.units.length} mục đã xem</small></Link>
+   <details><summary>Mở nhanh</summary><div className="chapterTabs vTools">{categories.map(k=><Link key={k} to={url(position(m,undefined,k))}>{groups[k]}</Link>)}<Link to={'/practice/'+m.deck.id}>Luyện tập</Link><Link to="/review/cards" state={{deck:m.deck.id}}>Thẻ ôn</Link>
+    {m.book.previous&&<Link to="/import" state={{rollback:m.book.stamp}}>Quay lại bản trước</Link>}</div></details></article>
+ })}</div>}
+ <div className="vFoot"><Link to="/import">Nhập học liệu từ máy</Link><Link to="/review/backup">Sao lưu và phục hồi</Link></div></main>
+}
+export function PracticeHub(){
+ const {models}=useBooks(),plan=useResumeTarget()
+ const [id,set]=useState('')
+ const m=models.find(m=>m.deck.id===id)??plan.currentModel
+ return <main className="vPage"><div className="vSpace vHeading"><h1>Luyện tập</h1><Link className="vBare" to="/mix">Luyện nhiều bài <ArrowRight/></Link></div>
+ <section className="vPanel vNarrow"><h2>Chọn bài</h2>
+ {m&&<><select className="vChoose" aria-label="Bài luyện tập" value={m.deck.id} onChange={e=>set(e.target.value)}>{models.map(b=><option key={b.deck.id} value={b.deck.id}>{b.book.pack.title}</option>)}</select>
+ <Quiz m={m}/><FlipStart key={m.deck.id} rows={m.units.map(x=>({m,x}))} scope={m.deck.id+':all'} label="Thẻ ghi nhớ"/>
+ <QuickLink to={'/practice/'+m.deck.id} icon={<NotebookPen/>} label="Luyện một bài" count="5 chế độ"/>
+ <Link className="vBare" to={'/errors/'+m.deck.id}>Sổ lỗi</Link></>}
+ <QuickList practice/>
+ </section></main>
+}
+function Quiz({m}:{m:StudyModel}){
+ const {create}=useDrills(),filter={...standard,quiz:true,count:10}
+ const rows=pool(m.bank,filter)
+ if(!rows.length)return null
+ return <button className="vLine" onClick={()=>{
+ const seed=Date.now(),r=createRun(choose(rows,filter,seed),filter,m.deck,seed)
+ create(r)
+ }}><ListChecks/>Trắc nghiệm<small>{Math.min(10,rows.length)} câu</small><ChevronRight/></button>
 }

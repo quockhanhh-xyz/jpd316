@@ -14,7 +14,7 @@ export type Settings={id:'preferences',rev:number,newLimit:number|null,oldLimit:
 export const defaultsSrs:Settings={id:'preferences',rev:0,newLimit:15,oldLimit:100,retention:0.9}
 export type Scheduled={id:string,semantic:string,version:string,rev:number,paused:boolean,anchor:string,
   library:string,model:string,config:Engine['config'],card:Memory}
-export type SessionSrs={id:string,rev:number,updated:number,current?:string,cardRev?:number,back:boolean,
+export type SessionSrs={cancelled?:boolean,id:string,rev:number,updated:number,current?:string,cardRev?:number,back:boolean,
   skipped:string[],lastItem?:string,undo?:string,ended:boolean}
 type RecordBase={id:string,session:string,source:'srs',zone:string,at:number,day:string,cardId:string,
   before:Scheduled,after:Scheduled,prior:SessionSrs,oldDue:number,settings:Settings}
@@ -32,7 +32,7 @@ export function quarantine(c:Scheduled,templates:Templates){
   const t=templates.get(c.id)
   if(!t||c.id!==c.card.cardId||t.semantic!==c.semantic)return 'Thiếu mã hoặc nghĩa đã thay đổi. Lịch cũ được giữ để đối chiếu.'
   if(t.duplicate)return 'Lịch đọc trùng. Chọn một lịch hoạt động trong Quản lý thẻ.'
-  if(t.blocked)return 'Cần xác nhận lại thẻ trong bài học. Hạn cũ được giữ nguyên.'
+  if(t.blocked)return 'Đáp án đã thay đổi. Hạn cũ được giữ nguyên.'
   if(c.model!==model||c.library!==library)return 'Cần kiểm tra phiên bản bộ lập lịch.'
   return ''
 }

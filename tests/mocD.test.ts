@@ -48,7 +48,7 @@ test('D1: toàn bộ 20 bài (1.641 thẻ Kanji reading/part) dùng đúng nghĩ
         assert.equal(c.reading,expected.read)
         assert.equal(c.term,expected.text)
         assert.ok(!c.front.includes(c.answer),'Mặt trước không được chứa đáp án')
-        assert.equal(c.blocked,true,'Quy tắc khóa xác nhận không đổi')
+        assert.equal(c.blocked,!target.checked,'Thẻ gốc hợp lệ không cần xác nhận')
         assert.ok(consent(u,target).length>0)
         if(c.skill==='part'){
           assert.equal(d.showReading,d.answer!==expected.read)

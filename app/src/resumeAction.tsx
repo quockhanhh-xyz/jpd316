@@ -10,10 +10,12 @@ import {computeResumePlan,type ResumePlan} from './resumeTarget.ts'
 
 export function useResumeTarget():ResumePlan{
   const {library,models,reading,demo,ready}=useBooks()
-  const {allRuns}=useDrills()
+  const {allRuns,flips,sets}=useDrills()
   const {data,result,now,loaded}=useReview()
   const {saved}=useStudy()
+  const f=flips.slice().sort((a,b)=>b.updated-a.updated)[0]
   return useMemo(()=>computeResumePlan({
+    flip:f&&{...f,title:sets.find(s=>s.id===f.scope)?.name??(f.scope==='stars'?'Đã gắn sao':'Thẻ ghi nhớ')},
     models,
     library,
     reading,
@@ -26,7 +28,7 @@ export function useResumeTarget():ResumePlan{
     demoSaved:saved,
     ready,
     hasCourseSignal:!!signal
-  }),[models,library,reading,allRuns,data,result,loaded,now,demo,saved,ready])
+  }),[f,sets,models,library,reading,allRuns,data,result,loaded,now,demo,saved,ready])
 }
 
 export function ResumeAction({mark=false,showSecondary=false}:{mark?:boolean,showSecondary?:boolean}){

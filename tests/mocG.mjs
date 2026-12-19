@@ -135,7 +135,7 @@ async function assertHit(page,selector,label,{minHeight=44,minWidth=44,index=0}=
 }
 
 async function discoverDecks(page){
-  await page.goto(root+'#/')
+  await page.goto(root+'#/library')
   await waitReady(page,'.chapter')
   const hrefs=await page.evaluate(()=>[...document.querySelectorAll('.chapter .lessonName')].map(a=>a.getAttribute('href')||''))
   const ids=hrefs.map(h=>h.match(/#\/study\/([^/]+)/)?.[1]||'').filter(Boolean)
@@ -147,22 +147,12 @@ async function openWb1Handoff(page,l1){
   await page.goto(root+`#/study/${l1}`)
   await waitReady(page,'.bookTabs')
   await page.locator('.bookTabs a',{hasText:'Từ vựng'}).click()
-  await waitReady(page,'.sourcePrimary')
-  await page.locator('.sourcePrimary').selectOption('w')
-  await page.waitForTimeout(50)
-  if(await page.locator('.filterFields select[aria-label="Nhóm"]').isVisible()){
-    await page.locator('.filterFields select[aria-label="Nhóm"]').selectOption('1')
-  }else{
-    await page.locator('.filterTriggerBtn').click()
-    if(await page.locator('.filterSheet[open]').count()){
-      await page.locator('.filterSheet select[aria-label="Nhóm"]').selectOption('1')
-      await page.getByRole('button',{name:'Áp dụng'}).click()
-    }else{
-      await waitReady(page,'.filterFields select[aria-label="Nhóm"]')
-      await page.locator('.filterFields select[aria-label="Nhóm"]').selectOption('1')
-    }
-  }
-  await page.waitForTimeout(80)
+  await page.getByRole('button',{name:'Bộ lọc',exact:true}).click()
+  await page.locator('dialog').getByLabel('Nguồn').selectOption('w')
+  await page.locator('dialog').getByLabel('Nhóm').selectOption('1')
+  await page.getByRole('button',{name:'Áp dụng'}).click()
+  await page.locator('.vPractice',{hasText:'3 mục · 7 câu'}).waitFor()
+  assert.equal(await page.locator('[data-unit]').count(),12)
   return page
 }
 
@@ -181,7 +171,7 @@ try{
       await waitReady(page,'.configuration')
       await page.evaluate(()=>window.scrollTo(0,0))
       const avail=(await page.locator('.availability').first().textContent())?.trim()||''
-      assert.ok(avail.includes('129 mục · 4 hoạt động · 248 câu khả dụng'),`Expected 129+4 breakdown at ${w}x${h}, got: ${avail}`)
+      assert.ok(avail.includes('129 mục · 243 câu khả dụng'),`Expected 129 breakdown at ${w}x${h}, got: ${avail}`)
       assert.ok(!avail.includes('133 mục kiến thức'),'Must not merge 129 items + 4 stories into 133')
       const hit=await assertHit(page,'[data-start-practice]',`Setup Bài 1 ${w}x${h}`)
       assert.equal(hit.text,'Bắt đầu 5 câu')
@@ -227,6 +217,7 @@ try{
 
     // Quick Exam 20/50 protection when narrowed to 01-05 + Workbook
     await page.getByRole('button',{name:'01–05'}).click()
+    await page.locator('.mix details summary',{hasText:'Bộ lọc'}).click()
     await page.locator('.mixFilters select[aria-label="Nguồn"]').selectOption('w')
     await page.waitForTimeout(80)
     assert.ok((await page.locator('.mixScopePill').textContent()).includes('5/20 bài'))
@@ -247,21 +238,21 @@ try{
     assert.ok((await page.locator('.mixScopePill').textContent()).includes('5/20 bài'))
     assert.equal(await page.locator('.mixFilters select[aria-label="Nguồn"]').inputValue(),'w')
 
-    // 1C. F carry-over 320x568 .practiceScopeBtn height >= 44px while listTop <= 285 and fullRows >= 3
+    // 1C. F carry-over 320x568 .vPractice height >= 44px while listTop <= 285 and fullRows >= 3
     await page.setViewportSize({width:320,height:568})
     await page.goto(root+`#/study/${l1}`)
     await waitReady(page,'.bookTabs')
     await page.locator('.bookTabs a',{hasText:'Từ vựng'}).click()
     await waitReady(page,'.wordList a')
     const f320=await page.evaluate(()=>{
-      const btn=document.querySelector('.practiceScopeBtn')
-      const list=document.querySelector('.listScroll')
+      const btn=document.querySelector('.vPractice')
+      const list=document.querySelector('.vItems')
       const br=btn?.getBoundingClientRect()
       const lr=list?.getBoundingClientRect()
       const rows=[...document.querySelectorAll('.wordList a')].filter(el=>{const r=el.getBoundingClientRect();return lr&&r.top>=lr.top-1&&r.bottom<=Math.min(lr.bottom,window.innerHeight)+1}).length
       return {btnH:br?Math.round(br.height):0,listTop:lr?Math.round(lr.top):999,fullRows:rows}
     })
-    assert.ok(f320.btnH>=44,`320x568 .practiceScopeBtn height ${f320.btnH} < 44`)
+    assert.ok(f320.btnH>=44,`320x568 .vPractice height ${f320.btnH} < 44`)
     assert.ok(f320.listTop<=285,`320x568 listTop ${f320.listTop} > 285`)
     assert.ok(f320.fullRows>=3,`320x568 fullRows ${f320.fullRows} < 3`)
     metrics.fCarryover320=f320
@@ -270,7 +261,7 @@ try{
     for(const [w,h] of sizes){
       await page.setViewportSize({width:w,height:h})
       await openWb1Handoff(page,l1)
-      await page.locator('.practiceScopeBtn').click()
+      await page.locator('.vPractice').click()
       await waitReady(page,'.configuration')
       await page.evaluate(()=>window.scrollTo(0,0))
       const hit=await assertHit(page,'[data-start-practice]',`WB1 handoff ${w}x${h}`)
@@ -283,7 +274,7 @@ try{
     // Verify all 5 modes on WB1 handoff (desktop 1366x768)
     await page.setViewportSize({width:1366,height:768})
     await openWb1Handoff(page,l1)
-    await page.locator('.practiceScopeBtn').click()
+    await page.locator('.vPractice').click()
     await waitReady(page,'.configuration')
     for(const [modeLabel,expectedAvail,expectedBtn] of [
       ['Học có hướng dẫn','7 câu khả dụng','Bắt đầu 5 câu'],
@@ -312,7 +303,7 @@ try{
     assert.ok(resumeCardText.includes('Tiếp tục · câu 1/5'),'Resume card must display exact resume progress')
     assert.ok((await page.locator('.setupScopeLine').textContent()).includes('Cả bài'),'New setup below must explicitly show Cả bài')
     await ctx.close()
-    console.log('PASS G2: above-the-fold Setup (Bai 1, Mix, WB1) across 4 viewports, 129+4 count, Mix units & Quick Exam guard, WB1 5 modes + IDs')
+    console.log('PASS G2: above-the-fold Setup (Bai 1, Mix, WB1) across 4 viewports, 129 count, Mix units & Quick Exam guard, WB1 5 modes + IDs')
   }
 
   // === BLOCK 2: G3 Five modes + Results + ErrorBook + Zero SRS mutation ===
@@ -320,21 +311,19 @@ try{
     const {ctx,page}=await newContext()
     const {l1}=await discoverDecks(page)
 
-    // 2A. Guided story collapsed speaker labels at 390x844
+    // Guide starts from trainable items only.
     await page.setViewportSize({width:390,height:844})
     await page.goto(root+`#/practice/${l1}`)
     await waitReady(page,'.configuration')
-    await page.locator('.configuration select').last().selectOption('story')
+    assert.equal(await page.locator('.configuration option[value="story"]').count(),0)
     await page.locator('[data-start-practice]').click()
     await waitReady(page,'.questionCard')
-    const guidedInfo=await page.evaluate(()=>({
-      speakers:[...document.querySelectorAll('.dialogueExtract .dialogueSpeaker')].map(el=>el.textContent?.trim()),
-      lines:[...document.querySelectorAll('.dialogueExtract .dialogueLines p')].length,
-      height:Math.round(document.querySelector('.dialogueExtract')?.getBoundingClientRect().height||0)
-    }))
-    assert.equal(guidedInfo.speakers.length,1,'Consecutive identical speaker Đọc thông báo must collapse to 1 header')
-    assert.ok(guidedInfo.lines>=2,'All Japanese lines must be preserved')
-    metrics.guided390=guidedInfo
+    const guidedInfo=await stores(page)
+    const guided=guidedInfo.runs.find(r=>r.filter.mode==='guide')
+    assert.equal(guided.questions.length,5)
+    assert(guided.questions.every(q=>q.skill!=='story'))
+    assert.equal(await page.locator('.dialogueExtract').count(),0)
+    metrics.guided390={questions:guided.questions.length}
     await shot(page,'guided-dialogue-390x844')
     // Complete guided question 1 then finish or pause; let's finish all 5 quickly via skip so no draft blocks next tests
     for(let i=0;i<5;i++){
@@ -447,7 +436,7 @@ try{
     assert.equal(afterFree.cardStates.length,0,'Free practice across all 5 modes must NEVER create SRS cardStates')
     assert.equal(afterFree.reviewEvents.length,0,'Free practice across all 5 modes must NEVER create SRS reviewEvents')
     await ctx.close()
-    console.log('PASS G3: Guided collapsed speaker, Flashcard 320 2-button fit, Write IME/draft, Match strict line-break, Exam mobile map, 0 SRS mutation')
+    console.log('PASS G3: Guided no story, Flashcard 320 2-button fit, Write IME/draft, Match strict line-break, Exam mobile map, 0 SRS mutation')
   }
 
   // === BLOCK 3: G4 Empty Today/Manage, Switches OFF, Settings confirm + G5 FSRS 4-button dock, drift <= 2px, Help modal, Undo, Focus, Interval parity ===
@@ -485,13 +474,11 @@ try{
     await waitReady(page,'.bookTabs')
     await page.locator('.bookTabs a',{hasText:'Kanji'}).click()
     await waitReady(page,'.sourcePane')
-    await page.locator('.studySearchWrap input').fill('米国')
+    await page.locator('.vSearch input').fill('米国')
     await page.locator('[data-unit]').first().click()
     await waitReady(page,'.gloss')
-    await page.locator('[data-item] .verify summary').click()
-    await page.locator('[data-item] .verify .secondary').first().click()
-    await page.locator('[data-item] .verify .secondary').waitFor({state:'detached'})
-    await page.getByRole('button',{name:'Đưa vào lịch ôn'}).click()
+    assert.equal(await page.locator('.verify').count(),0)
+    await page.getByRole('button',{name:'Chọn kỹ năng'}).click()
     await waitReady(page,'.enrollList')
     await page.locator('.enrollList label').filter({hasText:'Cách đọc cả từ'}).first().locator('input').check()
     await page.locator('.enrollList label').filter({hasText:'Âm trong từ ghép'}).first().locator('input').check()
@@ -513,13 +500,13 @@ try{
     await waitReady(page,'.managed')
     const readingCard=page.locator('.managed').filter({hasText:'Cách đọc cả từ'}).first()
     await readingCard.locator('summary').first().click()
-    await readingCard.locator('.sourceWhy').waitFor()
+    await readingCard.locator('.srsAnswer').waitFor()
     const collapsedText=await readingCard.innerText()
     assert.ok(!collapsedText.includes('nước Mỹ'),'With both switches OFF, raw Vietnamese meaning must NOT show before expanding Giải thích nguồn')
     assert.ok(!collapsedText.includes('米国（べいこく）'),'With both switches OFF, raw furigana/why must NOT show before expanding Giải thích nguồn')
     await shot(page,'manage-off-390x844')
-    await readingCard.locator('.sourceWhy summary').click()
-    assert.ok((await readingCard.innerText()).includes('nước Mỹ'),'Expanding Giải thích nguồn must reveal untouched source explanation')
+    assert.equal(await readingCard.locator('.sourceWhy').count(),0)
+    assert.ok(!(await readingCard.innerText()).includes('Giải thích nguồn'))
     await page.evaluate(()=>localStorage.setItem('jpd316:display',JSON.stringify({dark:false,vi:true,ruby:true})))
 
     // 3E. FSRS Review Session: 4/4 rating buttons visible & 5-pt hit-testable BEFORE scroll across 320, 360, 390, 1366, 844x390

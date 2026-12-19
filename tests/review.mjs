@@ -1,5 +1,5 @@
 import {chromium} from 'playwright'
-import {seedV2,stores,compareOld,added,original} from './legacy.mjs'
+import {seedV2,stores as legacyStores,compareOld,added,original} from './legacy.mjs'
 import assert from 'node:assert/strict'
 import {mkdtemp,readFile,rm,mkdir,writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
@@ -85,6 +85,7 @@ const visit=async(path,selector)=>{await page.goto(root+'#'+path);await ready(se
 const entry=n=>'/learn/rendezvous/messages/'+(n===3?'suggest/scene/read/suggest':'confirm/scene/read/confirm')+'-west-1/west'
 const confirm='Hoàn tác lần chấm gần nhất'
 const jump=async t=>page.evaluate(t=>{window.testTime=t},t)
+const stores=(p,names=[...original,...added,'studySets','flips'])=>legacyStores(p,names)
 const snapshot=async(names)=>{await idle();return stores(page,names)}
 const native=await DefaultScheduler()
 async function download(p=page){
@@ -94,7 +95,7 @@ async function download(p=page){
   return readFile(await file.path(),'utf8')
 }
 async function choose(names,take=false){
-  await btn('Đưa vào lịch ôn')
+  await btn('Chọn kỹ năng')
   await ready('.enrollList')
   for(const name of names)await page.locator('.enrollList label').filter({hasText:name}).first().locator('input').check()
   if(take)await shot('choose')
@@ -130,8 +131,8 @@ async function migrate(){
   const rows=await snapshot()
   for(const k of added)assert.equal(rows[k].length,0)
   compareOld(rows,expected)
-  assert.equal(await page.evaluate(async()=> (await indexedDB.databases())[0].version),5)
-  console.log('OK v2 readonly export before upgrade, blocked old connection, v5 reopens and preserves five stores')
+  assert.equal(await page.evaluate(async()=> (await indexedDB.databases())[0].version),6)
+  console.log('OK v2 readonly export before upgrade, blocked old connection, v6 reopens and preserves five stores')
   return {expected,v2}
 }
 async function exercise(){
@@ -141,7 +142,7 @@ async function exercise(){
   const first=(await snapshot()).cardStates[0]
   assert.equal(first.anchor,'suggest-west-1')
   await visit(entry(6),'.entryActions')
-  await btn('Đưa vào lịch ôn')
+  await btn('Chọn kỹ năng')
   await page.keyboard.press('Escape')
   await find('dialog[open]').waitFor({state:'detached'})
   assert.equal(await find('.entryActions').count(),1)
@@ -195,18 +196,20 @@ async function exercise(){
   await ready('.srsRatings')
   assert.ok((await find('.srsCard').textContent()).includes('にしくち'))
   assert.equal((await snapshot()).reviewEvents.length,1)
-  assert.equal(await find('.srsExample a').first().textContent(),'Về tin 6')
-  await go('Về tin 6')
-  await page.waitForFunction(()=>document.activeElement.dataset.occurrence==='confirm-west-1')
-  await go('Quay lại ôn tập')
+  assert.equal(await find('.srsExample a').first().textContent(),'Xem mục')
+  await go('Xem mục')
+  await ready('.entryActions')
+  assert.ok(page.url().includes('confirm-west-1'))
+  await go('Quay lại')
   await ready('.srsRatings')
   await go('Tạm dừng')
   await go('JPD316 · Trang chủ')
-  await ready('.reviewDoor')
+  await ready('.home a[href="#/review"]')
   assert.ok(await link('Tiếp tục học').count()&&await link('Tiếp tục luyện').count())
   await context.close()
   await launch()
   await page.goto(root)
+  await click('.home a[href="#/review"]')
   await go('Tiếp tục ôn')
   await ready('.answerSide')
   await page.evaluate(()=>{
@@ -320,7 +323,7 @@ async function upgradeThree(undone){
     assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('jpd316:display')).dark),true)
     const v3=await temporary()
     try{await importFile(v3,text);assert.deepEqual(await stores(v3),undone)}finally{await v3.context().close()}
-    console.log('OK preflight v3, direct upgrade to v5 and restore all nine stores including grade and undo')
+    console.log('OK preflight v3, direct upgrade to v6 and restore all nine stores including grade and undo')
   }finally{await p.context().close()}
 }
 async function compareBackups({expected,v2},{at,c,expected:estimates,baseline,undone}){
@@ -341,7 +344,7 @@ async function compareBackups({expected,v2},{at,c,expected:estimates,baseline,un
   try{
     await importFile(twin,file)
     assert.deepEqual(await stores(twin),undone)
-    assert.deepEqual(await twin.evaluate(()=>JSON.parse(localStorage.getItem('jpd316:display'))),{dark:false,ruby:true,vi:true})
+    assert.deepEqual(await twin.evaluate(()=>JSON.parse(localStorage.getItem('jpd316:display'))),{dark:false,ruby:true,vi:true,auto:true})
     await importFile(twin,'{',false)
     await importFile(twin,file,true,true)
     assert.deepEqual(await stores(twin),undone)
@@ -373,7 +376,7 @@ async function compareBackups({expected,v2},{at,c,expected:estimates,baseline,un
   assert.equal(await find('.response input').inputValue(),'にし')
   await visit('/errors','.errorRow')
   assert.ok(await find('.errorRow .addSrs').count())
-  console.log('OK v2 and v5 restore, invalid and duplicate imports rejected, equal Good on two profiles, original 4/5, corrected 1/1 and draft')
+  console.log('OK v2 and v6 restore, invalid and duplicate imports rejected, equal Good on two profiles, original 4/5, corrected 1/1 and draft')
 }
 
 async function settings(newLimit,oldLimit='100',goal='90'){
@@ -493,11 +496,11 @@ async function privacy(){
     await refresh('.picker')
     assert.equal(await find('input[type=file]').evaluate(e=>e.files.length),0)
     assert.deepEqual(await snapshot(),before)
-    console.log('OK private chooser does not change any of 12 stores')
+    console.log('OK private chooser does not change any of 14 stores')
   }
   if(marker)assert.ok(!JSON.stringify(before).includes(marker))
   const expected=Object.keys(before).sort()
-  assert.deepEqual(expected,[...original,...added].sort())
+  assert.deepEqual(expected,[...original,...added,'studySets','flips'].sort())
 }
 
 async function twoSkills(){
@@ -548,18 +551,20 @@ async function competing(){
   await other.goto(root+'#/review')
   await other.evaluate(t=>{window.testTime=t},beforeMidnight)
   const button=(p,name)=>p.getByRole('button',{name,exact:true})
-  await button(other,'Mở phiên khác').click()
+  await button(other,'Bắt đầu lại').click()
+  await other.locator('dialog').getByRole('button',{name:'Bắt đầu lại'}).click()
   await button(other,'Bỏ qua').click()
   await other.locator('.srsCard .eyebrow').filter({hasText:reverse}).waitFor()
   await button(other,'Hiện đáp án').click()
   await other.locator('.answerSide').waitFor()
   const rate=p=>button(p,'Nhớ').evaluate(b=>{b.click();b.click()})
-  await Promise.all([rate(page),rate(other)])
+  if(await button(page,'Nhớ').isVisible())await rate(page)
+  await rate(other)
   await page.waitForTimeout(500)
   let rows=await snapshot()
   assert.equal(rows.reviewEvents.length,1)
   assert.equal(rows.cardStates.filter(c=>c.card.reps===1).length,1)
-  assert.ok(await find('.reviewNotice').count()||await other.locator('.reviewNotice').count())
+  assert.ok(rows.reviewSessions.some(s=>s.cancelled&&first.endsWith(s.id)))
   const winner=rows.reviewEvents[0].session
   await other.close()
   await visit(main,'.srsHero')

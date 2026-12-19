@@ -34,8 +34,9 @@ async function newContext(opts={}){
 }
 
 async function openLoaded(page){
-  await page.goto(root,{waitUntil:'domcontentloaded'})
-  await page.locator('.scriptLine').first().waitFor()
+  await page.goto(root)
+  await page.locator('[data-resume-study]').click()
+  await page.locator('.vItems a').first().waitFor()
 }
 
 async function checkViewports(page,label,probeSel){
@@ -68,16 +69,11 @@ try{
     await openLoaded(page)
     await page.goto(root+'#/study/jp-l11/lesson-11/act-1/l-1/kanji')
     await page.locator('.letterGrid a, .wordList a').first().waitFor()
-    await page.locator('select.sourcePrimary').selectOption('k')
+    await page.locator('.vSearch input').fill('米国')
     await page.locator('[data-unit]',{hasText:'米'}).first().click()
     await page.locator('.gloss').waitFor()
-    await page.locator('[data-item] .verify summary').click()
-    const confirmBtn=page.locator('[data-item] .verify .secondary').first()
-    if(await confirmBtn.count()){
-      await confirmBtn.click()
-      await confirmBtn.waitFor({state:'detached'})
-    }
-    await page.getByRole('button',{name:'Đưa vào lịch ôn'}).click()
+    assert.equal(await page.locator('.verify').count(),0)
+    await page.getByRole('button',{name:'Chọn kỹ năng'}).click()
     await page.locator('.enrollList label').filter({hasText:'Cách đọc cả từ'}).first().locator('input').check()
     await page.locator('.enrollList label').filter({hasText:'Âm trong từ ghép'}).first().locator('input').check()
     await page.getByRole('button',{name:/Lưu lựa chọn/}).click()
@@ -139,10 +135,10 @@ try{
     // Drill Feedback + WorkedExample for 米 (米国) -> must show 米国, NOT 米 こめ
     await page.goto(root+'#/study/jp-l11/lesson-11/act-1/l-1/kanji')
     await page.locator('.letterGrid a, .wordList a').first().waitFor()
-    await page.locator('select.sourcePrimary').selectOption('k')
+    await page.locator('.vSearch input').fill('米国')
     await page.locator('[data-unit]',{hasText:'米'}).first().click()
     await page.locator('.gloss').waitFor()
-    await page.getByRole('link',{name:'Tự nhớ mục này'}).click()
+    await page.getByRole('link',{name:'Luyện mục này'}).click()
     await page.locator('.configuration').waitFor()
     await page.locator('.configuration select').last().selectOption('reading')
     await page.locator('[data-start-practice]').click()
@@ -151,7 +147,8 @@ try{
     await page.getByRole('button',{name:'Kiểm tra'}).click()
     await page.locator('.explanation').waitFor()
     const fbText=await page.locator('.explanation').textContent()
-    assert.ok(fbText.includes('米国 べいこく · nước Mỹ'))
+    assert.equal(fbText.trim(),'Chính xác')
+    assert.ok(!fbText.includes('米国 べいこく · nước Mỹ'))
     assert.ok(!fbText.includes('米 こめ'))
 
     // Check Lesson 1 国際 & 交流 drill feedback
@@ -160,17 +157,21 @@ try{
       await page.locator('.letterGrid a, .wordList a').first().waitFor()
       await page.locator('[data-unit]',{hasText:kanji}).first().click()
       await page.locator('.gloss').waitFor()
-      await page.getByRole('link',{name:'Tự nhớ mục này'}).click()
+      await page.getByRole('link',{name:'Luyện mục này'}).click()
       await page.locator('.configuration').waitFor()
       await page.locator('.configuration select').last().selectOption('reading')
       await page.locator('[data-start-practice]').click()
-      if(await page.locator('.configuration .callout').count())await page.locator('[data-start-practice]').click()
+      const restart=page.locator('dialog button',{hasText:'Bắt đầu lại'})
+      if(await restart.count()){await restart.click();await restart.click()}
+
       await page.locator('.response input').waitFor()
       assert.equal((await page.locator('.stimulus').textContent()).trim(),compound)
       await page.locator('.response input').fill(reading)
       await page.getByRole('button',{name:'Kiểm tra'}).click()
-      await page.locator('.explanation').waitFor()
-      assert.ok((await page.locator('.explanation').textContent()).includes(vi))
+      assert.equal((await page.locator('.explanation').textContent()).trim(),'Chính xác')
+      assert.ok(!(await page.locator('.explanation').textContent()).includes(vi))
+      await page.getByRole('button',{name:'Xem kết quả'}).click()
+      await page.locator('.reportPage').waitFor()
     }
 
     console.log('PASS D1 Chrome: 米/米国 (reading+part), 国際, 交流, IME, WorkedExample, Manage Cards label')
@@ -182,32 +183,26 @@ try{
     const {ctx,page}=await newContext()
     await openLoaded(page)
     await page.goto(root+'#/study/jp-l01/lesson-01/act-1/l-1/scene')
-    await page.locator('.scriptLine').first().waitFor()
+    await page.locator('.wordList a').first().waitFor()
+    await page.getByRole('button',{name:'Tùy chọn'}).click()
     await page.getByRole('button',{name:'Học mới'}).click()
     await page.locator('.journey .advanced summary').click()
     await page.locator('.journey label',{hasText:'Nguồn'}).locator('select').selectOption('s')
     await page.locator('.journey label',{hasText:'Phần'}).locator('select').selectOption('s:frame-notice')
     await page.locator('.journey label',{hasText:'Số mục'}).locator('input').fill('1')
     await page.getByRole('button',{name:/Học 1 mục tiếp theo/}).click()
-    await page.getByRole('button',{name:'Học mục đầu tiên'}).waitFor()
-
-    // Opening activity kept before entering first item
-    assert.ok((await page.locator('.journey').textContent()).includes('Đọc tình huống'))
-    assert.ok((await page.locator('.journey').textContent()).includes('Khung thông báo'))
-    assert.equal(await page.locator('.gloss').count(),0)
-
-    await page.getByRole('button',{name:'Học mục đầu tiên'}).click()
+    assert.equal(await page.locator('.scriptLine').count(),0)
     await page.locator('.gloss').waitFor()
     assert.equal((await page.locator('.gloss h2').textContent()).trim(),'先着')
-    assert.ok((await page.locator('.sourceLine').textContent()).includes('SGK · Khung thông báo'))
+    assert.equal(await page.locator('.sourceLine').count(),0)
     assert.ok(page.url().includes('notice-4c4bcae408'))
-    await checkViewports(page,'D2-first','.sourceLine')
+    await checkViewports(page,'D2-first','.vEntry')
 
     // Reload preserves item, anchor, and section
     await page.reload()
     await page.locator('.gloss').waitFor()
     assert.equal((await page.locator('.gloss h2').textContent()).trim(),'先着')
-    assert.ok((await page.locator('.sourceLine').textContent()).includes('SGK · Khung thông báo'))
+    assert.equal(await page.locator('.sourceLine').count(),0)
     const snap1=await stores(page)
     const r1=snap1.reading.find(r=>r.id==='jp-l01')
     assert.equal(r1.journey.section,'s:frame-notice')
@@ -229,16 +224,16 @@ try{
     await p2.locator('[data-resume-study]').click()
     await p2.locator('.gloss').waitFor()
     assert.equal((await p2.locator('.gloss h2').textContent()).trim(),'先着')
-    assert.ok((await p2.locator('.sourceLine').textContent()).includes('SGK · Khung thông báo'))
+    assert.equal(await p2.locator('.sourceLine').count(),0)
 
     // Tổng kết -> Học 1 mục tiếp theo -> must stay in Khung thông báo (定員, NOT Từ cuối bài)
     await p2.getByRole('button',{name:'Tổng kết'}).click()
     await p2.getByRole('heading',{name:'Nhóm vừa học'}).waitFor()
     await p2.getByRole('button',{name:'Học 1 mục tiếp theo'}).click()
-    await p2.getByRole('button',{name:'Học mục đầu tiên'}).click()
+    await p2.locator('.gloss h2',{hasText:'定員'}).waitFor()
     await p2.locator('.gloss').waitFor()
     assert.equal((await p2.locator('.gloss h2').textContent()).trim(),'定員')
-    assert.ok((await p2.locator('.sourceLine').textContent()).includes('SGK · Khung thông báo'))
+    assert.equal(await p2.locator('.sourceLine').count(),0)
     assert.ok(p2.url().includes('notice-211cc248fb'))
 
     // Tổng kết after 2nd item -> exhausted within Khung thông báo, does NOT spill into Từ cuối bài
@@ -256,42 +251,33 @@ try{
     const {ctx,page}=await newContext()
     await openLoaded(page)
 
-    // Check Tình huống tab explicitly names activity
-    assert.ok((await page.locator('.emptyDetail').textContent()).includes('Luyện hoạt động · Đọc thông báo'))
-
-    // Go to Từ vựng -> Workbook -> Nhóm 1
-    await page.goto(root+'#/study/jp-l01/lesson-01/act-1/l-1/word')
-    await page.locator('.wordList a').first().waitFor()
-    await page.locator('select.sourcePrimary').selectOption('w')
-    await page.getByRole('button',{name:/^Lọc/}).click()
-    await page.locator('select[aria-label="Nhóm"]').selectOption('1')
-    await page.waitForTimeout(80)
-
-    const infoText=await page.locator('.filterInfo [role=status]').textContent()
-    assert.ok(infoText.includes('12 mục')&&infoText.includes('3 luyện được')&&infoText.includes('7 câu')&&infoText.includes('9 chỉ tra'),`Unexpected filterInfo: ${infoText}`)
-    assert.equal((await page.locator('.practiceScopeBtn').textContent()).trim(),'Luyện 3 mục')
-    const emptyText=await page.locator('.emptyDetail').textContent()
-    assert.ok(emptyText.includes('Luyện danh sách lọc'))
-    assert.ok(!emptyText.includes('Luyện phần vừa học'),'Catalog tab must not show ambiguous Luyện phần vừa học')
-    await checkViewports(page,'D3-wb1','.practiceScopeBtn')
-
-    // Lookup-only filter -> 0 câu luyện, disabled button
-    await page.locator('select[aria-label="Trạng thái"]').selectOption('Chỉ tra')
-    assert.ok((await page.locator('.filterInfo [role=status]').textContent()).includes('0 câu luyện'))
-    assert.equal(await page.locator('.practiceScopeBtn').isDisabled(),true)
-
-    // Empty tab (tab trắng) -> 0 mục, disabled button
-    await page.locator('select[aria-label="Trạng thái"]').selectOption('')
-    await page.locator('input[aria-label="Tìm mục"]').fill('zzzzz-khong-co')
-    assert.equal((await page.locator('.filterInfo [role=status]').textContent()).trim(),'0 mục')
-    assert.equal(await page.locator('.practiceScopeBtn').isDisabled(),true)
-
+    assert.deepEqual(await page.locator('.vTab').allTextContents(),['Từ vựng','Ngữ pháp','Kanji'])
+    const filter=page.getByRole('button',{name:'Bộ lọc',exact:true})
+    const dialog=page.locator('dialog')
+    await filter.click()
+    await dialog.getByLabel('Nguồn').selectOption('w')
+    await dialog.getByLabel('Nhóm').selectOption('1')
+    await dialog.getByText('Áp dụng').click()
+    const info=page.locator('.vIndex [role=status]')
+    assert.equal(await info.textContent(),'12 mục · 3 luyện được · 7 câu · 9 chỉ tra')
+    await checkViewports(page,'D3-wb1','.vPractice')
+    for(const status of ['Chỉ tra','']){
+      await filter.click()
+      await dialog.getByLabel('Trạng thái').selectOption(status)
+      await dialog.getByText('Áp dụng').click()
+      if(status)assert.match(await info.textContent(),/0 câu luyện/)
+      else {
+        await page.locator('.vSearch input').fill('zzzzz-khong-co')
+        assert.equal(await info.textContent(),'0 mục')
+      }
+      assert.equal(await page.locator('.vPractice').count(),0)
+    }
     // Single-item handoff with search query kept in tab memory (NOT in URL)
-    await page.locator('input[aria-label="Tìm mục"]').fill('定員')
+    await page.locator('.vSearch input').fill('定員')
     await page.waitForTimeout(80)
     assert.ok(!page.url().includes('定員')&&!page.url().includes('%E5%AE%9A'),'Search query must stay in tab memory, not URL')
-    assert.equal((await page.locator('.practiceScopeBtn').textContent()).trim(),'Luyện 1 mục')
-    await page.locator('.practiceScopeBtn').click()
+    assert.match(await page.locator('.vPractice').textContent(),/1 mục/)
+    await page.locator('.vPractice').click()
     await page.locator('.configuration').waitFor()
     assert.ok((await page.locator('.handoffBar').textContent()).includes('1/1 mục luyện được'))
 
@@ -306,11 +292,14 @@ try{
     // Return to filtered list -> restores Workbook + Nhóm 1 + search query 定員
     await page.getByRole('button',{name:'Đổi bộ lọc'}).click()
     await page.locator('.wordList a').first().waitFor()
-    assert.equal(await page.locator('input[aria-label="Tìm mục"]').inputValue(),'定員')
-    assert.equal(await page.locator('select.sourcePrimary').inputValue(),'w')
+    assert.equal(await page.locator('.vSearch input').inputValue(),'定員')
+    await filter.click()
+    assert.equal(await dialog.getByLabel('Nguồn').inputValue(),'w')
+    assert.equal(await dialog.getByLabel('Nhóm').inputValue(),'1')
+    await page.keyboard.press('Escape')
 
     // Reload on handoff page -> handoffLost locks Bắt đầu luyện and offers return/clear
-    await page.locator('.practiceScopeBtn').click()
+    await page.locator('.vPractice').click()
     await page.locator('.handoffBar').waitFor()
     await page.reload()
     await page.locator('.handoffBar[role=alert]').waitFor()

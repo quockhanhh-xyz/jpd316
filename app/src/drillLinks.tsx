@@ -1,3 +1,4 @@
+import {activeRun} from './studySets.ts'
 import {Link} from 'react-router-dom'
 import {BookMarked,ChevronRight,History,NotebookPen,Play} from 'lucide-react'
 import {useBooks} from './bookContext.tsx'
@@ -21,7 +22,7 @@ export function DrillLinks({home=false,hideDrafts=false}:{home?:boolean,hideDraf
   const {deck}=useStudy()
   const {models}=useBooks()
   const title=(id:string)=>models.find(m=>m.book.id===id)?.book.pack.title??'Học thử'
-  const drafts=hideDrafts?[]:runs.filter(r=>r.stage!=='done')
+  const drafts=hideDrafts?[]:runs.filter(activeRun)
   const finished=runs.find(r=>r.stage==='done')
   return <div className={'drillLinks '+(home?'homeDrills':'')}>
     {home&&<Link to={models.length?'/choose-practice':'/practice'} className="drillDoor"><span className="tileIcon"><NotebookPen size={23}/></span><span><strong>Luyện tập</strong><small>Thẻ ghi nhớ, luyện viết, ghép cặp và kiểm tra</small></span><ChevronRight size={18}/></Link>}

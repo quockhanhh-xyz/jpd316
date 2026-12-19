@@ -53,6 +53,8 @@ jobs:
           node tests/mocG.mjs
           node tests/mocH.mjs
           npm run test:rc
+          npm run test:hoc-gon
+          npm run test:study-ui
           npm run test:privacy
       - name: Test demo separately
         if: matrix.suite == 'demo'

@@ -1,10 +1,10 @@
-import {useEffect,useState} from 'react'
-import {keep,recall} from './navigation.tsx'
-import {useStudy} from './ui.tsx'
-import {useBooks,revise} from './bookContext.tsx'
-import {cardGuard} from './books.ts'
-import {useReview} from './reviewContext.tsx'
-import {fields,valueOf,safe,patched,consent,personalSource,validatePack,type Field,type Book,type Unit,type Patch} from './pack.ts'
+import { useEffect,useState } from 'react'
+import { keep,recall } from './navigation.tsx'
+import { useStudy } from './ui.tsx'
+import { useBooks,revise } from './bookContext.tsx'
+import { cardGuard } from './books.ts'
+import { useReview } from './reviewContext.tsx'
+import { fields,valueOf,safe,patched,personalSource,validatePack,type Field,type Book,type Unit,type Patch } from './pack.ts'
 const names={vi:'Nghĩa Việt',kana:'Cách đọc',detail:'Diễn giải',note:'Ghi chú',example:'Ví dụ đầu',translation:'Dịch ví dụ đầu'}
 export function Personal({id}:{id:string}){
   const {deck}=useStudy(),{models}=useBooks()
@@ -18,7 +18,7 @@ export function Personal({id}:{id:string}){
     {patched(x,b.edits).note&&<p className="myNote">{patched(x,b.edits).note}</p>}
     {message&&<p role="status">{message}</p>}
     {!editing&&suspended&&<p role="status">Bạn có bản nháp chưa lưu trong tab này. Mở chỉnh sửa để tiếp tục.</p>}
-    {editing?<Editor b={editing} id={id} close={ok=>{tell(ok?'Đã lưu bản cá nhân.':'');set(undefined)}}/>:<button className="textlink" onClick={()=>{tell('');set(b)}}>Ghi chú và chỉnh sửa</button>}
+    {editing?<Editor b={editing} id={id} close={ok=>{tell(ok?'Đã lưu bản cá nhân.':'');set(undefined)}}/>:<button className="textlink" onClick={()=>{tell('');set(b)}} aria-label="Ghi chú và chỉnh sửa"><span>Ghi chú<span className="vActionSuffix"> và chỉnh sửa</span></span></button>}
   </section>
 }
 function Editor({b,id,close}:{b:Book,id:string,close:(ok?:boolean)=>void}){
@@ -59,29 +59,16 @@ function Editor({b,id,close}:{b:Book,id:string,close:(ok?:boolean)=>void}){
       <div className="srsActions"><small>Gốc · {valueOf(x,k)||'Trống'}</small><button className="textlink" onClick={()=>edit(k)}>Khôi phục trường</button>
       <button className="textlink" onClick={()=>edit(k,'',true)}>Xóa {names[k].toLowerCase()}</button></div>
     </div>)}
-    {!!affected.length&&<p className="warning">Dừng lịch cũ và yêu cầu kiểm tra lại {affected.length} mục tiêu · {affected.map(t=>t.task).join(' · ')}</p>}
+    {!!affected.length&&<p className="warning">{affected.length} câu liên quan sẽ tạm ngừng chấm và ôn. Khôi phục nội dung gốc để dùng lại.</p>}
     {bad&&<p role="alert">Dùng văn bản thuần và kana hợp lệ, bỏ mã hoặc địa chỉ.</p>}
     <div className="srsActions"><button className="primary" disabled={bad||saving} onClick={submit}>Lưu chỉnh sửa</button><button className="secondary" disabled={saving} onClick={()=>{keep(key,undefined);close()}}>Hủy sửa</button></div>
   </div>
 }
-export function Approve({b,units}:{b:Book,units:Unit[]}){
-  const {save}=useBooks()
-  const cards=units.flatMap(x=>x.targets.filter(t=>t.schedule&&t.checked).map(t=>({x,t,stamp:consent(x,t)})))
-  const pending=cards.filter(({t,stamp})=>b.confirmed[t.id]!==stamp)
-  if(!cards.length)return <p>Chỉ tra cứu hoặc tự đối chiếu. Chưa đủ căn cứ để ôn.</p>
-  function confirm(list:typeof cards){
-    void save(revise(b,{confirmed:{...b.confirmed,...Object.fromEntries(list.map(({t,stamp})=>[t.id,stamp]))}}),b)
-  }
-  return <details className="verify"><summary>Kiểm tra trước khi ôn · {pending.length}/{cards.length} thẻ chờ xác nhận</summary>
-    <p>Đọc đề, đáp án và đối chiếu nguồn. Xác nhận của bạn chỉ áp dụng cho bản nội dung này. Bạn sẽ chọn thẻ riêng ở bước tiếp theo.</p>
-    {!!pending.length&&<button className="secondary" onClick={()=>confirm(pending)}>Xác nhận {pending.length} thẻ</button>}
-    {cards.map(({x,t,stamp})=><div className="target" key={t.id}><b>{t.task} · {t.prompt}</b><p>{t.answers.join(' / ')} · {t.why}</p>
-      <small>{x.refs.map(r=>r.label).join(' · ')}{t.reverse&&' · Có chiều ngược'}</small>
-      {b.confirmed[t.id]===stamp?<strong> ✓ Đã xác nhận</strong>:<button className="textlink" onClick={()=>confirm([{x,t,stamp}])}>Xác nhận riêng</button>}</div>)}
-  </details>
-}
 export function AddWord({b}:{b:Book}){
-  const [ja,J]=useState(''),[kana,K]=useState(''),[vi,V]=useState(''),[msg,tell]=useState('')
+  const key='word-draft:'+b.stamp
+  const initial=recall<string[]>(key)??['','','']
+  const [ja,J]=useState(initial[0]),[kana,K]=useState(initial[1]),[vi,V]=useState(initial[2]),[msg,tell]=useState('')
+  useEffect(()=>{keep(key,[ja,kana,vi])},[key,ja,kana,vi])
   const {save}=useBooks()
   async function add(){
     const id='my-'+crypto.randomUUID(),reading=/\p{Script=Han}/u.test(ja)&&/^[ぁ-ゖー]+$/u.test(kana)&&!ja.includes(kana)
@@ -90,7 +77,7 @@ export function AddWord({b}:{b:Book}){
       targets:reading?[{id:'t-'+id,task:'Gõ cách đọc cá nhân bằng hiragana.',prompt:ja,skill:'reading',answers:[kana],schedule:true,semantic:'own',checked:true,distractors:[],reverse:false,why:vi,reason:''}]:[],reason:reading?'':'Cần chữ Hán và cách đọc hiragana độc lập để tạo câu.'}
     try{validatePack({...b.pack,sources:[...b.pack.sources,personalSource],items:[...b.pack.items,word]})}
     catch{tell('Kiểm tra lại mặt chữ, nghĩa và cách đọc.');return}
-    if(await save(revise(b,{personal:[...b.personal,word]}),b)){J('');V('');K('');tell('Đã thêm vào Từ vựng · Nhóm 0.')}
+    if(await save(revise(b,{personal:[...b.personal,word]}),b)){keep(key,undefined);J('');V('');K('');tell('Đã thêm vào Từ vựng · Nhóm 0.')}
   }
   return <details><summary>Thêm từ cá nhân</summary><div className="bookForm">
     <label>Mặt chữ<input value={ja} onChange={e=>J(e.target.value)}/></label><label>Hiragana<input value={kana} onChange={e=>K(e.target.value)}/></label><label>Nghĩa<input value={vi} onChange={e=>V(e.target.value)}/></label>
