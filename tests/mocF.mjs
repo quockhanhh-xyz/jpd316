@@ -172,11 +172,26 @@ async function measureListMetrics(page){
 }
 
 try{
- const study=async(p,id,tab)=>{await p.goto(root+'#/study/jp-l'+id);await p.locator('.vTab',{hasText:tab}).click();await p.locator('[data-unit]').first().waitFor();await waitFonts(p)}
+ const study=async(p,id,tab)=>{
+  await p.goto(root+'#/study/jp-l'+id)
+  const book=p.locator('main[data-book="jp-l'+id+'"]')
+  await book.locator('.vTab',{hasText:tab}).click()
+  await book.locator('.vTab[aria-current=page]',{hasText:tab}).waitFor()
+  await book.locator('[data-unit]').first().waitFor()
+  await waitFonts(p)
+ }
  const filter=page=>page.getByRole('button',{name:'Bộ lọc',exact:true})
  const search=p=>p.getByLabel('Tìm trong bài')
  const chapter=p=>p.locator('.lessonName')
- const open=async(p,text)=>{await search(p).fill(text);await p.locator('[data-unit]').first().click();await p.locator('.vEntry').waitFor()}
+ const open=async(p,text)=>{
+  await search(p).fill(text)
+  const row=p.locator('[data-unit]').first().filter({hasText:text})
+  const id=await row.getAttribute('data-unit')
+  assert.ok(id)
+  await row.click()
+  // A previous card may still be visible while the route changes.
+  await p.locator('.vDetail[data-item="'+id+'"] .vEntry').waitFor()
+ }
  {
   const {ctx,page}=await newContext()
   await page.goto(root+'#/')
