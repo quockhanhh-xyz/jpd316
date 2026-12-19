@@ -1,3 +1,4 @@
+import {reverseChoices} from './quizBank.ts'
 import {pairs} from './pairs.ts'
 import {frontTask} from './pack.ts'
 import type {Question,Bank} from './demo/drills.ts'
@@ -29,7 +30,8 @@ export function sources(rows:Bank,models:StudyModel[]){
 export function planMix(models:StudyModel[],f:Filter,stars:string[],weak:string[],seed:number,sf:SourceFilter=emptySourceFilter){
   const activeSource=hasSourceFilter(sf)
   const byDeck=shuffled(models,seed).map(m=>{
-    const bank=activeSource?m.bank.filter(q=>questionMatchesFilter(q,m,sf)):m.bank
+    const candidates=f.scope==='weak'&&f.mode==='guide'?m.bank.concat(reverseChoices(m.bank)):m.bank
+    const bank=activeSource?candidates.filter(q=>questionMatchesFilter(q,m,sf)):candidates
     const rows=shuffled(pool(bank,f,stars,weak,true),seed+17)
     return {id:m.deck.id,rows:rows.sort((a,b)=>Number(weak.includes(issueKey(b)))-Number(weak.includes(issueKey(a))))}
   })

@@ -1,3 +1,4 @@
+import { reversedChoice } from './quizBank.ts'
 import { entryNotes } from './learningText.ts'
 import { StarButton,Cancel } from './quick.tsx'
 import { waitPractice } from './drillStore.ts'
@@ -142,7 +143,7 @@ function Flashcard({r,act}:{r:Run,act:Send}){
       <div className={'drillActions'+(revealed?' isBack':'')}>
         {!revealed?<button type="button" className="primary flashFlipBtn" onClick={()=>act({type:'flip'})}><RotateCcw size={17}/>Lật thẻ</button>:
           rating?<div className="flashRatedRow"><b role="status">{rating.verdict==='known'?'Đã nhớ':'Chưa nhớ'}</b>
-            <button type="button" className="textlink" onClick={()=>act({type:'flip'})}><RotateCcw size={16}/>Xem mặt trước</button></div>:
+            <button type="button" className="textlink" onClick={()=>act({type:'flip'})}><RotateCcw size={16}/>Lật thẻ</button></div>:
           <div className="flashRateRow">
             <button type="button" className="secondary" onClick={()=>act({type:'rate',known:false})}>Chưa nhớ</button>
             <button type="button" className="primary" onClick={()=>act({type:'rate',known:true})}>Đã nhớ</button>
@@ -150,7 +151,7 @@ function Flashcard({r,act}:{r:Run,act:Send}){
       </div>
       <div className="runNav">
         <button type="button" className="textlink" disabled={!r.cursor} onClick={()=>act({type:'goto',index:r.cursor-1})}><ChevronLeft size={16}/>Trước</button>
-        {revealed&&!rating&&<button type="button" className="textlink" onClick={()=>act({type:'flip'})}><RotateCcw size={15}/>Xem mặt trước</button>}
+        {revealed&&!rating&&<button type="button" className="textlink" onClick={()=>act({type:'flip'})}><RotateCcw size={15}/>Lật thẻ</button>}
         <button type="button" className="textlink" onClick={()=>act({type:'finish'})}>Kết thúc</button>
         <button type="button" className="textlink" disabled={r.cursor===r.order.length-1} onClick={()=>act({type:'next'})}>Sau <ChevronRight size={16}/></button>
       </div>
@@ -169,7 +170,7 @@ function Active({r}:{r:Run}){
   const q=question(r),id=q.id,mode=r.filter.mode
   const exam=mode==='exam',ask=r.stage==='ask'
   const draft=r.drafts[id]??''
-  const questionFace=face(q,r.filter)
+  const questionFace=face(q,r.filter),reverse=reversedChoice(q)
   const last=r.cursor===r.order.length-1
   const Icon=icons[mode]
   const act:Send=c=>{if(!composing.current&&(writable||deck.id==='station-demo'))send(r,c)}
@@ -181,19 +182,19 @@ function Active({r}:{r:Run}){
   useLayoutEffect(()=>{
     const expected=armed.current
     armed.current=undefined
-    if(expected!==r.rev||r.stage!=='answer'||!r.filter.quiz||options.auto===false||!writable||latest(r,id)?.verdict!=='right'||document.hidden)return
+    if(expected!==r.rev||r.stage!=='answer'||mode!=='guide'||options.auto===false||!writable||latest(r,id)?.verdict!=='right'||document.hidden)return
     let stopped=false
     const timer=setTimeout(async()=>{
       await waitPractice()
       if(!stopped)advance.current(expected)
-    },600)
+    },800)
     const stop=()=>{stopped=true;clearTimeout(timer)}
     const overlay=new MutationObserver(()=>{if(document.querySelector('dialog[open]'))stop()})
     overlay.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open'],childList:true})
     document.addEventListener('visibilitychange',stop)
     window.addEventListener('hashchange',stop)
     return ()=>{stop();overlay.disconnect();document.removeEventListener('visibilitychange',stop);window.removeEventListener('hashchange',stop)}
-  },[r,id,options.auto,writable])
+  },[r,id,mode,options.auto,writable])
   const submit=()=>{
     if(!ask||composing.current)return
     const value=input.current?.value??draft
@@ -292,8 +293,8 @@ function Active({r}:{r:Run}){
                 <Flag size={16} fill={r.flags.includes(id)?'currentColor':'none'}/>{r.flags.includes(id)?'Đã đánh dấu':'Xem lại câu'}</button>}
               {!exam&&ask&&r.first[id]&&<b className="again">Lượt thử lại</b>}</div>
             <h1 className="task">{questionFace.task}</h1>
-            <div className={'stimulus '+(questionFace.prompt.length>6?'long':'')} lang="ja">{questionFace.prompt}</div>
-            {ask?questionFace.input?
+            <div className={'stimulus '+(questionFace.prompt.length>6?'long':'')} lang={reverse?'vi':'ja'}>{questionFace.prompt}</div>
+            {ask&&questionFace.input&&
               <label className="response">{q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu tiếng Nhật':'Nhập kana (hiragana / katakana)'}
                 <input key={id} lang="ja" ref={input} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={160}
                   defaultValue={draft} placeholder={q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu':'Nhập kana'}
@@ -301,21 +302,31 @@ function Active({r}:{r:Run}){
                   onCompositionEnd={e=>{composing.current=false;settled.current=performance.now()+220;act({type:'draft',value:e.currentTarget.value})}}
                   onChange={e=>{if(!composing.current)act({type:'draft',value:e.target.value})}}
                   onKeyDown={e=>{if(e.key==='Enter'&&!e.repeat&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229&&!composing.current){e.preventDefault();submit()}}}/>
-              </label>:
-              <div className="options">{r.options[id].map((k,i)=>{
-                const value=q.options.find(o=>o.id===k)!.text
-                return <button key={k} aria-pressed={draft===value} onClick={()=>{
-                  if(r.filter.quiz){armed.current=r.rev+1;act({type:'grade',value})}
-                  else act({type:'draft',value:draft===value?'':value})
+              </label>}
+            {!questionFace.input&&<div className="options">{r.options[id].map((k,i)=>{
+              const option=q.options.find(o=>o.id===k)!
+              const value=option.text,selected=draft===value
+              const correct=!ask&&q.answers.includes(value)
+              const wrong=!ask&&selected&&!correct
+              const reading=reverse&&options.ruby?deck.items.find(x=>x.id===k)?.kana:''
+              return <button key={k} aria-pressed={selected} disabled={!ask}
+                className={correct?'isCorrect':wrong?'isWrong':''}
+                onClick={()=>{
+                  if(exam)act({type:'draft',value:selected?'':value})
+                  else {armed.current=r.rev+1;act({type:'grade',value})}
                 }}>
-                  <span>{String.fromCharCode(65+i)}</span>{value}{draft===value&&<Check size={17}/>}</button>
-              })}</div>:<Feedback q={q} a={latest(r,id)}/>}
+                <span>{String.fromCharCode(65+i)}</span>
+                <bdi lang={reverse?'ja':undefined}>{value}{reading&&reading!==value&&<small>{reading}</small>}</bdi>
+                {wrong?<X size={19} aria-label="Bạn đã chọn sai"/>:correct?<Check size={19} aria-label="Đáp án đúng"/>:selected&&<Check size={17}/>}
+              </button>
+            })}</div>}
+            {!ask&&<Feedback q={q} a={latest(r,id)}/>}
             {exam&&<ExamMap r={r} act={act}/>}
             </div>
             {ask?<div className="runNav">
                 {exam?<button className="textlink" disabled={!r.cursor} onClick={()=>act({type:'goto',index:r.cursor-1})}><ArrowLeft size={17}/>Câu trước</button>:
                   <><button className="textlink" onClick={()=>act({type:'grade',value:''})}>Bỏ qua</button>{q.origins&&<button className="secondary" onClick={()=>act({type:'unknown'})}>Chưa nhớ</button>}</>}
-                {!r.filter.quiz&&<button className="primary" disabled={!exam&&!draft.trim()} onClick={submit}>{exam?(last?'Kiểm tra bài':'Câu tiếp'):'Kiểm tra'}<ArrowRight size={18}/></button>}
+                {(exam||questionFace.input)&&<button className="primary" disabled={!exam&&!draft.trim()} onClick={submit}>{exam?(last?'Kiểm tra bài':'Câu tiếp'):'Kiểm tra'}<ArrowRight size={18}/></button>}
               </div>:<div className="drillActions">
                   {mode==='write'&&latest(r,id)?.verdict!=='right'&&<button className="secondary" onClick={()=>act({type:'retry'})}><RotateCcw size={16}/>Thử lại</button>}
                   <button className="primary" onClick={()=>act({type:'next'})}>{last?'Xem kết quả':'Tiếp theo'}<ArrowRight size={17}/></button></div>

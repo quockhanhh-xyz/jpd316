@@ -12,7 +12,9 @@ import { Row,SearchField,position,fmt,FlipStart,useSessions,useCollections,group
 import { category } from './studySets.ts'
 import { useField } from './navigation.tsx'
 import { classifyBookOrigin,searchLibrary } from './librarySearch.ts'
-import { standard,pool,choose } from './drillPlan.ts'
+import { counts,directions,planQuiz,quizRows,type Direction } from './quizPlan.ts'
+import { OptionSwitch } from './ui.tsx'
+import { standard } from './drillPlan.ts'
 import { createRun } from './drillSession.ts'
 import { Intake } from './shelf.tsx'
 import type { StudyModel } from './pack.ts'
@@ -104,12 +106,45 @@ export function PracticeHub(){
  <QuickList practice/>
  </section></main>
 }
+const preferenceKey='jpd316:quiz'
+function quizPreference():{direction:Direction,count:number}{
+ try{
+  const saved=JSON.parse(localStorage.getItem(preferenceKey)??'null')
+  if(typeof saved?.direction==='string'&&Object.hasOwn(directions,saved.direction)&&counts.includes(saved.count))
+   return {direction:saved.direction,count:saved.count}
+ }catch{/* Preferences are optional on browsers with storage disabled. */}
+ return {direction:'both',count:10}
+}
 function Quiz({m}:{m:StudyModel}){
- const {create}=useDrills(),filter={...standard,quiz:true,count:10}
- const rows=pool(m.bank,filter)
- if(!rows.length)return null
- return <button className="vLine" onClick={()=>{
- const seed=Date.now(),r=createRun(choose(rows,filter,seed),filter,m.deck,seed)
- create(r)
- }}><ListChecks/>Trắc nghiệm<small>{Math.min(10,rows.length)} câu</small><ChevronRight/></button>
+ const {create}=useDrills()
+ const [open,show]=useState(false)
+ const [pref,setPref]=useState(quizPreference)
+ const rows=useMemo(()=>quizRows(m.bank),[m.bank])
+ if(!rows.forward.length)return null
+ const direction=rows.reverse.length?pref.direction:'forward'
+ const available=direction==='both'?rows.forward.length+rows.reverse.length:rows[direction].length
+ const count=pref.count>=available?0:pref.count
+ const save=(next:typeof pref)=>{
+  setPref(next)
+  try{localStorage.setItem(preferenceKey,JSON.stringify(next))}catch{/* Keep the selection for this visit. */}
+ }
+ return <>
+  <button className="vLine" aria-expanded={open} onClick={()=>show(!open)}>
+   <ListChecks/>Trắc nghiệm<small>{count||available} câu</small><ChevronRight/></button>
+  {open&&<section className="quizSetup" aria-label="Thiết lập trắc nghiệm">
+   <fieldset><legend>Chiều luyện tập</legend><div className="quizDirections">
+    {(Object.keys(directions) as Direction[]).map(d=><button key={d} aria-pressed={d===direction}
+      disabled={d!=='forward'&&!rows.reverse.length} onClick={()=>save({...pref,direction:d})}>{directions[d]}</button>)}
+   </div></fieldset>
+   <fieldset><legend>Số lượng câu</legend><div className="quizCounts">
+    {counts.filter(n=>n<available).map(n=><button key={n} aria-pressed={count===n}
+      onClick={()=>save({...pref,count:n})}>{n||'Tất cả'}</button>)}
+   </div></fieldset>
+   <div className="vSpace">Tự chuyển khi trả lời đúng<OptionSwitch name="auto" label="Tự chuyển khi trả lời đúng"/></div>
+   <button className="vPrimary" onClick={()=>{
+    const seed=Date.now(),questions=planQuiz(rows,direction,count,seed)
+    create(createRun(questions,{...standard,quiz:true,count},m.deck,seed))
+   }}>Bắt đầu {count||available} câu <ArrowRight/></button>
+  </section>}
+ </>
 }

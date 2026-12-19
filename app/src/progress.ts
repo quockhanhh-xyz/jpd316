@@ -1,3 +1,4 @@
+import {reversedChoice,reverseChoices} from './quizBank.ts'
 import type {Run,Attempt} from './drillSession.ts'
 import {issueKey} from './drillPlan.ts'
 import {equivalent} from './retry.ts'
@@ -8,7 +9,9 @@ import type {Place} from './model.ts'
 import {hasSourceFilter,matchingRefs,primaryRef,sanitizeFilter,unitMatchesFilter,type SourceFilter} from './sourceFilters.ts'
 
 export function progress(bank:Bank,runs:Run[],track?:Reading,token?:string){
-  const current=new Map(bank.filter(q=>q.approved&&q.skill!=='story').map(q=>[q.id,q]))
+  const hasReverse=runs.some(r=>r.questions.some(q=>q.deckId===bank[0]?.deckId&&reversedChoice(q)))
+  const available=hasReverse?bank.concat(reverseChoices(bank)):bank
+  const current=new Map(available.filter(q=>q.approved&&q.skill!=='story').map(q=>[q.id,q]))
   const eligible=new Set([...current.values()].filter(q=>q.group!=='story').map(q=>q.itemId))
   const tried=new Set<string>(),answered=new Set<string>(token?[]:track?.answered.filter(k=>eligible.has(k)))
   const unknown=new Map<string,{q:Question,a:Attempt}>()
@@ -36,10 +39,10 @@ export function progress(bank:Bank,runs:Run[],track?:Reading,token?:string){
     else {unknown.delete(key);if(wrong.delete(key))fixed.add(key)}
   }
   const weak=new Set([...wrong.keys(),...unknown.keys()])
-  const needs=new Set(bank.filter(q=>weak.has(issueKey(q))).map(q=>q.itemId))
+  const needs=new Set(available.filter(q=>weak.has(issueKey(q))).map(q=>q.itemId))
   const remaining=[...eligible].filter(k=>!answered.has(k))
   const seen=new Set(track?.seen.filter(k=>!k.startsWith('act-')))
-  return {eligible,tried,answered,blank,unknown,wrong,fixed,self,weak,needs,remaining,seen,last}
+  return {available,eligible,tried,answered,blank,unknown,wrong,fixed,self,weak,needs,remaining,seen,last}
 }
 export function journeyFilter(j:Pick<Journey,'source'|'section'|'group'>):SourceFilter{
   return {source:j.source??'',section:j.section??'',group:j.group??''}

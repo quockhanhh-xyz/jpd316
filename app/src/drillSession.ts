@@ -1,3 +1,4 @@
+import {sessionBank} from './quizBank.ts'
 import type {StudySet,Flip} from './studySets.ts'
 import {origin} from './retry.ts'
 import {contextOf,revision,type Bank,type Question} from './demo/drills.ts'
@@ -24,7 +25,8 @@ function signature(rows:Bank,deck:Deck){
   return JSON.stringify([deck.datasetVersion,rows.map(q=>[q,...q.related.map(id=>lines.find(s=>s.id===id)?.ja)])])
 }
 export function compatible(r:Run,bank:Bank,deck:Deck){
-  const rows=r.questions.map(q=>bank.find(x=>x.deckId===q.deckId&&x.id===q.id))
+  const available=sessionBank(bank,r.questions)
+  const rows=r.questions.map(q=>available.find(x=>x.deckId===q.deckId&&x.id===q.id))
   return r.version===(r.questions[0]?.origins?'pack-1':revision)&&rows.length>0&&rows.every(Boolean)&&r.signature===signature(rows as Bank,deck)
     &&r.signature===signature(r.questions,deck)
     &&r.order.every(id=>rows.some(q=>q?.id===id))&&!!r.order[r.cursor]

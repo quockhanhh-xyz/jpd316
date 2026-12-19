@@ -100,7 +100,7 @@ function SettingsPage(){
   const {options,storageFeedback,storageDenied}=useStudy()
   const plan=useResumeTarget()
   const choices=[
-    ['auto','Tự chuyển khi trả lời đúng','Trắc nghiệm chuyển sau 0,6 giây. Các chế độ khác giữ nhịp riêng.'],
+    ['auto','Tự chuyển khi trả lời đúng','Câu chọn đáp án trong Trắc nghiệm và Học có hướng dẫn tự chuyển sau 0,8 giây.'],
     ['dark','Giao diện tối','Dùng nền tối dịu mắt trên mọi màn hình.'],
     ['ruby','Furigana','Hiện cách đọc kana phía trên chữ Hán.'],
     ['vi','Nghĩa Việt','Hiện bản dịch tiếng Việt khi học và tra cứu.']
