@@ -1,10 +1,11 @@
+import {setSchema,flipSchema,validateSets} from './studySets.ts'
 import {archiveLimit,readArchive} from './archive.ts'
 import {mixedBank} from './mix.ts'
 import {repairReferences} from './repair.ts'
 import {waitPractice} from './drillStore.ts'
 import {compress,rebuild,type Delta} from './history.ts'
 import {headSchema,code,pathSchema,draftSchema} from './books.ts'
-import {missionSignature,personalSource,stateSchema,validatePack,studyModel,json,digest,type StudyModel} from './pack.ts'
+import {missionSignature,personalSource,stateSchema,validatePack,historicalModel,studyModel,json,digest,type StudyModel} from './pack.ts'
 import {templates} from './reviewCards.ts'
 import {z} from 'zod'
 import {bookStores,loadOptions,oldStores,openStudy,reviewStores,storeOptions} from './storage.ts'
@@ -19,7 +20,7 @@ import {grade} from './grade.ts'
 
 export const backupLimit=64*1024*1024
 
-const priorStores=[...oldStores,...reviewStores],allStores=[...priorStores,...bookStores]
+const priorStores=[...oldStores,...reviewStores],v5Stores=[...priorStores,...bookStores],allStores=[...v5Stores,'studySets','flips']
 const displayKey='jpd316:display'
 const id=z.string().min(1).max(500)
 const n=z.number().int().nonnegative()
@@ -33,8 +34,8 @@ const mode=z.enum(['cards','guide','write','match','exam'])
 const attempt=z.strictObject({id,run:id,question:id,source:z.literal('free'),mode,when:utc,input:z.string(),key:id,
   context:place,retry:flag,verdict:z.enum(['right','wrong','blank','excluded','known','unknown']),issue:z.string()})
 const run=z.strictObject({
-  id,editions:z.record(id,z.uuid()).optional(),edition:z.uuid().optional(),version:id,rev:n,updated:utc,from:place.optional(),source:z.literal('free'),
-  filter:z.strictObject({mode,groups:ids,skill:id,scope:z.enum(['all','current','weak','stars','errors']),
+  id,cancelled:flag.optional(),editions:z.record(id,z.uuid()).optional(),edition:z.uuid().optional(),version:id,rev:n,updated:utc,from:place.optional(),source:z.literal('free'),
+  filter:z.strictObject({mode,quiz:flag.optional(),collection:id.optional(),decks:ids.optional(),groups:ids,skill:id,scope:z.enum(['all','current','weak','stars','errors']),
     count:n,direction:z.enum(['meaning','reverse','reading']),current:id.optional(),only:ids.optional(),journey:z.uuid().optional()}),
   questions:z.array(z.looseObject({id})).min(1),signature:z.string(),contexts:z.record(id,place),
   order:ids,options:z.record(id,ids),cursor:n,stage:z.enum(['ask','answer','confirm','done']),
@@ -43,7 +44,7 @@ const run=z.strictObject({
 })
 const settings=z.strictObject({id:z.literal('preferences'),rev:n,newLimit:n.nullable(),oldLimit:n.nullable(),
   retention:z.number().gt(0).lt(1),extra:z.iso.date().optional()})
-const session=z.strictObject({id,rev:n,updated:utc,current:id.optional(),cardRev:n.optional(),back:flag,
+const session=z.strictObject({id,cancelled:flag.optional(),rev:n,updated:utc,current:id.optional(),cardRev:n.optional(),back:flag,
   skipped:ids,lastItem:id.optional(),undo:id.optional(),ended:flag})
 const scheduled=z.strictObject({id,semantic:z.string().min(1).max(100000),version:id,rev:n,paused:flag,anchor:id,library:z.literal(library),
   model:z.literal(model),config:z.looseObject({desiredRetention:z.looseObject({1:z.number().gt(0).lt(1)})}),
@@ -118,7 +119,7 @@ function validateMode(r:Run){
     check(same(attempts.map(a=>a.question),r.order.slice(0,attempts.length)))
     if(done||r.stage==='answer'){
       const last=r.attempts.at(-1)
-      check(last&&last.question===id&&last.input===r.drafts[id])
+      check(last&&last.question===id&&(r.cancelled||last.input===r.drafts[id]))
     }
     if(mode==='guide')for(const q of r.questions)check(r.order.filter(k=>k===q.id).length===(['wrong','unknown'].includes(r.first[q.id]?.verdict)?2:1))
   }
@@ -144,7 +145,12 @@ function validateFree(rows:z.infer<typeof full>,demo:Deck,models:Map<string,Stud
         mixed.push(m)
       }
     }
-    const bank=r.editions?mixedBank(mixed):model?.bank??originals
+    // The saved edition can represent either the historical consent rules or the
+    // current per-answer checks. Match the complete bank, never a blend of both.
+    let bank=r.editions?mixedBank(mixed):model?.bank??originals
+    if((model||mixed.length)&&!compatible(r,bank,deck)){
+      bank=model?studyModel(model.book).bank:mixedBank(mixed.map(m=>studyModel(m.book)))
+    }
     check(!r.edition||model)
     check(z.uuid().safeParse(r.id).success)
     check(compatible(r,bank,deck))
@@ -156,6 +162,9 @@ function validateFree(rows:z.infer<typeof full>,demo:Deck,models:Map<string,Stud
     }
     check((r.stage==='done')===!!r.ended&&r.attempts.every(a=>a.when<=r.updated)&&(!r.ended||r.ended<=r.updated))
     check(!r.filter.current||deck.items.some(x=>x.id===r.filter.current))
+    if(r.cancelled)check(!r.ended&&r.attempts.length&&!Object.keys(r.drafts).length&&!r.flipped.length&&!r.flags.length&&!r.selected&&!r.miss)
+    if(r.filter.quiz)check(r.filter.mode==='guide'&&r.questions.every(q=>q.form==='choice'&&q.skill!=='story'))
+    if(r.filter.decks){distinct(r.filter.decks);check(r.editions&&Object.keys(r.editions).every(d=>r.filter.decks?.includes(d))&&r.filter.decks.every(d=>catalog.some(m=>m.deck.id===d)))}
     validateMode(r)
     if(r.from){
       if(model)check(validPlace(model,r.from))
@@ -189,6 +198,8 @@ function validateFree(rows:z.infer<typeof full>,demo:Deck,models:Map<string,Stud
     check(m.events.every(a=>a.key===m.key&&same(a,attempts.get(a.id)))&&m.fixed===(m.events.at(-1)?.verdict==='right'))
   }
   const stars=new Set([...originals,...catalog.flatMap(m=>m.bank)].map(targetKey))
+  for(const m of catalog)for(const u of m.units)stars.add(m.deck.id+'/'+u.id)
+  for(const x of demo.items)stars.add(x.id)
   check(rows.stars.every(s=>stars.has(s.key)))
 }
 // Recomputed FSRS estimates and intervals can differ by a few floating-point
@@ -215,6 +226,7 @@ async function validateSchedule(rows:z.infer<typeof full>){
   }
   const undone=new Set<string>()
   const prior=(s:z.infer<typeof session>)=>{
+    if(s.cancelled)check(s.ended&&!s.current&&!s.undo&&!s.back&&!s.skipped.length)
     check(s.ended||s.current)
     if(s.current)check(ids.has(s.current)&&s.cardRev!==undefined&&cards.some(c=>c.id===s.current&&c.rev>=s.cardRev!))
     distinct(s.skipped)
@@ -264,6 +276,7 @@ async function validateSchedule(rows:z.infer<typeof full>){
 }
 const modern=header.extend({database:z.literal(4),version:z.literal(2),counts:z.record(id,n),versions:z.record(id,id),checksum:z.string()})
 const compact=modern.extend({database:z.literal(5),version:z.literal(3)})
+const extended=compact.extend({database:z.literal(6),version:z.literal(4),display:header.shape.display.extend({auto:flag.optional()})})
 const additions=z.strictObject({heads:z.array(headSchema),reading:z.array(z.strictObject({
   spoken:ids.optional(),written:ids.optional(),drafts:z.array(draftSchema).optional(),journey:pathSchema.optional(),id,place,at:utc,seen:ids,answered:ids}))})
 function validPlace(m:StudyModel,p:z.infer<typeof place>){
@@ -298,22 +311,22 @@ export async function checkArchive(file:Blob,deck:Deck,rescue=false){
 async function inspectBackup(text:string,deck:Deck,repair:boolean,stage:(value:string)=>void,large=false){
   check(new Blob([text]).size<=(large?archiveLimit:backupLimit))
   const raw=json(text)
-  if(large)check(raw?.version===3&&raw?.database===5)
-  const input=raw?.version===3?compact.parse(raw):raw?.version===2?modern.parse(raw):header.parse(raw)
+  if(large)check(raw?.version===3&&raw?.database===5||raw?.version===4&&raw?.database===6)
+  const input=raw?.version===4?extended.parse(raw):raw?.version===3?compact.parse(raw):raw?.version===2?modern.parse(raw):header.parse(raw)
   if(input.version!==1){
     const {checksum,...payload}=input
     check(checksum===await digest(payload)&&same(input.counts,counts(input.stores))&&same(input.versions,versions(input.stores)))
   }
   stage('cấu trúc kho và dữ liệu phiên')
   const stores=input.stores
-  check(same(Object.keys(stores).sort(),[...input.database===2?oldStores:input.database===3?priorStores:allStores].sort()))
+  check(same(Object.keys(stores).sort(),[...input.database===2?oldStores:input.database===3?priorStores:input.database===6?allStores:v5Stores].sort()))
   for(const name of allStores)stores[name]??=[]
   for(const c of stores.cardStates)dates(c)
   for(const e of stores.reviewEvents as {before:unknown,after:unknown,log?:Record<string,unknown>}[]){
     dates(e.before);dates(e.after)
     if(e.log)e.log.reviewTime=parseDates('reviewTime',e.log.reviewTime)
   }
-  const {heads,books,reading,...old}=stores
+  const {heads,books,reading,studySets,flips,...old}=stores
   const rows=full.parse(old)
   for(const table of Object.values(rows))distinct(table.map(x=>'id' in x?x.id:'deck' in x?x.deck:x.key))
   stage('phiên bản học liệu, ghi chú hoặc điểm dừng')
@@ -339,7 +352,7 @@ async function inspectBackup(text:string,deck:Deck,repair:boolean,stage:(value:s
     // No copy of the complete question bank for a note-only revision.
     const key=canonical([b.hash,b.personal,b.archived,b.edits.filter(e=>['kana','vi'].includes(e.field)),
       rows.cardStates.filter(c=>c.id.startsWith(b.id+'/')).map(c=>b.confirmed[c.id.split('/')[5]])])
-    if(needed.has(b.stamp)||!representatives.has(key))models.set(b.stamp,studyModel(b))
+    if(needed.has(b.stamp)||!representatives.has(key))models.set(b.stamp,historicalModel(b))
     representatives.add(key)
   }
   for(const h of extra.heads){
@@ -349,6 +362,10 @@ async function inspectBackup(text:string,deck:Deck,repair:boolean,stage:(value:s
     check(b?.id===h.id&&b.rev===h.rev&&h.rev===revisions.length)
   }
   const all=[...models.values()]
+  stage('bộ học và phiên lật thẻ')
+  const sets=z.array(setSchema).parse(studySets)
+  validateSets(sets,z.array(flipSchema).parse(flips),all)
+  for(const r of rows.runs)if(r.filter.collection&&!r.ended&&!r.cancelled)check(['stars','wrong',...sets.map(s=>s.id)].includes(r.filter.collection))
   for(const r of extra.reading){
     const group=all.filter(m=>m.deck.id===r.id)
     check(group.some(m=>validPlace(m,r.place)))
@@ -374,10 +391,15 @@ async function inspectBackup(text:string,deck:Deck,repair:boolean,stage:(value:s
   }
   stage('thẻ ôn và liên kết tới học liệu')
   const original=templates(deck,makeBank(deck)).result
+  const accepted=new Set<string>()
+  if(rows.cardStates.length)for(const m of all){
+    if(!rows.cardStates.some(c=>m.cards.has(c.id)))continue
+    for(const t of studyModel(m.book).cards.values())if(!t.blocked)accepted.add(t.id+'@'+t.version)
+  }
   if(input.version!==1)for(const c of rows.cardStates){
     check([original,...all.map(m=>m.cards)].some(map=>{
       const t=map.get(c.id)
-      return t&&!t.blocked&&t.semantic===c.semantic&&t.version===c.version&&[original,...all.map(m=>m.cards)].some(x=>x.get(c.id)?.places.some(p=>p.anchor===c.anchor))
+      return t&&(!t.blocked||accepted.has(c.id+'@'+c.version))&&t.semantic===c.semantic&&t.version===c.version&&[original,...all.map(m=>m.cards)].some(x=>x.get(c.id)?.places.some(p=>p.anchor===c.anchor))
     }))
   }
   stage('liên kết luyện lại chưa đủ bằng chứng để sửa')
@@ -392,8 +414,10 @@ export async function checkedFile(text:string,deck:Deck){
   const input=await validateBackup(text,deck,true)
   if(!input.repaired)return {text,input}
   const payload=JSON.parse(text)
-  payload.database=5;payload.version=3
+  payload.database=6;payload.version=4
   payload.stores=input.stores
+  payload.counts=counts(input.stores)
+  payload.versions=versions(input.stores)
   delete payload.checksum
   payload.checksum=await digest(payload)
   const corrected=JSON.stringify(payload)
@@ -423,9 +447,10 @@ export class OversizeBackup extends Error {
 export async function exportProgress(legacy?:2|3|4){
   if(!legacy)await waitPractice()
   const db=await (legacy?oldDatabase(legacy):openStudy())
-  const names=legacy===2?oldStores:legacy===3?priorStores:allStores
+  const names=legacy===2?oldStores:legacy===3?priorStores:legacy===4?v5Stores:allStores
   try{
-    const display=loadOptions()
+    const {dark,ruby,vi}=loadOptions()
+    const display=legacy?{dark,vi,ruby}:loadOptions()
     const stores=await new Promise<Record<string,unknown[]>>((resolve,reject)=>{
       const tx=db.transaction(names)
       let rows:Record<string,unknown[]>
@@ -435,7 +460,7 @@ export async function exportProgress(legacy?:2|3|4){
     })
     if(legacy===4)stores.books=compress(stores.books as StudyModel['book'][])
     const prior=legacy===2||legacy===3
-    const base={format:'jpd316-progress',version:prior?1:3,database:prior?db.version:5,exportedAt:Date.now(),display,stores}
+    const base={format:'jpd316-progress',version:prior?1:legacy?3:4,database:prior?db.version:legacy?5:6,exportedAt:Date.now(),display,stores}
     const payload={...base,versions:prior?{}:versions(stores),counts:counts(stores)}
     const text=JSON.stringify(prior?base:{...payload,checksum:await digest(payload)})
     if(new Blob([text]).size>backupLimit)throw new OversizeBackup(text)

@@ -1,26 +1,27 @@
+import { difference } from './grade.ts'
+import { StarButton } from './quick.tsx'
+import { Check } from 'lucide-react'
+import { instructional } from './learningText.ts'
 import './mix.css'
-import {Annotated} from './annotation.tsx'
-import {progress} from './progress.ts'
-import {useBooks} from './bookContext.tsx'
-import {currentQuestion,safeFrom,origin,exact} from './retry.ts'
-import {deckPath} from './pack.ts'
-import {Personal} from './personal.tsx'
-import {useLayoutEffect} from 'react'
-import {useField} from './navigation.tsx'
-import {Enroll} from './enroll.tsx'
-import {Link, useLocation,useNavigate,useParams} from 'react-router-dom'
-import {ArrowLeft,ArrowRight,BookMarked,CheckCircle2,CornerUpLeft,RotateCcw} from 'lucide-react'
-import {scopedQuestion,sources,sourceStamp,goal,bookNumber} from './mix.ts'
-import {Context,useStudy,Segment,OptionSwitch} from './ui.tsx'
-import {url,type Place} from './model.ts'
-import {useDrills} from './drillContext.tsx'
-import {compatible,createRun,question,totalsFor,type Attempt,type Run} from './drillSession.ts'
-import {issueKey,targetKey,modes,standard,solution,face} from './drillPlan.ts'
-import {ReturnReading,resultPath,runPath} from './drillSetup.tsx'
-import {subjects,skills,type Question} from './demo/drills.ts'
-import {difference} from './grade.ts'
-import {matchKanjiCompound} from './kanjiCard.ts'
-import {shouldCollapseSourceWhy} from './practiceDisplay.ts'
+import { progress } from './progress.ts'
+import { useBooks } from './bookContext.tsx'
+import { currentQuestion,safeFrom,origin,exact } from './retry.ts'
+import { deckPath } from './pack.ts'
+import { Personal } from './personal.tsx'
+import { useLayoutEffect } from 'react'
+import { useField } from './navigation.tsx'
+import { Enroll } from './enroll.tsx'
+import { Link,useLocation,useParams } from 'react-router-dom'
+import { ArrowLeft,ArrowRight,BookMarked,CheckCircle2,RotateCcw } from 'lucide-react'
+import { scopedQuestion,sources,sourceStamp,goal,bookNumber } from './mix.ts'
+import { Context,useStudy,Segment,OptionSwitch } from './ui.tsx'
+import { url,type Place } from './model.ts'
+import { useDrills } from './drillContext.tsx'
+import { compatible,createRun,question,totalsFor,type Attempt,type Run } from './drillSession.ts'
+import { issueKey,targetKey,modes,standard,solution,face } from './drillPlan.ts'
+import { ReturnReading,resultPath,runPath } from './drillSetup.tsx'
+import { subjects,skills,type Question } from './demo/drills.ts'
+import { matchKanjiCompound } from './kanjiCard.ts'
 
 export const outcomes={right:'Chính xác',wrong:'Chưa đúng',blank:'Bỏ trống',excluded:'Cần đối chiếu',known:'Đã nhớ',unknown:'Chưa nhớ'}
 function time(t:number){return new Date(t).toLocaleString('vi-VN')}
@@ -45,35 +46,20 @@ export function WorkedExample({q}:{q:Question}){
   const parts=example?.parts??(example?.ja?[{text:example.ja}]:undefined)
   return example&&parts?<div className="bilingual"><span lang="ja">{parts.map((s,i)=><Segment key={i} part={s}/>)}</span>{options.vi&&<p>{example.vi}</p>}</div>:null
 }
-export function Feedback({q,a,back,context}:{q:Question,a?:Attempt,back:string,context:Place}){
-  const {deck}=useStudy()
-  const {runs,sources:books}=useDrills()
-  const pack=books.find(m=>m.book.id===q.deckId)?.book.pack
-  const {options}=useStudy()
-  const edition=sourceStamp(runs.find(r=>r.id===(a?.run??back.split('/').at(-1))),q.deckId)
-  const i=deck.lesson.activity.dialogue.findIndex(s=>s.id===context.sentence)
-  const line=deck.lesson.activity.dialogue[i]
-  const unit=books.find(m=>m.book.id===q.deckId)?.units.find(x=>x.id===q.itemId)
-  const item=unit??deck.items.find(x=>x.id===q.itemId)
-  const wrong=a?.verdict==='wrong'
-  const option=q.options.find(o=>o.text===a?.input)
-  const diff=wrong&&q.form==='type'?difference(a.input,q.answers[0],q.rule==='kana'):null
-  if(!q.approved||a?.verdict==='excluded')return <p className="callout">Cần đối chiếu. Câu này được loại khỏi điểm và sổ lỗi.</p>
-  return <div className={'explanation '+(wrong?'incorrect':'')}>
-    {q.origins&&<div className="srsActions">Cách đọc <OptionSwitch name="ruby" label="Cách đọc lời giải"/></div>}
-    {a&&<h3>{outcomes[a.verdict]}{wrong&&' · '+a.issue}</h3>}
-    {a?.input&&<p>Bạn trả lời <strong>{a.input}</strong></p>}
-    <p>Đáp án <strong>{q.answers.join(' / ')}</strong></p>
-    {diff&&<div className="diff">{diff.map(([start,change,end],i)=><p key={i}><b>{i?'✓ Cần viết':'× Đã nhập'}</b> <span lang="ja">{start}<mark>{change}</mark>{end}</span></p>)}</div>}
-    {wrong&&option&&<p><Annotated text={option.why} pack={pack} id={q.deckId}/></p>}
-    {q.why&&(shouldCollapseSourceWhy(options)?<details className="sourceWhy"><summary>Giải thích nguồn</summary><p><Annotated text={q.why} id={q.deckId} pack={pack}/></p></details>:<p><Annotated text={q.why} id={q.deckId} pack={pack}/></p>)}
-    {q.origins&&q.options.length>0&&<details><summary>Giải thích các lựa chọn</summary>{q.options.map(o=><p key={o.id}><b>{o.text}</b> · <Annotated text={o.why} id={q.deckId} pack={pack}/></p>)}</details>}
-    {q.skill==='gap'&&<p>Khôi phục mẫu đã học. Cách diễn đạt khác vẫn có thể tự nhiên dù nằm ngoài đáp án của lượt này.</p>}
-    {q.origins&&<Personal id={q.itemId}/>}<Enroll items={[q.itemId]} anchor={context.anchor}/>
-    {item&&<p className="answerTerm">{item.kind==='kanji'&&(q.skill==='reading'||q.skill==='part')?'Nghĩa của chữ ':''}<strong lang="ja">{item.ja}</strong> {item.kind!=='kanji'&&item.kana&&<span lang="ja">{item.kana} · </span>}{item.vi}</p>}
-    <WorkedExample q={q}/>
-    {line&&<div className="sourceQuote"><p lang="ja">{line.parts.map((s,i)=><Segment key={i} part={s}/>)}</p>{options.vi&&<p>{line.vi}</p>}
-      <Link className="textlink" to={url(context)} state={{backKey:window.history.state?.key,returnTo:back,returnQuestion:q.id,edition,focus:'origin'}}><CornerUpLeft size={15}/>{q.origins?'Về mục gốc':'Về tin '+(i+1)}</Link></div>}
+export function Feedback({q,a}:{q:Question,a?:Attempt}){
+  if(!q.approved||a?.verdict==='excluded')return <div className="explanation" role="status">Đáp án đã thay đổi. Câu này không tính điểm.</div>
+  if(!a||a.verdict==='known'||a.verdict==='unknown')return <div className="explanation" role="status">{a?outcomes[a.verdict]:'Chưa đánh giá'}</div>
+  if(a.verdict==='right')return <div className="explanation" role="status"><Check aria-hidden="true"/> Chính xác</div>
+  const choice=q.options.find(o=>o.text===a.input)
+  const why=q.answers[0]==='における'&&q.prompt.includes('説明会')?'Đứng trước danh từ 説明会.':instructional(choice?.why)
+  const reason=choice?why.replace(/^Đó là nghĩa của /u,()=>'“'+choice.text+'” là nghĩa của '):why
+  const diff=a.verdict==='wrong'&&q.form==='type'&&a.input.length<64?difference(a.input,q.answers[0],q.rule==='kana'):null
+  return <div className="explanation incorrect">
+    <div role="status"><strong>{a.verdict==='blank'?'Đã bỏ qua':'Chưa đúng'}</strong> · {diff?<span lang="ja"><mark>{diff[0][1]}</mark> → <b>{diff[1][0]}<mark>{diff[1][1]}</mark>{diff[1][2]}</b></span>:<b>{q.answers[0]}</b>}
+      {a.issue?.startsWith('Cần viết')&&<span> {a.issue}.</span>}
+      {reason&&<p className="vAnswerWhy">{reason}</p>}
+    </div>
+    {q.answers.length>1&&<details><summary>Đáp án khác</summary>{q.answers.slice(1).join(' / ')}</details>}
   </div>
 }
 function useRetry(){
@@ -81,7 +67,7 @@ function useRetry(){
   const {bank,create,runs}=useDrills()
   const {models}=useBooks()
   const active=models.find(x=>x.deck.id===deck.id)
-  const navigate=useNavigate()
+
   return (events:Attempt[],parent?:string,from?:Place)=>{
     if(events.some(e=>runs.find(r=>r.id===e.run)?.editions)){
       const kept=new Map<string,Question>(),links:Record<string,Place>={}
@@ -95,7 +81,7 @@ function useRetry(){
       const rows=[...kept.values()]
       if(!rows.length)return
       const r=createRun(rows,{...standard,mode:rows.every(q=>q.form==='type')?'write':'guide',scope:'errors',only:rows.map(q=>q.id),count:0},deck,Date.now(),undefined,parent,links)
-      r.editions=sources(rows,models);create(r);navigate(runPath(r.id));return
+      r.editions=sources(rows,models);create(r);return
     }
     const rows=events.map(e=>currentQuestion(runs.find(r=>r.id===e.run),e.question,active?.bank??bank)).filter((x):x is Question=>!!x)
       .filter((x,i,list)=>list.findIndex(q=>q.id===x.id||x.equivalent&&x.equivalent===q.equivalent)===i)
@@ -106,18 +92,17 @@ function useRetry(){
     const r=createRun(rows,{...standard,...journey&&events.every(e=>runs.find(r=>r.id===e.run)?.filter.journey===journey)?{journey}:{},mode:rows.every(q=>q.form==='type')?'write':'guide',scope:'errors',only:ids,count:0},
       active?.deck??deck,Date.now(),active?safeFrom(active,from??saved)??origin(rows[0],contexts[rows[0].id]):from??saved,parent,contexts)
     const moved=rows.some(q=>!exact(contexts[q.id],r.contexts[q.id]))
-    create(r);navigate(runPath(r.id),{state:{moved}})
+    create(r,moved)
   }
 }
 function Detail({r,q}:{r:Run,q:Question}){
-  const session=useStudy(),{sources:books,star,stars}=useDrills()
+  const session=useStudy(),{sources:books}=useDrills()
   const source=books.find(m=>m.deck.id===q.deckId)
   const key=targetKey(q)
   const a=r.first[q.id]
   const retries=r.attempts.filter(e=>e.question===q.id&&e.retry)
   const prompt=face(q,r.filter)
   const card=r.filter.mode==='cards'
-  const back=resultPath(r.id)
   const reveal= useLocation().state?.returnQuestion===q.id
   useLayoutEffect(()=>{if(reveal)document.querySelector('.reviewItem[open]')?.scrollIntoView({block:'nearest'})},[reveal])
   return <details open={reveal||undefined} className="reviewItem card">
@@ -126,8 +111,8 @@ function Detail({r,q}:{r:Run,q:Question}){
     <div className="reviewBody">{q.group!=='story'&&<p>{prompt.task}</p>}
       {card&&<p>Mặt sau · {solution(q,r.filter)}</p>}
       <Context.Provider value={source&&r.editions?{...session,deck:source.deck}:session}>
-        {r.editions&&<button className="textlink" aria-pressed={stars.includes(key)} onClick={()=>star(key)}>{stars.includes(key)?'Bỏ sao':'Đánh dấu sao'}</button>}
-        <Feedback q={q} a={a} back={back} context={r.contexts[q.id]}/>
+        <StarButton id={key}/>
+        {a?.verdict!=='right'&&!card&&<Feedback q={q} a={a}/>}
       </Context.Provider>
       {retries.map((e,i)=><p key={e.id}>Làm lại {i+1} · {e.input||(e.verdict==='unknown'?'Chưa nhớ':'Bỏ qua')} · {outcomes[e.verdict]}</p>)}
     </div>
@@ -194,7 +179,7 @@ export function Results(){
 }
 export function ErrorBook(){
   const {errors,bank,runs}=useDrills()
-  const {deck,options}=useStudy()
+  const {deck}=useStudy()
   const {search:params,state:filters}=useLocation()
   const groupParams=new URLSearchParams(params)
   const uncertain=[...progress(bank,runs).unknown.values()]
@@ -222,8 +207,8 @@ export function ErrorBook(){
     <p className="lead">Xem từng lần trả lời và luyện lại theo kỹ năng. Dấu sao và thẻ Chưa nhớ được giữ riêng.</p>
     <section className="card errorTools"><input type="search" aria-label="Tìm lỗi" placeholder="Tìm đề hoặc câu trả lời" value={query} onChange={e=>search(e.target.value)}/>
       <div className="filters">
-        <label>Loại kiến thức<select aria-label="Loại kiến thức" value={group} onChange={e=>groupBy(e.target.value)}><option value="">Tất cả loại</option>{Object.entries(subjects).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-        <label>Kỹ năng<select value={skill} onChange={e=>setSkill(e.target.value)}><option value="">Tất cả kỹ năng</option>{Object.entries(skills).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+        <label>Loại kiến thức<select aria-label="Loại kiến thức" value={group} onChange={e=>groupBy(e.target.value)}><option value="">Tất cả loại</option>{Object.entries(subjects).filter(([k])=>k!=='story').map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+        <label>Kỹ năng<select value={skill} onChange={e=>setSkill(e.target.value)}><option value="">Tất cả kỹ năng</option>{Object.entries(skills).filter(([k])=>k!=='story').map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
         <label>Loại lỗi<select value={type} onChange={e=>setType(e.target.value)}><option value="">Tất cả lỗi</option>{[...new Set(rows.flatMap(x=>x.wrongs.map(e=>e.issue)))].map(k=><option key={k}>{k}</option>)}</select></label>
         <label>Trạng thái<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">Tất cả trạng thái</option><option value="unknown">Chưa nhớ</option><option value="weak">Cần luyện lại</option><option value="fixed">Đã sửa</option></select></label>
       </div>
@@ -235,7 +220,7 @@ export function ErrorBook(){
       <button className="primary" onClick={()=>retry(forget.map(x=>x.a))}>Luyện mục chưa nhớ ({forget.length})</button>
       {forget.map(({q,a})=><p key={a.key}><b>{q.prompt}</b> · {skills[q.skill]} · {a.mode==='cards'?'Tự đánh giá thẻ':'Tự đánh dấu'}
         <button className="textlink" onClick={()=>retry([a])}>Thử lại</button>
-        <Link className="textlink" to={url(a.context)} state={{backKey:window.history.state?.key,returnTo:deckPath(deck.id,'/errors')+params,edition:sourceStamp(runs.find(r=>r.id===a.run),a.context.deck),unknown:true}}>Về ngữ cảnh</Link></p>)}</section>}
+        <Link className="textlink" to={url(a.context)} state={{backKey:window.history.state?.key,returnTo:deckPath(deck.id,'/errors')+params,edition:sourceStamp(runs.find(r=>r.id===a.run),a.context.deck),unknown:true}}>Xem mục</Link></p>)}</section>}
     {!visible.length&&!forget.length&&<p className="empty">Chưa có lỗi phù hợp với bộ lọc.</p>}
     {visible.map(x=>{
       const {q}=x
@@ -247,13 +232,11 @@ export function ErrorBook(){
         <p>{q.task}</p>
         <p className="muted">Sai {x.wrongs.length} lần · {lastWrong.issue} · {time(lastWrong.when)}</p>
         <p>Đã nhập <del>{lastWrong.input}</del> · Đáp án <b>{q.answers.join(' / ')}</b></p>
-        {q.why&&(shouldCollapseSourceWhy(options)?<details className="sourceWhy"><summary>Giải thích nguồn</summary><p><Annotated text={q.why} id={q.deckId}/></p></details>:<p><Annotated text={q.why} id={q.deckId}/></p>)}
-        {q.origins&&q.options.length>0&&<details><summary>Giải thích các lựa chọn</summary>{q.options.map(o=><p key={o.id}><b>{o.text}</b> · <Annotated text={o.why} id={q.deckId}/></p>)}</details>}
-    {q.skill==='gap'&&<p>Khôi phục mẫu đã học. Cách diễn đạt khác vẫn có thể tự nhiên dù nằm ngoài đáp án của lượt này.</p>}
+        <StarButton id={targetKey(q)}/>
     {q.origins&&<Personal id={q.itemId}/>}<Enroll items={[q.itemId]} anchor={x.last.context.anchor}/>
         <details open={x.events.length<=3}><summary>Lịch sử ({x.events.length})</summary>
           {x.events.map(e=><div className="event" key={e.id}><span>{modes[e.mode]} · {time(e.when)}</span>
-            <b>{e.input} · {outcomes[e.verdict]}</b><Link className="textlink" to={url(e.context)} state={{backKey:window.history.state?.key,returnTo:deckPath(deck.id,'/errors')+params,edition:sourceStamp(runs.find(r=>r.id===e.run),e.context.deck),returnQuestion:e.question,focus:'origin'}}>{q.origins?'Về mục gốc':'Về tin '+(deck.lesson.activity.dialogue.findIndex(s=>s.id===e.context.sentence)+1)}</Link></div>)}
+            <b>{e.input} · {outcomes[e.verdict]}</b><Link className="textlink" to={url(e.context)} state={{backKey:window.history.state?.key,returnTo:deckPath(deck.id,'/errors')+params,edition:sourceStamp(runs.find(r=>r.id===e.run),e.context.deck),returnQuestion:e.question,focus:'origin'}}>Xem mục</Link></div>)}
         </details>
       </section>
     })}

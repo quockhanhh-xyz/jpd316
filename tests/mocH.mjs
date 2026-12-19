@@ -150,22 +150,12 @@ async function openWb1Handoff(page){
   await page.goto(root+'#/study/jp-l01')
   await waitReady(page,'.bookTabs')
   await page.locator('.bookTabs a',{hasText:'Từ vựng'}).click()
-  await waitReady(page,'.sourcePrimary')
-  await page.locator('.sourcePrimary').selectOption('w')
-  await page.waitForTimeout(50)
-  if(await page.locator('.filterFields select[aria-label="Nhóm"]').isVisible()){
-    await page.locator('.filterFields select[aria-label="Nhóm"]').selectOption('1')
-  }else{
-    await page.locator('.filterTriggerBtn').click()
-    if(await page.locator('.filterSheet[open]').count()){
-      await page.locator('.filterSheet select[aria-label="Nhóm"]').selectOption('1')
-      await page.getByRole('button',{name:'Áp dụng'}).click()
-    }else{
-      await waitReady(page,'.filterFields select[aria-label="Nhóm"]')
-      await page.locator('.filterFields select[aria-label="Nhóm"]').selectOption('1')
-    }
-  }
-  await page.waitForTimeout(60)
+  await page.getByRole('button',{name:'Bộ lọc',exact:true}).click()
+  await page.locator('dialog').getByLabel('Nguồn').selectOption('w')
+  await page.locator('dialog').getByLabel('Nhóm').selectOption('1')
+  await page.getByRole('button',{name:'Áp dụng'}).click()
+  await page.locator('.vPractice',{hasText:'3 mục · 7 câu'}).waitFor()
+  assert.equal(await page.locator('[data-unit]').count(),12)
 }
 
 try{
@@ -173,7 +163,7 @@ try{
   {
     const {ctx,page}=await newContext()
     await page.goto(root+'#/')
-    await waitReady(page,'.chapter')
+    await waitReady(page,'.vHero')
 
     const matrix=[]
     for(const w of [739,740,741,750,760,761,768]){
@@ -189,17 +179,17 @@ try{
       await assertNoOverflow(page,`H1.1 ${w}x${h}`)
 
       const geom=await page.evaluate(()=>{
-        const nav=document.querySelector('.bar nav')?.getBoundingClientRect()
+        const nav=document.querySelector('.vBar nav')?.getBoundingClientRect()
         const trail=document.querySelector('.bookTrail')?.getBoundingClientRect()
         return {
           navBottom:nav?Math.round(nav.bottom):0,
           trailTop:trail?Math.round(trail.top):0,
-          overlap:nav&&trail?Math.max(0,Math.round(nav.bottom-trail.top)):0
+          overlap:nav&&trail?Math.max(0,Math.round(Math.min(nav.bottom,trail.bottom)-Math.max(nav.top,trail.top))):0
         }
       })
       assert.equal(geom.overlap,0,`H1.1 overlap ${geom.overlap}px at ${w}x${h} (navBottom=${geom.navBottom}, trailTop=${geom.trailTop})`)
-      for(let i=0;i<4;i++){
-        await assertHit(page,'.bar nav a',`H1.1 nav[${i}] at ${w}x${h}`,{index:i,minHeight:36,minWidth:40})
+      for(let i=0;i<5;i++){
+        await assertHit(page,'.vBar nav a',`H1.1 nav[${i}] at ${w}x${h}`,{index:i,minHeight:36,minWidth:40})
       }
       const doiBai=await assertHit(page,'.bookTrail a',`H1.1 Đổi bài at ${w}x${h}`,{minHeight:30,minWidth:44})
       report.h1_1_matrix.push({w,h,overlap:geom.overlap,navBottom:geom.navBottom,trailTop:geom.trailTop,doiBaiTop:doiBai.top})
@@ -215,7 +205,7 @@ try{
       await waitReady(page,'.bookTrail a')
       const hit=await assertHit(page,'.bookTrail a',`H1.1 real click ${w}x${h}`,{minHeight:30,minWidth:44})
       await page.mouse.click(hit.cx,hit.cy)
-      await waitReady(page,'.choices')
+      await waitReady(page,'.vChoose')
       assert.equal(new URL(page.url()).hash,'#/choose-practice',`Coordinate click on Đổi bài at ${w}x${h} must land on #/choose-practice`)
       await page.goBack()
       await waitReady(page,'.configuration')
@@ -223,7 +213,7 @@ try{
       // Enter key check
       await page.locator('.bookTrail a').focus()
       await page.keyboard.press('Enter')
-      await waitReady(page,'.choices')
+      await waitReady(page,'.vChoose')
       assert.equal(new URL(page.url()).hash,'#/choose-practice',`Enter on Đổi bài at ${w}x${h} must land on #/choose-practice`)
       await page.goBack()
       await waitReady(page,'.configuration')
@@ -237,8 +227,8 @@ try{
         await page.goto(root+route)
         await waitReady(page,'main')
         await assertNoOverflow(page,`H1.1 ${route} ${w}x${h}`)
-        for(let i=0;i<4;i++){
-          await assertHit(page,'.bar nav a',`H1.1 ${route} nav[${i}] ${w}x${h}`,{index:i,minHeight:36,minWidth:40})
+        for(let i=0;i<5;i++){
+          await assertHit(page,'.vBar nav a',`H1.1 ${route} nav[${i}] ${w}x${h}`,{index:i,minHeight:36,minWidth:40})
         }
       }
     }
@@ -262,7 +252,7 @@ try{
     const zp=zctx.pages()[0]??await zctx.newPage()
     zp.setDefaultTimeout(15000)
     await zp.goto(root+'#/')
-    await waitReady(zp,'.chapter')
+    await waitReady(zp,'.vHero')
     await zp.goto(root+'#/practice/jp-l01')
     await waitReady(zp,'.bookTrail a')
     const meta=await zp.evaluate(()=>({iw:window.innerWidth,ih:window.innerHeight,dpr:window.devicePixelRatio}))
@@ -271,7 +261,7 @@ try{
     const hit=await assertHit(zp,'.bookTrail a',`Real Chrome zoom ${pct}% Đổi bài`,{minHeight:30,minWidth:44})
     if(pct===200)await shot(zp,'h1-1-real-zoom-200')
     await zp.mouse.click(hit.cx,hit.cy)
-    await waitReady(zp,'.choices')
+    await waitReady(zp,'.vChoose')
     assert.equal(new URL(zp.url()).hash,'#/choose-practice',`Zoom ${pct}% click Đổi bài must open #/choose-practice`)
     report.h1_1_zoom[`zoom_${pct}`]={...meta,landed:'#/choose-practice',doiBaiTop:hit.top}
     await zctx.close()
@@ -282,13 +272,13 @@ try{
   {
     const {ctx,page}=await newContext()
     await page.goto(root+'#/')
-    await waitReady(page,'.chapter')
+    await waitReady(page,'.vHero')
 
     // H1.2a: Short-viewport Setup (844x390 must fit WB1/single/mix BEFORE scroll; 683x384 & 674x336 measure before & after scroll)
     for(const [w,h] of [[844,390],[683,384],[674,336]]){
       await page.setViewportSize({width:w,height:h})
       await openWb1Handoff(page)
-      await page.locator('.practiceScopeBtn').click()
+      await page.locator('.vPractice').click()
       await waitReady(page,'[data-start-practice]')
       await page.evaluate(()=>window.scrollTo(0,0))
       const beforeRect=await page.locator('[data-start-practice]').evaluate(el=>{
@@ -336,34 +326,31 @@ try{
     await page.goto(root+'#/study/jp-l01')
     await waitReady(page,'.bookTabs')
     await page.locator('.bookTabs a',{hasText:'Từ vựng'}).click()
-    await waitReady(page,'.filterTriggerBtn')
-    await page.locator('.filterTriggerBtn').click()
-    await waitReady(page,'.filterSheet[open]')
-    await assertHit(page,'.filterSheet .filterSheetHead button.icon','filterSheet X at 568x320',{minHeight:36,minWidth:36,insideModal:true})
-    await assertHit(page,'.filterSheet .filterSheetActions button.primary','filterSheet Áp dụng at 568x320',{minHeight:44,minWidth:44,insideModal:true})
+    const filter=page.getByRole('button',{name:'Bộ lọc',exact:true})
+    await filter.click()
+    await waitReady(page,'.vDialog[open]')
+    await assertHit(page,'.vDialog .vSpace button.icon','filterSheet X at 568x320',{minHeight:36,minWidth:36,insideModal:true})
+    await assertHit(page,'.vDialog .vTools button.vPrimary','filterSheet Áp dụng at 568x320',{minHeight:44,minWidth:44,insideModal:true})
     await page.keyboard.press('Escape')
-    await page.locator('.filterSheet[open]').waitFor({state:'detached'})
-    assert.ok(await page.evaluate(()=>document.activeElement?.classList.contains('filterTriggerBtn')))
+    await page.locator('.vDialog[open]').waitFor({state:'detached'})
+    assert.ok(await filter.evaluate(el=>el===document.activeElement))
 
     // 3) Enroll Bài 11 米国 & check .enrollBox + .srsHelpDialog at 844x390, 674x336, 568x320
     await page.setViewportSize({width:1366,height:768})
     await page.goto(root+'#/study/jp-l11')
     await waitReady(page,'.bookTabs')
     await page.locator('.bookTabs a',{hasText:'Kanji'}).click()
-    await waitReady(page,'.studySearchWrap input')
-    await page.locator('.studySearchWrap input').fill('米国')
+    await waitReady(page,'.vSearch input')
+    await page.locator('.vSearch input').fill('米国')
     await page.locator('[data-unit]').first().click()
-    await waitReady(page,'[data-item] .verify summary')
-    await page.locator('[data-item] .verify summary').click()
-    await page.locator('[data-item] .verify .secondary').first().click()
-    await page.locator('[data-item] .verify .secondary').waitFor({state:'detached'})
+    await waitReady(page,'.vEntry')
     await page.setViewportSize({width:674,height:336})
-    await page.getByRole('button',{name:'Đưa vào lịch ôn'}).click()
-    await waitReady(page,'.enrollBox[open]')
-    await assertHit(page,'.enrollBox .titleLine button.icon','enrollBox X at 674x336',{minHeight:36,minWidth:36,insideModal:true})
+    await page.getByRole('button',{name:'Chọn kỹ năng'}).click()
+    await waitReady(page,'.vDialog[open]')
+    await assertHit(page,'.vDialog .vSpace button.icon','enrollBox X at 674x336',{minHeight:36,minWidth:36,insideModal:true})
     await page.locator('.enrollList label').filter({hasText:'Cách đọc cả từ'}).first().locator('input').check()
-    await page.locator('.enrollBox button.primary').scrollIntoViewIfNeeded()
-    await page.locator('.enrollBox button.primary').click()
+    await page.locator('.vDialog button.vPrimary').scrollIntoViewIfNeeded()
+    await page.locator('.vDialog button.vPrimary').click()
     await waitReady(page,'.enrollDone a')
     await page.locator('.enrollDone a').click()
     await waitReady(page,'.srsHero')
@@ -436,12 +423,12 @@ try{
     // Search input shrink check on Library
     await page.setViewportSize({width:390,height:844})
     await page.goto(root+'#/library')
-    await waitReady(page,'.libInputWrap input')
-    await page.locator('.libInputWrap input').focus()
+    await waitReady(page,'.vSearch input')
+    await page.locator('.vSearch input').focus()
     await page.keyboard.type('日')
     await page.setViewportSize({width:390,height:360})
     await page.waitForTimeout(90)
-    const libInView=await page.locator('.libInputWrap input').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=window.innerHeight&&document.activeElement===el})
+    const libInView=await page.locator('.vSearch input').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=window.innerHeight&&document.activeElement===el})
     assert.equal(libInView,true,'Library search input must stay visible & focused on shrink')
 
     await ctx.close()
@@ -452,7 +439,7 @@ try{
   {
     const {ctx,page}=await newContext({viewport:{width:1366,height:768}})
     await page.goto(root+'#/')
-    await waitReady(page,'.chapter')
+    await waitReady(page,'.vHero')
 
     // H3.1: 5 timed motion traces (~0, 80, 200, 350 ms)
     const sampleTimes=async(triggerFn,probeFn)=>{
@@ -507,14 +494,11 @@ try{
     await page.goto(root+'#/study/jp-l11')
     await waitReady(page,'.bookTabs')
     await page.locator('.bookTabs a',{hasText:'Kanji'}).click()
-    await waitReady(page,'.studySearchWrap input')
-    await page.locator('.studySearchWrap input').fill('米国')
+    await waitReady(page,'.vSearch input')
+    await page.locator('.vSearch input').fill('米国')
     await page.locator('[data-unit]').first().click()
-    await waitReady(page,'[data-item] .verify summary')
-    await page.locator('[data-item] .verify summary').click()
-    await page.locator('[data-item] .verify .secondary').first().click()
-    await page.locator('[data-item] .verify .secondary').waitFor({state:'detached'})
-    await page.getByRole('button',{name:'Đưa vào lịch ôn'}).click()
+    await waitReady(page,'.vEntry')
+    await page.getByRole('button',{name:'Chọn kỹ năng'}).click()
     await page.locator('.enrollList label').filter({hasText:'Cách đọc cả từ'}).first().locator('input').check()
     await page.getByRole('button',{name:'Lưu lựa chọn (1)'}).click()
     await page.locator('.enrollDone a').click()
@@ -552,7 +536,7 @@ try{
       bodyBg:getComputedStyle(document.body).backgroundColor
     }))
     assert.equal(darkState.htmlDark,true,'html.dark must apply synchronously on dark reload')
-    assert.equal(darkState.bodyBg,'rgb(17, 27, 27)','body background must be dark immediately on reload without light flash')
+    assert.equal(darkState.bodyBg,'rgb(16, 29, 26)','body background must be dark immediately on reload without light flash')
     report.h3_dark_reload=darkState
 
     // H4 Legacy bridges (#/reader/w/198, s/27, k/108, w/999) + zero scan images fetched
@@ -569,7 +553,7 @@ try{
       await page.evaluate((dark)=>localStorage.setItem('jpd316:display',JSON.stringify({dark,vi:true,ruby:true})),theme==='dark')
       await page.goto(root+'#/')
       await page.reload()
-      await waitReady(page,'.homeHero')
+      await waitReady(page,'.vHero')
       return page.evaluate(()=>{
         const parse=(rgb)=>{const m=rgb.match(/\d+/g);return m?m.slice(0,3).map(Number):[0,0,0]}
         const lum=([r,g,b])=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4};return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b)}
@@ -641,9 +625,9 @@ try{
       const med=arr=>[...arr].sort((a,b)=>a-b)[1]
       return {cold,warm,medianColdMs:med(cold.map(x=>x.ms)),medianWarmMs:med(warm.map(x=>x.ms))}
     }
-    report.h5_perf.bareToLesson1=await measureEntry('','.scriptLine',1)
-    report.h5_perf.shelf20=await measureEntry('#/','.chapter',20)
-    assert.equal(report.h5_perf.bareToLesson1.cold.some(x=>x.hasPng),false,'Bare URL entry must not fetch station.png')
+    report.h5_perf.home=await measureEntry('','.vHero',1)
+    report.h5_perf.shelf20=await measureEntry('#/library','.chapter',20)
+    assert.equal(report.h5_perf.home.cold.some(x=>x.hasPng),false,'Bare URL entry must not fetch station.png')
     assert.equal(report.h5_perf.shelf20.cold.some(x=>x.hasPng),false,'Shelf entry must not fetch station.png')
 
     // Measure exact JS & CSS gzip bytes in dist/assets
@@ -656,7 +640,7 @@ try{
       else if(n.endsWith('.css')){cssGzip+=gzipSync(buf).length;cssFiles++}
     }
     report.h5_bundle={jsFiles,jsGzipBytes:jsGzip,cssFiles,cssGzipBytes:cssGzip}
-    console.log('PASS H5-perf:',{bareCold:report.h5_perf.bareToLesson1.medianColdMs,bareWarm:report.h5_perf.bareToLesson1.medianWarmMs,shelfCold:report.h5_perf.shelf20.medianColdMs,shelfWarm:report.h5_perf.shelf20.medianWarmMs,jsGzip,cssGzip})
+    console.log('PASS H5-perf:',{bareCold:report.h5_perf.home.medianColdMs,bareWarm:report.h5_perf.home.medianWarmMs,shelfCold:report.h5_perf.shelf20.medianColdMs,shelfWarm:report.h5_perf.shelf20.medianWarmMs,jsGzip,cssGzip})
   }
 
   assert.deepEqual(failures,[],'Expected zero console/page/external network errors: '+failures.join('; '))

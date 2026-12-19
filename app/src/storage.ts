@@ -1,11 +1,11 @@
 import {compress} from './history.ts'
 import type {Place} from './model.ts'
 
-export type Options = {dark:boolean, ruby:boolean, vi:boolean}
-export const defaults:Options={dark:false,ruby:true,vi:true}
+export type Options = {dark:boolean, ruby:boolean, vi:boolean,auto?:boolean}
+export const defaults:Options={dark:false,ruby:true,vi:true,auto:true}
 export function loadOptions():Options{
   const saved=JSON.parse(localStorage.getItem('jpd316:display')??'{}')
-  return {dark:saved?.dark===true,ruby:saved?.ruby!==false,vi:saved?.vi!==false}
+  return {dark:saved?.dark===true,ruby:saved?.ruby!==false,vi:saved?.vi!==false,auto:saved?.auto!==false}
 }
 export function storeOptions(o:Options){localStorage.setItem('jpd316:display',JSON.stringify(o))}
 export const oldStores=['sessions','runs','attempts','mistakes','stars']
@@ -14,9 +14,10 @@ export const bookStores=['books','heads','reading']
 let connection:Promise<IDBDatabase>|undefined
 export function openStudy(){
   return connection??=new Promise<IDBDatabase>((resolve,reject)=>{
-    const req=indexedDB.open('jpd316-study',5)
+    const req=indexedDB.open('jpd316-study',6)
     req.onupgradeneeded=e=>{
       const db=req.result
+      if(e.oldVersion<6){db.createObjectStore('studySets',{keyPath:'id'});db.createObjectStore('flips',{keyPath:'id'})}
       if(e.oldVersion<1)db.createObjectStore('sessions',{keyPath:'deck'})
       if(e.oldVersion<2){
         db.createObjectStore('runs',{keyPath:'id'})

@@ -20,14 +20,13 @@ export async function batch(api){
  const model=(s,id)=>studyModel(rebuild(s.books,true).find(b=>b.stamp===s.heads.find(h=>h.id===id).stamp))
 
  const enroll=async()=>{
-   await f('.verify summary').first().click();await f('.verify .secondary').first().click()
-   await f('.verify .secondary').first().waitFor({state:'detached'})
-   await click('Đưa vào lịch ôn')
+   assert.equal(await f('.verify').count(),0)
+   await click('Chọn kỹ năng')
    await f('.enrollList label').filter({hasText:'Cách đọc cả từ'}).first().locator('input').check()
-   await click('Lưu lựa chọn (1)');await ready('.enrollDone');await click('Đóng lựa chọn')
+   await click('Lưu lựa chọn (1)');await ready('.enrollDone');await click('Đóng')
  }
  const learn=async q=>{
-   await visit(url(q.origins[0]),'.gloss');await link('Tự nhớ mục này');await f('[data-start-practice]').click()
+   await visit(url(q.origins[0]),'.gloss');await link('Luyện mục này');await f('[data-start-practice]').click()
    if(await f('.configuration .callout').count())await f('[data-start-practice]').click()
    await ready('.response input')
  }
@@ -70,7 +69,7 @@ export async function batch(api){
    await use()
    await visit('/import','.batch')
    const fresh=await snap()
-   assert.equal(Object.keys(fresh).length,12)
+   assert.equal(Object.keys(fresh).length,14)
    await f('.batch input').setInputFiles([...seeds,seeds[0]].map(file))
    await ready('.batch [role=alert]');await sameStores(fresh)
    await show([file(seeds[0]),file(stub(1,2))])
@@ -124,7 +123,7 @@ export async function batch(api){
    await show([file(stub(1))]);await incoming(three)
    await use()
    await api.open(file(stub(1)))
-   await f('.scriptLine a').click();await click('Ghi chú và chỉnh sửa')
+   await f('.wordList a').first().click();await click('Ghi chú và chỉnh sửa')
    await api.page.getByRole('textbox',{name:'Diễn giải',exact:true}).fill('Hoa trong luống.')
    await click('Lưu chỉnh sửa');await ready('.privateEdit .textlink')
    const edited=await snap()
@@ -138,8 +137,8 @@ export async function batch(api){
    await use()
    await measure('20 preview',()=>show(seeds.toReversed().map(file)))
    await measure('20 save',()=>commit(20))
-   await visit('/library','.shelfEntry')
-   assert.deepEqual(await f('.shelfEntry h2').allTextContents(),seeds.map(x=>x.title))
+   await visit('/library','.chapter')
+   assert.deepEqual(await f('.chapter a.lessonName b').allTextContents(),seeds.map(x=>x.title))
    const all=await snap()
    assert.equal(all.cardStates.length,0)
    const backup=await exportFile()

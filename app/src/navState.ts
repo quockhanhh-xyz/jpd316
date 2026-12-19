@@ -57,10 +57,10 @@ export function resolveHeaderNav(input:{
   let activeSection:NavSection='none'
   if(pathname==='/'||pathname==='')activeSection='home'
   else if(section==='library'||section==='import'||section==='reader')activeSection='library'
-  else if(section==='choose-practice'||section==='mix'||section==='practice'||section==='results'||section==='errors'||section==='again')activeSection='practice'
+  else if(section==='choose-practice'||section==='mix'||section==='practice'||section==='results'||section==='errors'||section==='again'||section==='sessions')activeSection='practice'
   else if(section==='review')activeSection='review'
   else if(section==='settings'||section==='data'||section.startsWith('backup-'))activeSection='settings'
-  else if(section==='study'||section==='learn')activeSection='none'
+  else if(section==='study'||section==='learn')activeSection='library'
 
   const exact=(target:string)=>pathname===target
   const linkState=(sec:NavSection,to:string):NavLinkState=>{

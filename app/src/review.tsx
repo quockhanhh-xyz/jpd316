@@ -1,24 +1,26 @@
-import {cardGuard} from './books.ts'
-import {useBooks,revise} from './bookContext.tsx'
-import {useState} from 'react'
-import {Link,useLocation,useNavigate} from 'react-router-dom'
-import {ArrowLeft,ArrowRight,BookOpen,CalendarDays,ChartNoAxesColumn,Clock3,CornerUpLeft,Layers,Pause,Play,Settings2} from 'lucide-react'
-import {State} from 'ts-fsrs'
+import { Cancel } from './quick.tsx'
+import { Dialog } from './overlay.tsx'
+import { cardGuard } from './books.ts'
+import { useBooks,revise } from './bookContext.tsx'
+import { useState } from 'react'
+import { Link,useLocation,useNavigate } from 'react-router-dom'
+import { ArrowLeft,ArrowRight,BookOpen,CalendarDays,ChartNoAxesColumn,Clock3,CornerUpLeft,Layers,Pause,Play,Settings2 } from 'lucide-react'
+import { State } from 'ts-fsrs'
 import station from './art/station.png'
-import {useStudy,Segment,OptionSwitch,Continue,SearchBox} from './ui.tsx'
-import {matches,url} from './model.ts'
-import {placeFor} from './pack.ts'
-import {resumePlace} from './progress.ts'
-import {subjects} from './demo/drills.ts'
-import {labelsSrs,preferred,type Template} from './reviewCards.ts'
-import {dateName,day,phase,queue,quarantine,time,due,type Scheduled,type Settings} from './reviewPlan.ts'
-import {ratings} from './scheduler.ts'
-import {useReview,Notice} from './reviewContext.tsx'
-import {Enroll} from './enroll.tsx'
-import {groupLabel,multiPackSources,sectionOf,sourceLabelForRef,sourceOptions,unitMatchesFilter} from './sourceFilters.ts'
-import {resolveEmptyReviewCta,shouldCollapseSourceWhy,type EmptyReviewLesson} from './practiceDisplay.ts'
+import { useStudy,Segment,OptionSwitch,Continue,SearchBox } from './ui.tsx'
+import { matches,url } from './model.ts'
+import { placeFor } from './pack.ts'
+import { resumePlace } from './progress.ts'
+import { subjects } from './demo/drills.ts'
+import { labelsSrs,preferred,type Template } from './reviewCards.ts'
+import { dateName,day,phase,queue,quarantine,time,due,type Scheduled,type Settings } from './reviewPlan.ts'
+import { ratings } from './scheduler.ts'
+import { useReview,Notice } from './reviewContext.tsx'
+import { Enroll } from './enroll.tsx'
+import { multiPackSources,sourceOptions,unitMatchesFilter } from './sourceFilters.ts'
+import { resolveEmptyReviewCta,type EmptyReviewLesson } from './practiceDisplay.ts'
 
-const statusLabels:Record<string,string>={'Cần kiểm tra':'Chưa xác nhận','Bị giới hạn':'Chờ vì hết hạn mức'}
+const statusLabels:Record<string,string>={'Cần kiểm tra':'Tạm ngưng','Bị giới hạn':'Chờ vì hết hạn mức'}
 const showStatus=(s:string)=>statusLabels[s]??s
 
 export const pathSrs=(id:string)=>'/review/run/'+id
@@ -33,6 +35,7 @@ export function NextTime(){
     q.limited.length?'Đã chạm hạn mức. Có thể chọn ôn thêm hôm nay.':'Chưa có hạn nào tiếp theo.'} {today?'Còn '+today+' thẻ sẽ đến giờ trong hôm nay.':''}</span></p>
 }
 export function Today(){
+  const [replace,ask]=useState(false)
   const {models,demo,library,reading,access}=useBooks()
   const {loaded,busy,data,result,now,send,engine}=useReview()
   const loc=useLocation()
@@ -40,7 +43,7 @@ export function Today(){
   if(!loaded)return <main className="page" role="status">Đang đọc lịch…</main>
   const q=queue(data,result,now),p=data.settings
   const count=(...states:number[])=>q.ready.filter(x=>states.includes(x.card.state)).length
-  const list=data.sessions.slice().sort((a,b)=>b.updated-a.updated)
+  const list=data.sessions.filter(s=>!s.cancelled).sort((a,b)=>b.updated-a.updated)
   const current=list.find(s=>!s.ended&&(access==='ready'||!s.current||result.has(s.current)))
   const latest=list.find(s=>s.ended)
   const peak=Math.max(1,...q.forecast.map(f=>f.count))
@@ -60,11 +63,13 @@ export function Today(){
   const emptyCta=resolveEmptyReviewCta(emptyLessons,recentModel?.deck.id,recentPath)
   async function start(){
     const id=crypto.randomUUID()
-    if(await send({type:'start',id}))navigate(pathSrs(id))
+    if(await send({type:'start',id,replace:current}))navigate(pathSrs(id))
   }
   const hasCards=data.cards.length>0
   return <main className="page reviewPage">
     <div className="titleLine"><h1>Ôn hôm nay</h1><div className="srsActions">
+      <Link className="textlink" to="/sessions">Phiên đang dở</Link>
+      {replace&&current&&<Dialog close={()=>ask(false)} title="Bắt đầu lại?"><p>Bỏ phần chưa làm? Lịch và lượt đã chấm vẫn được giữ.</p><div className="vTools"><button className="vSoft" onClick={()=>ask(false)}>Giữ lại</button><button className="vPrimary" onClick={start}>Bắt đầu lại</button></div></Dialog>}
       <Link className="textlink" to="/review/cards"><Layers size={17}/>Quản lý thẻ</Link>
       <Link className="textlink" to="/review/settings"><Settings2 size={17}/>Cài đặt ôn</Link>
     </div></div>
@@ -75,7 +80,7 @@ export function Today(){
       <div className="srsCopy">
         <div className="eyebrow"><CalendarDays size={17}/>{dateName(q.today)} · Giờ Việt Nam</div>
         <h2>Chưa có thẻ trong lịch ôn</h2>
-        <p className="muted">Mở một bài học, xác nhận ở mục <b>Kiểm tra trước khi ôn</b> rồi chọn thẻ muốn tự nhớ.</p>
+        <p className="muted">Chọn Thêm vào lịch trong bài học hoặc bộ học để ôn theo ngày.</p>
         <div className="srsActions">
           {models.length?<Link className="primary" to={emptyCta.to} state={{resume:true}}>{emptyCta.label} <ArrowRight size={17}/></Link>:<Continue/>}
           <Enroll/>
@@ -91,7 +96,8 @@ export function Today(){
           <p>{q.waiting} thẻ chờ xử lý · {q.attempts.length} lượt đã chấm hôm nay</p>
           <div className="srsActions">
             {current&&<Link className="primary" to={pathSrs(current.id)}>Tiếp tục ôn <ArrowRight size={17}/></Link>}
-            {!!q.ready.length&&<button type="button" className={current?'secondary':'primary'} disabled={busy||!engine} onClick={start}>{current?'Mở phiên khác':'Bắt đầu ôn'}<Play size={16}/></button>}
+            {current&&<Cancel rows={[{kind:'reviewSessions',id:current.id,rev:current.rev}]}/>}
+            {!!q.ready.length&&<button type="button" className={current?'secondary':'primary'} disabled={busy||!engine} onClick={()=>current?ask(true):void start()}>{current?'Bắt đầu lại':'Bắt đầu ôn'}<Play size={16}/></button>}
             {!q.ready.length&&<>{models.length?<Link className="textlink" to={emptyCta.to} state={{resume:true}}>Tiếp tục học</Link>:<Continue/>}<Link className="textlink" to={models.length?'/practice/'+models[0].deck.id:'/practice'}>Luyện tự do</Link></>}
           </div>
           <NextTime/>
@@ -100,7 +106,7 @@ export function Today(){
       <section className="card queueCard"><h2>Hàng chờ</h2>
         {[[count(State.Learning,State.Relearning),'Đang học, đến giờ ôn lại'],[count(State.Review),'Ôn lại đến hạn'],[count(State.New),'Thẻ mới sẵn sàng'],[q.future.length,'Chưa đến giờ']].map(([n,title])=>
           <div key={title}><span>{title}</span><b>{n}</b></div>)}
-        <p>Tạm dừng {q.paused.length} · Chờ vì hết hạn mức {q.limited.length} · Chưa xác nhận {q.held.length}</p>
+        <p>Tạm dừng {q.paused.length} · Chờ vì hết hạn mức {q.limited.length}</p>
       </section>
     </div>
     {q.limited.length>0&&<div className="reviewNotice titleLine"><span>{q.limited.length} thẻ đang chờ vì giới hạn ngày. Mở thêm cả hai nhóm đến hết hôm nay.</span>
@@ -160,25 +166,20 @@ export function ReviewSettings(){
   return <main className="page compact reviewPage"><BackReview/><h1>Cài đặt ôn</h1><Notice/>{loaded&&<Preferences prefs={data.settings} key={data.settings.rev}/>}</main>
 }
 
-import {Annotated} from './annotation.tsx'
-import {reviewAnswerDisplay} from './kanjiCard.ts'
+import { Annotated } from './annotation.tsx'
+import { reviewAnswerDisplay } from './kanjiCard.ts'
 export function Explanation({t,c,compact=false}:{t:Template,c:Scheduled,compact?:boolean}){
-  const {deck,options}=useStudy()
+  const {options}=useStudy()
   const {pathname,key}=useLocation()
-  const origin=preferred(t,c.anchor)
+  const place=preferred(t,c.anchor)
+  const origin=place.deck==='station-demo'?{...place,item:t.item.id,tab:t.item.kind}:place
   const model=useBooks().models.find(m=>m.deck.id===origin.deck)
-  const lines=(model?.deck??deck).lesson.activity.dialogue
   const unit=model?.units.find(x=>x.id===t.item.id)
   const rawSample=unit?.examples[0]
   const sample=rawSample&&(rawSample.ja.trim()||rawSample.vi.trim())?rawSample:undefined
   const display=reviewAnswerDisplay(t,unit,options)
   const compound=display.isKanjiCompound?display.compound:unit?.compounds[0]
-  const example=lines.find(x=>x.id===origin.sentence)
-  const activeRef=unit?.refs.find(r=>r.id===origin.anchor)??unit?.refs[0]
-  const refPrinted=activeRef?[...new Set(activeRef.places.map(pl=>pl.printed).filter(Boolean))]:[]
-  const refLine=activeRef&&model?[sourceLabelForRef(activeRef,model.book.pack.sources),sectionOf(activeRef,model.book.pack.sources).label,groupLabel(activeRef.group),refPrinted.length?'tr. '+refPrinted.join(', '):''].filter(Boolean).join(' · '):''
-  const extraPlaces=t.places.filter(p=>p!==origin)
-  const backLabel=t.deckTitle?'Về bài':'Về tin '+(lines.findIndex(s=>s.id===origin.sentence)+1)
+  const backLabel="Xem mục"
   const sampleBlock=(()=>{
     if(display.isKanjiCompound){
       return <>
@@ -192,15 +193,14 @@ export function Explanation({t,c,compact=false}:{t:Template,c:Scheduled,compact?
         </div>}
       </>
     }
-    const textParts=sample?.parts??compound?.parts??(sample?.ja?[{text:sample.ja}]:compound?.text?[{text:compound.text}]:example?[{text:example.ja}]:undefined)
-    const viText=sample?.vi??compound?.meaning??example?.vi
+    const textParts=sample?.parts??compound?.parts??(sample?.ja?[{text:sample.ja}]:compound?.text?[{text:compound.text}]:undefined)
+    const viText=sample?.vi??compound?.meaning
     if(!textParts&&!viText)return null
     return <div className="srsSample">
       {textParts&&<p lang="ja">{textParts.map((s,i)=><Segment key={i} part={s}/>)}</p>}
       {options.vi&&viText&&<p>{viText}</p>}
     </div>
   })()
-  const collapseWhy=shouldCollapseSourceWhy(options)
   if(compact){
     return <div className="srsAnswer compact">
       <h2 lang={['meaning','use'].includes(t.skill)?'vi':'ja'}>{display.answer}</h2>
@@ -211,14 +211,10 @@ export function Explanation({t,c,compact=false}:{t:Template,c:Scheduled,compact?
           <summary>Ví dụ và giải thích</summary>
           <div className="srsMoreBody">
             {sampleBlock}
-            {t.why&&(collapseWhy?<details className="sourceWhy"><summary>Giải thích nguồn</summary><p><Annotated text={t.why} pack={model?.book.pack}/></p></details>:<p><Annotated text={t.why} pack={model?.book.pack}/></p>)}
             {display.kanjiNote&&<p className="srsMeta">{display.kanjiNote}</p>}
             {unit?.contrast&&(options.vi?<p className="noticeText"><Annotated text={unit.contrast} pack={model?.book.pack}/></p>:<details className="sourceWhy"><summary>Ghi chú phân biệt</summary><p className="noticeText"><Annotated text={unit.contrast} pack={model?.book.pack}/></p></details>)}
             {unit?.wrong&&<p className="noticeText"><del>{unit.wrongParts?.map((s,i)=><Segment key={i} part={s}/>)??unit.wrong}</del> → <b>{unit.rightParts?.map((s,i)=><Segment key={i} part={s}/>)??unit.right}</b></p>}
-            {refLine&&<p className="srsMeta">{refLine}</p>}
             {model&&<div className="srsActions">Cách đọc <OptionSwitch name="ruby" label="Cách đọc lời giải ôn"/></div>}
-            {!!extraPlaces.length&&<div className="srsActions">{extraPlaces.map((p,i)=>
-              <Link className="textlink" key={p.anchor} to={url(p)} state={{backKey:key,returnTo:pathname,focus:'origin'}}><CornerUpLeft size={15}/>Về {lines.find(s=>s.id===p.sentence)?.speaker} · {i+2}</Link>)}</div>}
           </div>
         </details>
         <span className="srsExample srsBackLink">
@@ -230,12 +226,9 @@ export function Explanation({t,c,compact=false}:{t:Template,c:Scheduled,compact?
   return <div className="srsAnswer">
     <h2 lang={['meaning','use'].includes(t.skill)?'vi':'ja'}>{display.answer}</h2>
     <p><b lang="ja">{display.term}{display.showHeaderReading&&'（'+display.headerReading+'）'}</b>{display.showSubMeaning&&' · '+display.subMeaning}</p>
-    {display.kanjiNote&&<p className="srsMeta">{display.kanjiNote}</p>}
     {model&&<div className="srsActions">Cách đọc <OptionSwitch name="ruby" label="Cách đọc lời giải ôn"/></div>}
-    {t.why&&(collapseWhy?<details className="sourceWhy"><summary>Giải thích nguồn</summary><p><Annotated text={t.why} pack={model?.book.pack}/></p></details>:<p><Annotated text={t.why} pack={model?.book.pack}/></p>)}
+    {display.kanjiNote&&<p className="srsMeta">{display.kanjiNote}</p>}
     <div className="srsExample">{sampleBlock}
-      <div className="srsActions">{[origin,...extraPlaces].map((p,i)=>
-        <Link className="textlink" key={p.anchor} to={url(p)} state={{backKey:key,returnTo:pathname,focus:'origin'}}><CornerUpLeft size={15}/>{t.deckTitle?'Về '+lines.find(s=>s.id===p.sentence)?.speaker+' · '+(i+1):'Về tin '+(lines.findIndex(s=>s.id===p.sentence)+1)}</Link>)}</div>
     </div>
   </div>
 }
@@ -288,7 +281,7 @@ export function Manage(){
     <Notice/>
     {!hasAnyCards?<section className="card srsEmptyManage">
       <h2>Chưa có thẻ nào trong lịch ôn</h2>
-      <p className="muted">Khi bạn xác nhận và đưa thẻ vào lịch ôn từ các bài học, thẻ sẽ xuất hiện tại đây để tìm kiếm, tạm dừng hoặc xem lịch sử.</p>
+      <p className="muted">Khi bạn thêm thẻ vào lịch từ các bài học, thẻ sẽ xuất hiện tại đây để tìm kiếm, tạm dừng hoặc xem lịch sử.</p>
       <div className="srsActions">
         {models.length?<Link className="primary" to={emptyCta.to} state={{resume:true}}>{emptyCta.label} <ArrowRight size={17}/></Link>:<Continue/>}
       </div>
@@ -321,7 +314,7 @@ export function Manage(){
       const history=data.events.filter(e=>e.cardId===c.id).sort((a,b)=>b.after.rev-a.after.rev)
       return <details className="card managed" key={c.id}>
         <summary><strong lang="ja">{t?.item.ja??c.id}</strong> · {t&&labelsSrs[t.skill]} <span>{showStatus(label)} · {phase[c.card.state]} · {time(due(c))}</span></summary>
-        {reason?<p role="alert">{reason} <Link className="textlink" to="/library">Mở bản hiện hành để kiểm tra và chọn lại kỹ năng</Link></p>:t&&<>
+        {reason?<p role="alert">{reason} <Link className="textlink" to="/library">Xem học liệu hiện tại</Link></p>:t&&<>
           <div className="titleLine"><h3>{t.front}</h3>
             <button type="button" className="secondary" disabled={busy} onClick={()=>send({type:'pause',card:c})}>{c.paused?<Play size={15}/>:<Pause size={15}/>}{c.paused?'Bật lại':'Tạm dừng'}</button></div>
           <p>{t.task}</p><Explanation t={t} c={c}/>

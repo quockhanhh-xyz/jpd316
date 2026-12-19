@@ -8,7 +8,7 @@ export type Action=
   |{type:'enroll',choices:{id:string,anchor?:string}[]}
   |{type:'pause',card:Scheduled}
   |{type:'settings',values:Pick<Settings,'retention'|'newLimit'|'oldLimit'>}
-  |{type:'extra'}|{type:'start',id:string}
+  |{type:'extra'}|{type:'start',id:string,replace?:SessionSrs}
   |{type:'flip'|'skip'|'finish'|'sync'|'undo',session:SessionSrs}
   |{type:'grade',session:SessionSrs,rating:RatingValue}
 
@@ -103,15 +103,19 @@ function write(tx:IDBTransaction,data:ReviewData,{action:a,templates,prefs,engin
     return
   }
   if(a.type==='start'){
+    const open=data.sessions.filter(s=>!s.ended).sort((x,y)=>y.updated-x.updated)[0]
+    check(open?.id===a.replace?.id&&open?.rev===a.replace?.rev)
+    if(open)save({id:open.id,rev:open.rev+1,updated:at,ended:true,cancelled:true,back:false,skipped:[]})
     check(!data.sessions.some(s=>s.id===a.id)&&queue(data,templates,at).next)
     advance({id:a.id,rev:0,updated:at,back:false,skipped:[],ended:false})
     return
   }
   const prior=data.sessions.find(s=>s.id===a.session.id)
-  check(prior&&prior.rev===a.session.rev&&prior.current===a.session.current)
+  check(prior&&!prior.cancelled&&prior.rev===a.session.rev&&prior.current===a.session.current)
   const next={...prior,rev:prior.rev+1,updated:at}
   const base={id:crypto.randomUUID(),session:prior.id,zone,day:day(at),at,source:'srs' as const,prior,settings:data.settings}
   if(a.type==='undo'){
+    check(!data.sessions.some(s=>s.id!==prior.id&&!s.ended))
     const original=effective(data.events).find(e=>e.id===prior.undo&&e.session===prior.id)
     check(original)
     const before=data.cards.find(c=>c.id===original.cardId)

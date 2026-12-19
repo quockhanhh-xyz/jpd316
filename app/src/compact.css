@@ -1,0 +1,700 @@
+/* Học gọn. Keep the original tokens for review, settings and recovery. */
+html.light,html.light body,.shell:not(.dark){
+  --bg:#f7f9f8;--surface:white;--ink:#182925;--ink-muted:#526660;--border:#dae4e0;
+  --primary:#146352;--primary-hover:#0b4f41;--surface-tint:#e3f2ec;--on-green:#fff;
+  --hover:#f0f6f3;--pressed:#cfebe0;--pressed-layer:#0a403118;--disabled:#536861;
+  --starred:#925d00;--land:#e4f2eb;--land-ink:#104f44;
+}
+html.dark,html.dark body,.shell.dark{
+  --bg:#101d1a;--surface:#182925;--ink:#f4f8f6;--ink-muted:#b4ccc3;--border:#385149;
+  --primary:#85dfbd;--primary-hover:#a9f5da;--surface-tint:#26463c;--on-green:#0c3026;
+  --hover:#213832;--pressed:#325d4e;--pressed-layer:#c2ffec20;--disabled:#b8cbc4;
+  --starred:#ffd477;--land:#1b3e33;--land-ink:#dcfff1;
+}
+html:is(.dark,.light),html:is(.dark,.light) body,.shell{color:var(--ink);background:var(--bg)}
+html:has(dialog[open]){overflow:hidden}
+.shell :is(.vPage,.vTop,.vDialog){color:var(--ink);font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+:is(.vPage,.vTop,.vDialog) :is(button,a,select,summary){font-size:inherit;font-weight:550;line-height:1.4}
+:is(.vPage,.vTop,.vDialog) :is(h1,h2,h3,p){margin:0;text-wrap:pretty}
+:is(.vPage,.vTop,.vDialog) :is(h1,h2,h3){line-height:1.35;letter-spacing:-.035em;font-weight:650}
+.vPage h1{font-size:clamp(24px,3vw,34px)}
+.vPage h2,.vDialog h2{font-size:22px}
+.vPage small,.vDialog small{font-size:14px;font-weight:400;color:var(--muted)}
+.vPage [lang=ja],.vDialog [lang=ja]{letter-spacing:0;line-height:1.6;word-break:normal;line-break:strict}
+.vPage :is(.vTerm,.vSpace,.vTools,.vLine)>*{min-width:0}
+.vPage :is(.vHeading,.vTools) svg,.vTop svg,.vPage :is(.vPrimary,.vBare,.vSoft,.vLine) svg{width:19px;height:19px;stroke-width:2;flex:none}
+.shell :is(.vPrimary,.vSoft,.vIcon,.vBare,.vDanger,.vTab,.vScheduled,:where(.vTop) :where(nav) a,:where(.vTop) .settings,:where(.vTop) .icon){
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;max-width:100%;min-height:44px;
+  padding:10px 14px;border-radius:11px;border:0;background:none;color:var(--green);font-size:15px;
+  font-weight:600;text-decoration:none;line-height:1.4;transition:background-color 100ms ease-out;
+}
+.shell .vPrimary,.shell .vDanger{min-height:48px;color:var(--on-green);background:var(--green);padding:12px 20px}
+.shell .vDanger{color:white;background:#a53432}
+.shell .vSoft{background:var(--wash)}
+.shell .vBare{padding-inline:10px}
+.shell .vIcon,.shell .vTop :is(.settings,.icon){padding:0;color:var(--muted);width:44px;flex:none}
+.shell .vIcon[aria-pressed=true],.shell .vTab[aria-current],.shell .vLine[aria-current],.shell .vTop nav a[aria-current]{background:var(--wash);color:var(--green)}
+.shell .vStar[aria-pressed=true]{color:var(--starred);background:none}
+.shell :is(.vPage,.vDialog) :is(button,input,select):disabled{opacity:1;color:var(--disabled);cursor:not-allowed;background:var(--bg)}
+.shell :is(.vPage,.vDialog) :is(.vIcon,.vBare):disabled{background:none}
+.shell :is(.vPage,.vDialog) button:disabled svg{opacity:.65}
+
+.shell .vTop{position:relative;background:var(--card);border-bottom:1px solid var(--line);z-index:22}
+.vBar,.shell .vPage{width:min(92%,1152px);margin:0 auto}
+.vBar,.vSpace,.vTop nav,.vTop .brand,.vTools,.vFoot,.vTop .actions,.vTabs,.vLine,.vRow,.vSearch,.vTerm{display:flex;align-items:center;gap:10px}
+.vBar,.vSpace{justify-content:space-between}
+.vBar{min-height:76px}
+.shell .vBar .brand{font-size:21px;letter-spacing:-.035em;color:var(--green);font-weight:700}
+.vBar .brand svg{background:var(--green);color:var(--on-green);width:39px;height:39px;border-radius:12px;padding:9px}
+.vTop nav,.vTop .actions,.vTools,.vTabs{gap:5px}
+.shell .vTop nav a,.shell .vTab{color:var(--ink);font-weight:550}
+.vTop nav a svg{color:var(--muted)}
+.vTools,.vSpace,.vFoot{flex-wrap:wrap}
+.shell main.vPage{padding:32px 0 50px;max-width:1152px}
+.vHeading{margin-bottom:20px}
+.vHero,.vSets,.vSplit{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:22px}
+.vPanel,.vLand{background:var(--card);border:1px solid var(--line);border-radius:20px;min-width:0}
+.vLand{isolation:isolate;position:relative;overflow:hidden;background:var(--land);border:0;display:flex;align-items:center}
+.vTrain{position:absolute;z-index:-1;right:0;bottom:0;width:68%;height:100%;object-fit:cover;object-position:right bottom;mask-image:linear-gradient(to right,transparent,#000 36%)}
+.dark .vTrain{filter:brightness(.66) saturate(.85)}
+.vLandText{padding:34px 38px;width:67%;color:var(--land-ink);background:linear-gradient(90deg,var(--land) 54%,transparent)}
+.vLandText b{font-size:17px;font-weight:600}
+.vLandText h2{font-size:clamp(26px,2.7vw,36px);margin-block:8px}
+.vLandText p{margin-bottom:28px;max-width:36ch}
+.vQuick{padding:20px 24px 12px}
+.vQuick h2{margin-bottom:8px}
+.shell .vLine{width:100%;min-height:55px;text-align:left;border-radius:0;padding:7px 5px;color:var(--ink);font-weight:550;border:0;border-bottom:1px solid var(--line);text-decoration:none}
+.vLine:last-child,.vRow:last-child{border-bottom:0}
+.vLine small{margin-left:auto;white-space:nowrap}
+.vLine svg{color:var(--green)}
+.vLine svg:last-child{width:16px;color:var(--muted)}
+.vBelow{margin:24px 0 12px}
+.vRows{padding:0 18px}
+.vRow{border-bottom:1px solid var(--line);gap:5px;position:relative}
+.shell .vTerm{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);min-height:62px;flex:1;min-width:0;padding:8px 12px;color:var(--ink);font-weight:400;text-decoration:none}
+.vTerm b{font-size:21px;font-weight:600}
+.vTerm small{display:inline-block;margin-left:16px}
+.vTerm span:nth-child(2) small{display:block;margin-left:0}
+.vRow:has([aria-current=true]){background:var(--wash);border-radius:10px;border-color:transparent}
+.vRow:has([aria-current=true]) .vTerm b{color:var(--green)}
+.vRow .vTerm{border-radius:10px;transition:background-color 110ms ease-out}
+.vRow:has([aria-current=true])::before,.vRow:has(input:checked)::before{
+ content:"";position:absolute;pointer-events:none;left:0;top:24%;height:52%;width:3px;border-radius:4px;background:var(--green)
+}
+.vRow:has(input:checked){background:var(--wash);border-radius:10px}
+.vRow input[type=checkbox]{width:20px;height:20px;accent-color:var(--green);margin-inline:8px;flex:none}
+.vRow .vStar{position:relative}
+.vCell .vStar{position:absolute}
+
+
+
+.vFoot{margin-top:26px;justify-content:center;gap:24px}
+.vFoot a{color:var(--muted);padding:10px 0;font-size:14px}
+.shell .vSearch{background:var(--card);border:1px solid var(--edge);padding:0 12px;min-height:48px;border-radius:12px;color:var(--muted)}
+.shell .vSearch:focus-within{outline:2px solid var(--green);outline-offset:2px}
+.shell .vSearch input{min-width:0;flex:1;font-size:16px;background:none;box-shadow:none;margin:0;border:0;padding:6px 0;color:var(--ink);outline:0}
+.vSearch input::-webkit-search-cancel-button{display:none}
+.vSearch svg{flex:none}
+.vPage :is(select,textarea),.vDialog :is(input[type=text],select){max-width:100%;min-height:44px;padding:8px 10px;background:var(--card);color:var(--ink);border:1px solid var(--edge);border-radius:10px;font-size:16px}
+.vPage summary,.vDialog summary{min-height:44px;padding-block:11px;color:var(--green);cursor:pointer}
+.vBooks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:20px;align-items:start}
+.shell .vBooks article.chapter{display:block;background:var(--card);border:1px solid var(--line);padding:16px 18px 4px;border-radius:18px;margin:0}
+.shell .vBooks a.lessonName{display:grid;gap:5px;min-height:100px;color:var(--ink);text-decoration:none}
+.vBooks b{font-size:20px}
+.vBooks .lessonName small:first-child{color:var(--green);font-weight:600}
+.vBooks .chapterTabs a{min-height:44px;padding:10px;color:var(--green)}
+.vSets{grid-template-columns:minmax(210px,1fr) minmax(0,3fr);align-items:start}
+.vGroup,.vNarrow,.vAux{padding:22px}
+.vGroup>details{border-bottom:1px solid var(--line);padding-bottom:8px}
+.vSets aside{padding:10px}
+.vSets aside .vLine{border-radius:10px;padding-inline:12px}
+.vNarrow,.vPlayer{max-width:760px!important;margin-inline:auto}
+.vChoose{width:100%;margin-block:18px}
+.vSession{padding:15px 0;border-bottom:1px solid var(--line)}
+.vSession p{color:var(--muted);margin:5px 0 10px}
+.vSession:last-child{border:0}
+.vPad{padding-block:14px;gap:10px}
+.vEmpty{padding:44px 14px;display:grid;justify-items:center;gap:12px;text-align:center;color:var(--muted)}
+.vEmpty svg{width:32px;height:32px}
+.vDialog{border:1px solid transparent;box-shadow:0 4px 12px #07191412,0 20px 52px #07191421;overflow:auto;scroll-padding-block:56px;background:var(--card);border-radius:20px;width:min(92%,500px);max-height:88dvh;margin:auto;overscroll-behavior:contain;padding:22px}
+.vDialog::backdrop{background:#091d1890}
+.vDialog .vSpace h2{flex:1}
+.vDialog form,.vDialog[open]{display:grid;gap:16px}
+.vDialog label:not(.vLine){display:grid;gap:5px}
+.vDialog label:has(input[type=checkbox]){display:flex;align-items:center}
+.vDialog [role=alert],.vPage [role=alert]{color:var(--danger,#ae3533)}
+.dark .vDialog [role=alert],.dark .vPage [role=alert]{color:#ffb6ad}
+.shell .vStudy h1{font-size:clamp(22px,2.3vw,30px)}
+.vToolbar{margin-bottom:16px}
+.shell .vStudy .vTabs{border:0;background:none;padding:0;margin:0;display:flex;flex-wrap:wrap}
+.shell .vStudy .vTab{min-width:0;flex:auto}
+.vAux{margin-bottom:16px}
+.vSplit{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+.vSplit .vIndex{display:flex;flex-direction:column;min-height:0;position:static;padding:16px;gap:10px}
+.vSplit .vItems,.vDetailBody{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;min-height:0;scroll-padding:8px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.shell .vSplit .vItems{display:block;flex:1;max-height:none;margin:0;border:0;background:none;padding:3px;min-width:0}
+.vSplit .vTerm{padding:8px 6px 8px 12px}
+.vSplit .vTerm small,.vGroup .vTerm small{display:block;margin:2px 0 0}
+.vSplit .vGrammar .vTerm{display:block}
+.vGrammar .vTerm b{font-size:18px}
+.vSplit .vGrammar .vTerm span{display:block}
+.shell .vSplit .vGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:10px;align-content:start}
+.vCell{border:1px solid var(--line);border-radius:12px;display:block}
+.shell .vCell .vTerm{display:block;text-align:center;padding:38px 4px 10px}
+.vCell .vTerm b{font-size:38px}
+.vCell .vTerm span{display:block}
+.vCell .vTerm small[lang=ja]{display:block;margin:0;font-size:13px}
+.vCell .vIcon{position:absolute;right:0;top:0}
+.vCell input{position:absolute;top:12px;left:8px}
+.shell .vPractice{font-size:14px;padding:6px}
+.vSplit .vDetail{padding:6px 18px 0;position:relative;outline:none;min-block-size:0;min-inline-size:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.vDetailBody{min-inline-size:0;padding:0 6px 10px}
+.vDetail .vEmpty{grid-row:1/-1}
+.vDetail>.vEmpty{height:100%;align-content:center}
+.vDetail>.vSpace:first-child{gap:2px}
+.vDetail .vEntry{display:block;border:none;margin:0;padding:12px 2px;max-width:none;box-shadow:none;background:none}
+.vDetail .vEntry h2{font-size:clamp(34px,4vw,52px);margin:0;line-height:1.45}
+.vDetail .vLetter h2{font-size:80px}
+.vDetail .vPattern h2{font-size:clamp(24px,2.4vw,32px)}
+.vDetail .vEntry h3{font-size:22px;color:var(--green);font-weight:550;margin:8px 0 18px}
+.vEntry p{margin-block:8px;line-height:1.7}
+.vEntry .vForm{font-size:18px;font-weight:500}
+.vEntry .vExample,.vEntry .compoundItem{padding:14px 16px;background:var(--bg);border-radius:12px;border:0;margin-top:16px;display:grid;gap:5px}
+.vExample>span,.compoundItem>span[lang=ja]{font-size:20px}
+.vEntry .compoundItem[data-matched-compound]{background:var(--wash)}
+.vEntry .reading{color:var(--muted);font-size:19px}
+.vEntry details{margin-top:12px}
+.vBottom{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;min-inline-size:0;padding-block:9px;border-top:1px solid var(--line);background:var(--card)}
+.vBottom small{text-align:center;font-variant-numeric:tabular-nums}
+.vBottom button:first-child{justify-self:start}
+.vBottom button:last-child{justify-self:end;min-inline-size:min(100%,100px)}
+.vBottom:has(small:first-child){grid-template-columns:auto auto}
+.vBottom svg{width:18px;height:18px}
+.vBottom[data-scope=group] small{color:var(--green);font-weight:600}
+.vDetailTop>.vTools{position:relative}
+.vDetailTop .vToast{position:absolute;right:0;top:100%;background:var(--card);box-shadow:0 2px 10px #0002;white-space:nowrap;z-index:1}
+.vDialog .journey{margin:0}
+.vDialog .journey .sheet{padding:8px 0;border:0;box-shadow:none;margin:4px 0 0}
+.vDialog .journey h2{font-size:17px;margin-bottom:8px}
+.vDialog .journey .advanced{padding:0}
+.vDialog .bookForm :is(select,input){min-width:0;max-width:100%;color:var(--ink);background:var(--card);padding:8px;border:1px solid var(--edge);border-radius:10px}
+.vDialog .journey .bookForm .srsActions{overscroll-behavior:contain;scroll-padding:6px}
+.vDisplay .vSpace{min-height:46px;padding:0 6px;border-bottom:1px solid var(--line)}
+.vDisplay .switch{position:relative}
+.vDisplay .switch:after{content:'';position:absolute;inset:-11px -5px}
+.vSelection{padding-bottom:6px}
+.vDetailBody .vJump{margin-top:6px}
+.vDetailBody .vSchedule:empty{display:none}
+.vCount{font-variant-numeric:tabular-nums}
+@media(min-width:761px){
+ .shell:has(main.vStudy .vSplit){display:flex;flex-direction:column}
+ .shell main.vStudy:has(.vSplit){flex:1;display:flex;flex-direction:column;padding:18px 0 16px}
+ .vStudy .vHeading,.vStudy .vToolbar{margin-bottom:10px}
+ .vStudy .vSplit{flex:1 0 0px;min-height:300px;grid-template-rows:minmax(0,1fr)}
+ .vSplit .vPractice{border-top:1px solid var(--line);border-radius:0}
+}
+.vFlash{padding:22px 26px}
+.vFlash progress{margin:10px 0;width:100%;height:5px;accent-color:var(--green)}
+.shell .vFace{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--ink);padding:20px 10px;width:100%;min-height:100%;border:none;background:none}
+.vFace strong{font-size:clamp(30px,5vw,52px);font-weight:600}
+.vFace.revealed strong{font-size:24px}
+.vBack{display:grid;gap:10px;font-size:20px;font-weight:400}
+.vBack b{color:var(--green);font-size:clamp(24px,3vw,34px)}
+.vBack small{font-size:18px}
+.vControls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-top:10px;border-top:1px solid var(--line)}
+.vControls .vSoft{justify-self:end}
+.vControls .vPrimary{min-width:122px}
+.vPlayer .vHeading{flex-wrap:nowrap;gap:10px}
+.vPlayer .vHeading h2{min-width:0;max-height:18dvh;overflow:auto}
+.vPlayer .vHeading .vBare{flex:none}
+.shell main.vPlayer{display:flex;flex-direction:column;min-height:100dvh;padding-block:18px calc(10px + env(safe-area-inset-bottom))}
+.vPlayer>.vBare{align-self:center}
+.vFlash{flex:1 0 0px;min-height:230px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.vFaceScroll{overflow:auto;min-height:0;overscroll-behavior:contain;scroll-padding:6px}
+.vFlash .vFace{overflow-wrap:anywhere;min-width:0}
+.vFlash .vFace strong{max-width:100%}
+.vPlayer .vSpace b,.vSets .vLine small{font-variant-numeric:tabular-nums}
+.vPage .vGroup .vLine,.vPage .vSets .vLine,.vDialog .vLine{overflow-wrap:anywhere;min-width:0}
+.vGroup>.vSpace h2{min-width:0}
+.vDialog:has(.vDanger)>.vSpace h2{max-height:24dvh;overflow:auto}
+@media(max-width:420px){
+ .vFlash .vControls .vPrimary{min-width:98px}
+ .vFlash .vControls .vSoft svg,.vFlash .vControls .vPrimary svg{display:none}
+ .vFlash .vControls{grid-template-columns:44px minmax(0,1fr) auto}
+ .vPlayer .vHeading h2{font-size:17px}
+}
+@media(max-height:500px){
+ .shell main.vPlayer{padding-block:4px}
+ .vPlayer .vHeading{margin:0}
+ .vPlayer .vFlash{padding:4px 10px;min-height:194px}
+ .vPlayer .vControls{padding-top:4px}
+ .vFlash .vFace{padding-block:6px}
+ .vFlash progress{margin-block:4px}
+}
+
+.shell .explanation{padding:16px 18px;margin:16px 0 0;display:flex;align-items:center;gap:10px;border-radius:12px;border:none;background:var(--wash);color:var(--green);font-weight:650}
+.shell .explanation.incorrect{display:block;color:var(--ink);background:var(--warn-bg)}
+.shell .explanation details{font-weight:400}
+.player .runHeader .vBare,.srsRun .vBare{font-size:14px}
+@keyframes vArrive{from{opacity:.5}to{opacity:1}}
+@keyframes vFinish{from{transform:translateY(6px);opacity:.4}to{transform:translateY(0);opacity:1}}
+.vBack,.vEntry,.explanation{animation:vArrive 120ms ease-out}
+.vDone{animation:vFinish 260ms ease-out}
+@media (hover:hover){
+  .shell .vPrimary:not(:disabled):hover{background:var(--active)}
+  .shell :is(.vIcon,.vBare,.vTab,.vLine,.vTop nav a,.vTop .settings,.vTerm):not(:disabled,[aria-current],[aria-pressed=true]):hover,
+  .shell .vBooks article:has(.lessonName:hover){background-color:var(--hover)}
+  .shell .vStar[aria-pressed=true]:hover{background-color:var(--hover)}
+  .shell .vStar:hover{color:var(--starred)}
+}
+@media(max-width:1020px){
+ .shell .vBar nav a{padding-inline:8px;gap:5px;font-size:14px}
+ .vBar .brand svg{width:32px;height:32px;padding:7px}
+ .vBar .brand,.vBar,.vTop nav,.vBar .actions{gap:3px}
+ .vBar nav a svg{display:none}
+ .vHero{grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr)}
+ .vLandText{width:80%;padding:26px}
+ .vSplit{gap:14px}
+ .vSplit .vIndex{padding:12px}
+ .vSplit .vDetail{padding-inline:10px}
+ .vSplit .vTerm{display:block}
+ .vSplit .vTerm>span{display:block}
+ .vQuick{padding:16px}
+}
+@media(max-width:760px){
+ .shell main.vPage{padding:18px 0 24px}
+ .vBar,.shell .vPage{width:calc(100% - 28px)}
+ .vBar{min-height:56px}
+ .shell .vTop{z-index:25}
+ .vTop nav{position:fixed;bottom:0;left:0;right:0;margin:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+ .shell .vTop nav a{font-size:clamp(10px,2.85vw,13px);padding:5px 0;min-height:54px;flex-direction:column;gap:3px;text-align:center;letter-spacing:-.02em}
+ .vBar nav a svg{display:block;width:20px;height:20px}
+ .shell:has(.vTop){padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ html:has(.vTop){scroll-padding-bottom:calc(75px + env(safe-area-inset-bottom))}
+ .vPage h2,.vDialog h2{font-size:19px}
+ .vHero,.vSplit,.vSets{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;height:auto}
+ .vLandText{width:82%;padding:22px 20px}
+ .vLandText h2{font-size:25px;margin:4px 0}
+ .vLandText p{font-size:14px;margin-bottom:20px}
+ .vHeading{margin-bottom:12px}
+ .vQuick{padding:14px 16px 4px}
+ .vQuick h2{margin:0}
+ .shell .vLine{min-height:51px}
+ .vBelow{margin:14px 0 6px;gap:4px}
+ .vBelow .vBare{padding-inline:6px}
+ .vRows{padding:0 10px}
+ .shell .vTerm{display:block;padding:9px 5px;line-height:1.6}
+ .vTerm>span{display:block;font-size:14px}
+ .vTerm small{margin-left:10px}
+ .vTerm b{font-size:19px}
+ .vSpace,.vTools{gap:4px}
+ .shell :is(.vPrimary,.vSoft,.vBare,.vDanger,.vTab){padding-inline:12px;gap:5px;font-size:14px}
+ .shell .vBare{padding-inline:7px}
+ .vHeading h1{flex:1}
+ .vHeading h1 span{display:block;font-size:17px}
+ .vToolbar{gap:6px;margin-bottom:8px}
+ .vToolbar>.vTools{width:100%;justify-content:space-between}
+ .vStudy .vTabs{width:100%;justify-content:space-between;gap:0}
+ .shell .vStudy .vTab{padding:8px 5px}
+ .vSplit .vItems{overflow:visible}
+ .vSplit.hasDetail .vIndex,.vSplit:not(.hasDetail) .vDetail{display:none}
+ .shell:has(main.vReading){display:flex;flex-direction:column}
+ .shell main.vReading{display:flex;flex-direction:column;flex:1;padding-bottom:6px}
+ .vReading .vSplit{flex:1 0 0px;min-height:210px;grid-template-rows:minmax(0,1fr)}
+ .vBottom{padding-block:6px}
+ .vBottom small{font-size:13px}
+ .shell .vBottom button{padding:6px}
+ .vStudy .vDetailBody{padding-inline:4px}
+ .vStudy .vDetail .vEntry{min-height:auto}
+ .vStudy .vCount{display:none}
+ .vStudy .vSearch small{flex:none;font-size:13px}
+ .vStudy .vSelection{position:sticky;top:0;z-index:4;background:var(--bg)}
+ .vDetail .vEntry{min-height:180px;padding-block:10px}
+ .vDetail .vEntry h3{font-size:19px}
+ .vGroup,.vNarrow,.vAux,.vFlash,.vDialog{padding:14px}
+ .vFlash .vControls :is(.vPrimary,.vSoft){padding:8px;gap:4px}
+ .vBooks{gap:10px}
+ .vFoot{gap:14px}
+ .vSession b{font-size:15px}
+ .player .runHeader>div,.srsRun header{flex-wrap:wrap}
+}
+@media(max-width:370px){
+ .shell .vPrimary svg,.vHeading a svg{display:none}
+ .vBottom{grid-template-columns:80px 1fr 80px}
+ .vBottom small{max-width:88px;justify-self:center}
+ .vDialog .vSpace{flex-wrap:nowrap}
+}
+@media(prefers-reduced-motion:reduce){
+ .shell :is(.vIcon,.vSoft,.vPrimary,.vBare,.vDanger):active{transform:none}
+ .shell :is(.vDone,.vEntry,.vBack,.explanation){animation:none}
+}
+@media(forced-colors:active){
+ .shell :is(.vIcon,.vPrimary,.vSoft,.vTab,.vBare,.vPanel,.vDanger){border:1px solid ButtonText}
+ .shell :is([aria-current],[aria-pressed=true]){text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+ .vRow:has([aria-current=true])::before,.vRow:has(input:checked)::before{background:Highlight;forced-color-adjust:none}
+ .shell :is(a,button,summary):focus-visible{outline:3px solid Highlight;outline-offset:-3px}
+}
+
+.shell .vPage h1[tabindex="-1"]:focus{outline:none}
+
+/* Keep the title, controls and first three items visible on small screens. */
+@media(max-width:760px){
+ .shell main.vStudy{padding-top:10px}
+ .vStudy .vHeading h1 span{display:inline;font-size:15px}
+ .vStudy .vHeading{margin-bottom:4px}
+ .vStudy .vToolbar{margin-bottom:4px}
+ .vStudy .vIndex{padding:9px;gap:4px}
+ .vStudy .vTerm>span small{display:inline-block;margin:0 0 0 10px}
+ .vStudy .vTerm{padding:5px 5px 5px 12px;min-height:58px}
+ .vStudy .vPanel.vIndex{border-radius:18px}
+ .vStudy .vPractice{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);border-radius:0}
+ .vStudy .vIndex{padding-bottom:0}
+ .vStudy .vItems{scroll-margin-bottom:120px}
+ .vStudy .vRow{scroll-margin-bottom:120px}
+ .vStudy .vDetail{scroll-margin-bottom:130px}
+}
+@media(min-width:500px) and (max-height:500px) and (max-width:760px){
+ .shell .vTop nav{position:static;border:none;display:flex;padding:0;overflow:auto;flex:1;justify-content:space-around}
+ .shell .vTop nav a{font-size:11px;line-height:1.1;padding-inline:2px;flex:1}
+ .shell .vBar .brand{font-size:0}
+ .shell .vBar .brand svg{display:none}
+ .vStudy .vPractice{bottom:0}
+ .shell:has(main.vReading){padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-height:500px){
+ .shell .vBar{min-height:50px}
+ .shell .vDialog{padding:12px 16px;max-height:96dvh;gap:10px}
+ .vDialog>.vSpace:first-child{top:-12px}
+ .vDialog>.vTools:last-child{position:sticky;bottom:-12px;padding-block:4px;background:var(--card)}
+}
+.vDialog [role=alert]{margin-block:10px}
+.vPage .vToast{font-size:14px;color:var(--green);padding:6px 8px}
+.vDialog .icon{min-width:44px;min-height:44px}
+.vStudy .vCell .vTerm small[lang=ja]{margin:0}
+.vRow:focus-within{outline-offset:-3px}
+.vPage .vRow a:focus-visible{outline-offset:-3px}
+
+@media(prefers-reduced-motion:reduce){.shell :is(.vPrimary,.vSoft,.vIcon,.vBare,.vDanger,.vTab){transition:none}}
+
+@media(max-width:600px){.shell .srsRunTop{gap:3px;display:flex;flex-wrap:wrap}.srsRunTop b span{display:none}.shell .srsRunTop .vBare,.shell .srsRunTop .textlink{padding:6px;font-size:13px}.srsRunTop .textlink svg{display:none}}
+
+@media(max-width:760px){
+ .shell .vBooks article.chapter{padding:10px 14px 0}
+ .shell .vBooks a.lessonName{min-height:0;gap:1px}
+ .vBooks .lessonName b{font-size:17px}
+ .vBooks details:not([open]) summary{padding:10px 0}
+}
+.vSearch input{height:40px}
+.vPage .resultRow+.resultRow{border-top:1px solid var(--line)}
+
+@media(max-width:760px){
+ .shell .vPage .vBooks article.chapter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px 12px;gap:6px}
+ .shell .vPage .vBooks article.chapter:has(details[open]){display:block}
+ .vBooks article.chapter details{font-size:14px}
+ .vBooks .lessonName b{font-size:16px}
+ .shell .vBooks article.chapter a.lessonName{padding:0}
+}
+
+.shell .vBooks article.chapter a.lessonName{grid-template-columns:minmax(0,1fr);text-align:left;justify-items:start}
+.shell .vSplit .vTerm{margin:0;border:none}
+.shell .vSplit .vIndex{overflow:visible}
+.shell .vStudy .vTerm small{overflow-wrap:anywhere}
+.vPractice{flex:none}
+@media(max-width:760px){
+ .shell .vStudy .vPanel.vIndex{position:relative}
+ .shell .vStudy .vItems{flex:1 0 auto}
+ .shell .vStudy .vIndex .vPractice{z-index:3}
+}
+
+@media(max-height:530px){
+ .vReading .vHeading{display:none}
+ .shell main.vStudy.vReading{padding-block:0}
+ .vReading .vToolbar{margin-bottom:0}
+ .vReading .vDetail{padding-block:0}
+ .vReading .vBottom{padding-block:2px}
+ .vReading .vDetail .vEntry{padding-block:4px}
+ .vReading .vDetail .vEntry h2{font-size:32px}
+ .vReading .vDetail .vEntry:not(.vWord) :is(h3,p){margin-block:3px}
+ .vReading .vSplit{min-height:204px}
+}
+@media(max-width:499px) and (max-height:490px){
+ .shell:has(main.vReading) .vTop{display:none}
+ .shell:has(main.vReading){padding-bottom:env(safe-area-inset-bottom)}
+}
+
+.shell .vDetailTop :is(.vPrimary,.vScheduled){min-height:44px;padding:8px 12px;font-size:14px}
+.vDetailTop .vTools{min-height:44px}
+.vSummary .journey{margin:0}
+.vSummary .journey .sheet{padding:20px 0;border:0;box-shadow:none}
+.vSummary .sheet :is(p,h2){margin-bottom:10px}
+.vSummary .sheet p:first-of-type{font-size:20px}
+/* Keep the example and its note together. Expanded details and the editor
+   can still scroll inside the area between the two control bars. */
+.vReading .vDetailBody{container:entry / size;padding-block-end:4px}
+.vDetail .vWord{padding-block:8px 0}
+.vWord .vHeadword{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 14px}
+.vDetail .vWord h2{font-size:clamp(34px,8cqi,46px);line-height:1.3}
+.vWord .vHeadword .reading{margin:0;font-size:17px}
+.vDetail .vWord h3{margin:4px 0 6px}
+.vWord .vUsage{margin:0}
+.vWord .vExample{margin-top:10px;padding:10px 14px;gap:3px}
+.vWord .vExample>span{text-wrap:balance}
+.vWord .vHeadword,.vWord .vIllustration,.vWord .vExample{min-width:0;overflow-wrap:anywhere}
+.vWord .vExample p{margin:0;color:var(--muted);line-height:1.5}
+.vWord .vWordNote{margin:8px 0 0;line-height:1.55}
+.vWord details{margin-top:2px}
+.vStudyActions{display:flex;gap:0 12px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:4px}
+.vStudyActions .privateEdit{margin:0;min-width:0;max-width:100%}
+.vStudyActions .privateEdit:has(.bookForm,p){flex-basis:100%}
+.vStudyActions>:last-child.vBare{margin-left:auto}
+.vStudyActions :is(.vSchedule .addSrs,.privateEdit>.textlink,a.vBare){min-height:44px;padding-inline:4px;font-size:14px}
+@container entry (max-width:440px){
+ .vStudyActions{gap:0 6px;justify-content:space-between}
+ .vStudyActions .vActionSuffix,.vStudyActions .addSrs svg{display:none}
+ .vStudyActions>:last-child.vBare{margin:0}
+ .vStudyActions :is(.vSchedule .addSrs,.privateEdit>.textlink,a.vBare){padding-inline:2px;min-width:44px}
+}
+@container entry (max-height:415px){
+ .vDetail .vWord.vEntry{padding-block:2px}
+ .vDetail .vWord.vEntry h2{font-size:30px}
+ .vWord .vHeadword{gap:0 10px}
+ .vWord .vHeadword .reading{font-size:15px}
+ .vDetail .vWord.vEntry h3{margin-block:2px;font-size:19px}
+ .vWord .vExample{padding:6px 10px;gap:2px;margin-top:6px}
+ .vWord .vExample>span{font-size:17px}
+ .vWord .vIllustration .vWordNote{margin-top:5px}
+ .vWord details{margin:0}
+ .vStudyActions{padding-top:0}
+}
+@container entry (min-width:455px) and (max-height:315px){
+ .vDetail .vWord.vEntry{display:grid;grid-template-columns:39% minmax(0,1fr);column-gap:14px;align-items:start}
+ .vWord .vIllustration{grid-area:1/2/3;align-self:center}
+ .vWord .vIllustration .vExample{margin-top:0}
+ .vWord details{grid-column:1}
+ .vWord details[open]{grid-column:1/-1;grid-row:3}
+}
+
+@container entry ((max-height:370px) and (max-width:325px)) or ((max-height:250px) and (min-width:455px)){
+ .vDetail .vWord.vEntry{font-size:14px}
+ .vDetail .vWord.vEntry h2{font-size:clamp(23px,9.5cqi,28px);line-height:1.25}
+ .vDetail .vWord.vEntry h3{font-size:17px;line-height:1.25}
+ .vWord .vHeadword .reading,.vWord .vUsage,.vWord .vIllustration p{line-height:1.45}
+ .vWord .vHeadword .reading{font-size:14px}
+ .vWord .vExample>span{font-size:16px}
+}
+@container entry (min-width:455px) and (max-height:250px){
+ .vDetail .vWord.vEntry{grid-template-columns:42% minmax(0,1fr);column-gap:10px}
+ .vDetail .vWord.vEntry h2{font-size:clamp(21px,4.15cqi,28px)}
+}
+@media(max-width:1023px){
+ .shell .vDetailTop :is(.vPrimary,.vScheduled){width:44px;padding:0;position:relative}
+ .shell .vDetailTop .vPrimary svg{display:block}
+ .vDetailTop .vScheduleLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@media(max-width:369px){
+ .shell main.vReading{width:calc(100% - 16px)}
+ .vReading .vDetailBody{scrollbar-gutter:auto;padding-inline:2px}
+ .vDetailTop .vTools{gap:1px}
+ .shell .vDetailTop>.vBare{padding-inline:4px}
+ .shell .vDetailTop>.vBare svg{display:none}
+}
+@media(min-width:761px) and (max-height:820px){
+ .shell:has(main.vStudy .vSplit) .vBar{min-height:56px}
+ .shell main.vStudy:has(.vSplit){padding:8px 0 10px}
+ .vStudy .vHeading,.vStudy .vToolbar{margin-bottom:4px}
+}
+@media(max-width:760px) and (max-height:700px){
+ .shell main.vReading{padding-block:0}
+ .vReading .vHeading{display:none}
+ .vReading .vBottom{padding-block:2px}
+}
+@media(max-width:760px) and (min-height:501px) and (max-height:640px){
+ .shell:has(main.vReading){padding-bottom:calc(54px + env(safe-area-inset-bottom))}
+ .shell:has(main.vReading) .vTop nav{padding-block:2px calc(2px + env(safe-area-inset-bottom))}
+ .shell:has(main.vReading) .vTop nav a{min-height:48px;padding-block:3px}
+ .vReading .vSplit .vDetail{padding-top:2px}
+ .vReading .vDetailBody{padding-bottom:2px}
+ .shell:has(main.vReading) .vBar{min-height:0}
+ .shell:has(main.vReading) .vBar :is(.brand,.actions){display:none}
+}
+@media(min-width:500px) and (max-height:610px){
+ .vReading .vSplit.hasDetail{grid-template-columns:minmax(0,1fr)}
+ .vReading .vSplit.hasDetail .vIndex{display:none}
+ .shell main.vStudy.vReading{padding-block:0}
+}
+@media(min-width:500px) and (max-height:410px){
+ .shell:has(main.vReading) .vTop{display:none}
+ .shell:has(main.vReading){padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:499px) and (max-height:555px), (min-width:500px) and (max-width:760px) and (max-height:350px){
+ .vReading .vToolbar{display:none}
+}
+.vFlash .vBack .vWordNote{font-size:16px;line-height:1.5;color:var(--muted)}
+@media(max-height:640px){
+ .vFlash .vFace.revealed{gap:5px;padding-block:6px}
+ .vFlash .vBack{gap:4px}
+}
+/* The answer is revealed in place. On low screens share the width
+   with the example, leaving space for the controls below. */
+.flashFace .flashExample .vWordNote{margin:6px auto 0;color:var(--muted);line-height:1.5;text-wrap:pretty}
+.flashFace .flashExample p{line-height:1.5}
+.flashFace .flashExample .bilingual{display:block}
+.shell .player .flash .flashFace{line-height:1.45;scrollbar-width:thin}
+.shell .player .flash .flashReading{margin-top:5px}
+.flashTerm:has(h1 rt)>.flashReading{display:none}
+.shell .player .flash .backFace{margin-block:4px}
+.flashFace .flashExample .bilingual p{margin:3px 0 0}
+.shell .player .flash .addSrs{margin-inline:auto;min-height:44px}
+.shell .player .flash .runNav .textlink{min-height:44px}
+@media(max-height:680px){
+ .shell .player:has(.flash) .runContent{padding-block:3px calc(3px + env(safe-area-inset-bottom))}
+ .shell .player:has(.flash) :is(.progressText,progress){margin-bottom:3px}
+ .shell .player .flash{padding:2px 10px 4px}
+ .shell .player .flash :is(.titleLine,.task){margin:0}
+ .shell .player .flash .task{font-size:16px}
+ .shell .player .flash .flashFace{padding:4px;margin-top:3px;line-height:1.4;font-size:16px}
+ .shell .player .flash .flashFace h1{font-size:27px}
+ .shell .player .flash .flashFace .backFace{font-size:19px}
+ .shell .player .flash .flashFace p{font-size:14px}
+ .shell .player .flash .flashDock{padding-top:4px;gap:2px}
+ .shell .player .flash .runNav{padding:0;gap:2px}
+ .shell .player .flash .runNav .textlink{padding-inline:4px;min-width:44px}
+ .shell .player .flashHints{display:none}
+}
+@media(max-width:380px), (min-width:500px) and (max-height:500px){
+ .flashDock .runNav svg{display:none}
+}
+@media(min-width:500px) and (max-height:500px){
+ .shell main.vPlayer{display:grid;height:100dvh;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);padding-block:3px calc(3px + env(safe-area-inset-bottom))}
+ .vPlayer>.vBare{grid-area:1/2}
+ .vPlayer .vFlash{grid-area:2/1/3/3;min-height:0}
+ .vPlayer .vHeading h2{font-size:17px}
+ .vPlayer .vFace.revealed{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-content:safe center;column-gap:12px;padding:4px}
+ .vFace.revealed>small{align-self:end}
+ .vFace.revealed>strong{align-self:start}
+ .vFace.revealed .vBack{grid-area:1/2/3;gap:1px;font-size:15px}
+ .vFace .vBack b{font-size:19px}
+ .vFace .vBack small[lang=ja]{font-size:16px}
+ .vFace .vBack .vWordNote{font-size:14px}
+ .shell .player .flash{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;column-gap:8px}
+ .shell .player .flash>.titleLine{display:contents}
+ .flash>.titleLine>.flex{grid-area:1/3}
+ .flash .task{grid-area:1/2}
+ .shell .player .flash .flashFace{grid-area:2/1/3/-1;align-self:stretch;display:grid;align-content:safe center;align-items:center;margin:0;border-bottom:0}
+ .flashFace:has(.flashExample){grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:12px}
+ .flashFace .flashExample{grid-area:1/2/3}
+ .shell .player .flash .flashFace h1{font-size:24px}
+ .shell .player .flash .flashFace .backFace{margin:0;line-height:1.35}
+ .shell .player .flash .flashFace{padding-block:2px}
+ .shell .player .flash .flashDock{grid-area:3/1/4/-1;grid-template-columns:minmax(185px,2fr) minmax(0,3fr);column-gap:10px}
+ .flashDock .flashRateRow button,.flashDock .flashRatedRow .textlink{font-size:14px;padding-inline:4px}
+ .flashDock .flashRatedRow{gap:4px;font-size:14px}
+}
+.vBottom{background:transparent}
+
+/* Pressed and keyboard focus are independent. The icon is a sibling of the term. */
+.shell :is(button,a,summary):not(:disabled){
+ -webkit-tap-highlight-color:transparent
+}
+.shell :is(button,a,summary):not(:disabled):active{
+ background-image:linear-gradient(var(--pressed-layer),var(--pressed-layer));transition:none
+}
+.shell :is(.vRow .vTerm,.vStar,.vIcon,.vBare,.vTab,.vSoft,.srsRatings button,.options button):not(:disabled):active{
+ background-color:var(--pressed);background-image:none
+}
+.shell :is(.primary,.vPrimary,.vDanger,.danger):focus-visible{outline-color:var(--primary-ink);outline-offset:-5px}
+.shell .vDanger:focus-visible{outline-color:white}
+.vDialog>.vSpace:first-child{position:sticky;top:0;z-index:3;background:var(--card)}
+.vDialog .vSpace>h2{min-width:0}
+.vPage .vLine small{flex:none}
+.vStudy .vIndex{box-shadow:none}
+.vStudy .vDetailTop svg,.vBar .actions svg{stroke-width:2}
+.vRow .vTerm b,.vBottom small,.vSpace>b,.srsRatings small{font-variant-numeric:tabular-nums}
+@media(forced-colors:active){
+ .shell :is(button,a,summary):not(:disabled):active{color:HighlightText;background:Highlight}
+ .shell :is(button,a,summary):focus-visible{outline-color:Highlight}
+ .shell :is(button,a):disabled{color:GrayText}
+}
+
+/* The question scrolls independently of its controls. */
+.shell .player:has(.questionCard) .runContent{
+ display:flex;flex-direction:column;gap:10px;overflow:visible;padding-block:12px calc(12px + env(safe-area-inset-bottom))
+}
+.shell .player:has(.questionCard) :is(.progressText,progress){flex:none;margin:0}
+.shell .player:has(.questionCard) .progressText{font-variant-numeric:tabular-nums}
+.shell .player:has(.questionCard) .progressText span{flex:1;text-align:right;min-width:0}
+.shell .player .questionCard{
+ display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;flex:1;padding:0 20px 10px
+}
+.questionBody{min-block-size:0;min-inline-size:0;overflow:auto;overscroll-behavior:contain;scroll-padding:6px;padding:12px 4px 16px}
+.questionBody .examMap{box-shadow:none;padding-inline:0;border:0;border-top:1px solid var(--line);border-radius:0}
+.shell .questionCard :is(.runNav,.drillActions){
+ min-height:54px;margin:0;align-items:center;justify-content:flex-end;padding:9px 0 0;border-top:1px solid var(--line)
+}
+.shell .questionCard .runNav>:first-child{margin-right:auto}
+.shell .questionCard :is(.runNav,.drillActions) button{min-height:44px}
+.shell .questionCard .task{margin-block:12px}
+.shell .questionCard .stimulus{padding-block:10px 20px}
+.shell .runHeader :is(.pause,.icon){min-height:44px}
+.shell .runHeader .icon{min-width:44px}
+.shell .runHeader .vBare{color:var(--muted)}
+.shell .questionCard .options button{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px),(max-height:540px){
+ .shell .player:has(.questionCard) .runContent{gap:6px;padding-block:6px calc(6px + env(safe-area-inset-bottom))}
+ .shell .player .questionCard{padding:0 10px 6px}
+ .shell .questionCard .task{margin-block:5px}
+ .shell .questionCard .stimulus{padding-block:5px 12px}
+ .shell .questionCard .options{gap:6px}
+ .shell .questionCard .options button{min-height:46px;padding:7px 10px}
+ .shell .questionCard :is(.runNav,.drillActions){gap:4px;flex-wrap:nowrap;padding-top:6px;min-height:51px}
+ .shell .questionCard .runNav button{padding:6px 8px;font-size:14px}
+ .shell .player .runHeader>div{padding-block:3px;width:calc(100% - 20px);min-height:50px;gap:0 6px}
+ .shell .player .runHeader .flex{margin-left:auto}
+ .questionBody{padding:5px 2px 10px}
+}
+@media(max-width:374px){
+ .shell .questionCard .runNav button{padding-inline:6px}
+ .shell .questionCard .runNav button svg{display:none}
+ .vStudy .vPractice{font-size:13px}
+}
+@media(max-height:460px){
+ .shell .player .runHeader h2{font-size:14px}
+ .shell .questionBody .stimulus{font-size:26px;padding-block:4px}
+ .shell .questionBody .task{font-size:16px}
+ .shell .player:has(.questionCard) .runContent{gap:2px;padding-block:3px}
+ .shell .questionBody .response input{margin-top:2px}
+ .shell .player:has(.questionCard) progress{height:4px}
+}
+.shell .explanation .vAnswerWhy{margin:5px 0 0;font-weight:400;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}
+@media(min-width:500px) and (max-height:460px){
+ .questionBody:has(>.options,>.explanation):not(:has(.examMap)){
+  display:grid;grid-template-columns:39% minmax(0,1fr);column-gap:12px;align-content:safe center
+ }
+ .shell .questionBody:not(:has(.examMap))>:is(.options,.explanation){
+  grid-area:1/2/4;align-self:center;grid-template-columns:minmax(0,1fr);margin:0
+ }
+ .shell .questionBody .explanation{padding:8px 12px;font-size:15px}
+ .shell .questionBody .titleLine{flex-wrap:wrap;gap:4px}
+ .shell .questionBody .eyebrow{font-size:13px;padding-inline:8px}
+}
+html[data-keyboard] :is(.shell .player,.shell .srsRun){height:var(--keyboard-view)}
+html[data-keyboard] .shell:has(main.vReading){min-height:var(--keyboard-view);padding-bottom:0}
+html[data-keyboard] .shell:has(main.vReading) .vTop,
+html[data-keyboard] main.vReading :is(.vHeading,.vToolbar,.vBottom){display:none}
+html[data-keyboard] .vDialog{max-height:calc(var(--keyboard-view) - 12px);margin-block:6px}
+html[data-keyboard] .vDialog>.vSpace:first-child{position:static}
+html[data-keyboard] .vDetailBody{scroll-padding-block:12px}
+
+.vSelection{min-height:50px}
+.vStudy .vSelection .vSoft{flex:0 1 auto}
+.vStudy .vSelection .vBare{margin-left:auto}
+.vDialog .journey .pick[aria-pressed=true]{background:var(--selected-bg);color:var(--selected-ink)}
+.vDialog .vTools :is(.vSoft,.vBare){min-height:44px}
+.shell .vDialog .vDisplay .switch{margin-inline:5px}
+.vDialog .vDisplay .vSpace{min-height:48px}
+.vDetailBody .privateEdit .bookForm>div:last-child{position:sticky;bottom:0;padding:6px 0;background:var(--card)}
+.vDetailBody:has(.privateEdit .bookForm){scroll-padding-bottom:72px}
+@media(max-height:440px){
+ .vDetailBody .privateEdit .bookForm>div:last-child{position:static}
+ .vDetailBody:has(.privateEdit .bookForm){scroll-padding-bottom:6px}
+}

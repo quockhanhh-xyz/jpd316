@@ -42,7 +42,8 @@
 .readerGrid aside.sheet{display:grid;gap:8px;font-size:14px;padding:20px}
 .bookTabs{border-bottom:1px solid var(--line);gap:4px}
 .bookTabs a{padding:12px 16px;font-weight:600}
-.bookTabs a[aria-current],.book .pick[aria-current],.book .pick:hover,.wordList a:hover,.letterGrid a:hover{background:var(--wash);color:var(--green);box-shadow:inset 0 -3px var(--green)}
+.bookTabs a[aria-current],.book .pick[aria-current]{background:var(--wash);color:var(--green)}
+@media (hover:hover){.book .pick:hover,.wordList:not(.vItems) a:hover,.letterGrid:not(.vItems) a:hover{background:var(--hover);color:var(--green)}}
 .book .pick{max-width:100%;white-space:normal;height:auto;padding:8px 12px;text-align:left}
 .letterGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(114px,1fr));gap:10px}
 .letterGrid a,.wordList a{display:grid;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px}

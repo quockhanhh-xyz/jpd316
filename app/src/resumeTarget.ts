@@ -9,7 +9,7 @@ import type {Reading} from './books.ts'
 import type {Collection} from './included.ts'
 import {modes} from './drillPlan.ts'
 
-export type TargetKind='review'|'drill'|'reading'|'start-lesson'|'demo'|'empty'|'loading'
+export type TargetKind='flip'|'review'|'drill'|'reading'|'start-lesson'|'demo'|'empty'|'loading'
 
 export type TargetAction={
   to:string
@@ -36,6 +36,7 @@ export type ResumeInput={
   models:StudyModel[]
   library?:Collection
   reading:Reading[]
+  flip?:{id:string,updated:number,index:number,members:unknown[],title:string}
   runs:Run[]
   reviewData:ReviewData
   reviewTemplates:Map<string,Template>
@@ -49,7 +50,7 @@ export type ResumeInput={
 
 export function firstPlaceOf(m:StudyModel):Place{
   const p=m.book.pack,a=p.activities[0]
-  return placeFor(p,a.id,a.lines[0].id)
+  return {...placeFor(p,a.id,a.lines[0].id),tab:'word'}
 }
 
 export function lessonDisplay(m:StudyModel,library?:Collection){
@@ -62,7 +63,7 @@ export function lessonDisplay(m:StudyModel,library?:Collection){
 }
 
 export function runAccessible(r:Run,models:StudyModel[],demoId:string){
-  if(r.ended||r.stage==='done')return false
+  if(r.cancelled||r.questions.some(q=>q.skill==='story')||r.ended||r.stage==='done')return false
   const modelIds=new Set(models.map(m=>m.deck.id))
   if(r.editions){
     const ids=Object.keys(r.editions)
@@ -95,7 +96,7 @@ function drillAction(run:Run,models:StudyModel[],library?:Collection,demo?:Deck)
     to:'/practice/run/'+run.id,
     label:`Tiếp tục luyện · ${step}`,
     contextTitle:title,
-    contextDetail:`Phiên luyện dở · ${modes[run.filter.mode]} · ${step}`,
+    contextDetail:`Phiên luyện dở · ${run.filter.quiz?'Trắc nghiệm':modes[run.filter.mode]} · ${step}`,
     kind:'drill',
     isDemo:!isMixed&&deckId===demo?.id,
     deckId:isMixed?undefined:deckId
@@ -150,6 +151,11 @@ export function computeResumePlan(input:ResumeInput):ResumePlan{
     }
   }
 
+  const f=input.flip
+  if(f&&f.updated>Math.max(ongoingDrill?.updated??0,latestReading?.reading.at??0))return {
+    primary:{to:'/flip/'+f.id,label:'Tiếp tục',kind:'flip',contextTitle:f.title,contextDetail:'Thẻ '+(f.index+1)+' / '+f.members.length,isDemo:false},
+    latestReading,currentModel,dueCount
+  }
   // Priority 2: Unfinished drill newer than latest reading (strict > matches existing tie rule)
   if(ongoingDrill&&ongoingDrill.updated>(latestReading?.reading.at??0)){
     return {
@@ -164,7 +170,7 @@ export function computeResumePlan(input:ResumeInput):ResumePlan{
   // Priority 3: Valid latest reading position
   if(latestReading){
     const info=lessonDisplay(latestReading.model,library)
-    const activeActivity=latestReading.model.book.pack.activities.find(a=>a.id===latestReading.place.activity)?.title
+    const activeActivity=latestReading.model.units.find(x=>x.id===latestReading.place.item)?.ja
     const detail=latestReading.reading.journey
       ?`Học mới · ${stageLabel(latestReading.reading.journey)}`
       :activeActivity??'Vị trí đang đọc gần nhất'
@@ -172,7 +178,7 @@ export function computeResumePlan(input:ResumeInput):ResumePlan{
       primary:{
         to:url(latestReading.place),
         state:{resume:true},
-        label:info.num?`Học tiếp ${info.shortNum}`:'Học tiếp',
+        label:'Tiếp tục học',
         contextTitle:info.vi?`${info.shortNum} · ${info.ja}`:info.full,
         contextDetail:info.vi?`${info.vi} · ${detail}`:detail,
         kind:'reading',

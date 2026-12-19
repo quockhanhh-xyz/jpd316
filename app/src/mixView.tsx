@@ -1,23 +1,25 @@
-import {useState,useMemo} from 'react'
-import {Link,useNavigate} from 'react-router-dom'
-import {ArrowRight,Play,RotateCcw,Shuffle} from 'lucide-react'
-import {hasSources} from './availability.ts'
-import {useBooks} from './bookContext.tsx'
-import {useDrills} from './drillContext.tsx'
-import {createRun} from './drillSession.ts'
-import {modes,standard,type Filter} from './drillPlan.ts'
-import {skills,subjects,type Group} from './demo/drills.ts'
-import {progress} from './progress.ts'
-import {planMix,sources} from './mix.ts'
-import {PracticeSwitch,runPath,resultPath} from './drillLinks.tsx'
-import {describeSourceFilter,emptySourceFilter,groupOptions,hasSourceFilter,multiPackSources,sanitizeFilter,sectionOptions,sourceOptions,type SourceFilter} from './sourceFilters.ts'
-import {countFieldLabelForMode,formatMixPartNote,formatMixStatus,formatResumeRunLabel,formatStartAction,isCustomMixConfig,unitLabelForMode} from './practiceDisplay.ts'
+import {Cancel} from './quick.tsx'
+import {activeRun} from './studySets.ts'
+import { useState,useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight,Play,RotateCcw,Shuffle } from 'lucide-react'
+import { hasSources } from './availability.ts'
+import { useBooks } from './bookContext.tsx'
+import { useDrills } from './drillContext.tsx'
+import { createRun } from './drillSession.ts'
+import { modes,standard,type Filter } from './drillPlan.ts'
+import { skills,subjects,type Group } from './demo/drills.ts'
+import { progress } from './progress.ts'
+import { planMix,sources } from './mix.ts'
+import { PracticeSwitch,runPath,resultPath } from './drillLinks.tsx'
+import { describeSourceFilter,emptySourceFilter,groupOptions,hasSourceFilter,multiPackSources,sanitizeFilter,sectionOptions,sourceOptions,type SourceFilter } from './sourceFilters.ts'
+import { countFieldLabelForMode,formatMixPartNote,formatMixStatus,formatResumeRunLabel,formatStartAction,isCustomMixConfig,unitLabelForMode } from './practiceDisplay.ts'
 import './mix.css'
 
 type SavedMixConfig={ids:string[],f:Filter,sfState:SourceFilter}
 
 export default function MixView(){
- const {models,access}=useBooks(),{runs,stars,create}=useDrills(),go=useNavigate()
+ const {models,access}=useBooks(),{runs,stars,create}=useDrills()
  const allIds=useMemo(()=>models.map(m=>m.deck.id),[models])
  const [ids,pick]=useState(()=>models.map(m=>m.deck.id))
  const [f,set]=useState<Filter>({...standard,count:10})
@@ -42,7 +44,7 @@ export default function MixView(){
  const change=(patch:Partial<Filter>)=>{set({...f,...patch});setConfirmNew(false);setPendingQuick(null)}
  const updateSf=(patch:Partial<SourceFilter>)=>{setSf(sanitizeFilter({...sf,...patch},scopeUnits,packSources));setConfirmNew(false);setPendingQuick(null)}
  const updateIds=(next:string[])=>{pick(next);setConfirmNew(false);setPendingQuick(null)}
- const drafts=runs.filter(r=>r.editions&&!r.ended&&hasSources(Object.keys(r.editions),models.map(m=>m.deck)))
+ const drafts=runs.filter(r=>r.editions&&activeRun(r)&&hasSources(Object.keys(r.editions),models.map(m=>m.deck)))
  const select=(lo:number,hi:number)=>updateIds(models.filter(m=>{
    const n=Number(m.book.pack.lesson.split('-').at(-1));return n>=lo&&n<=hi
  }).map(m=>m.deck.id))
@@ -72,16 +74,16 @@ export default function MixView(){
  }
  const start=()=>{
    if(!valid)return
-   if(drafts.length&&!confirmNew){setConfirmNew(true);return}
-   const r=createRun(questions,f,scope[0].deck,seed)
+
+   const r=createRun(questions,{...f,decks:scope.map(m=>m.deck.id)},scope[0].deck,seed)
    r.editions=sources(questions,scope)
-   create(r);go(runPath(r.id))
+   create(r)
  }
  const custom=!!(f.groups.length||sf.section||sf.group||((cards||pair)&&f.direction==='reading'))
  const scopeSummaryParts=[
    `${scope.length}/${models.length} bài`,
    ...(activeChips.length?activeChips.map(c=>c.label):['Mọi nguồn']),
-   ...(f.scope==='weak'?['Cần luyện lại']:f.scope==='stars'?['Đã đánh dấu']:[]),
+   ...(f.scope==='weak'?['Cần luyện lại']:f.scope==='stars'?['Đã gắn sao']:[]),
    ...f.groups.map(g=>subjects[g])
  ]
  const scopeSummary=scopeSummaryParts.join(' · ')
@@ -102,6 +104,7 @@ export default function MixView(){
     {drafts.length>1&&<small className="muted">Còn {drafts.length-1} phiên dở khác.</small>}
    </div>
    <Link className="primary" to={runPath(drafts[0].id)}><Play size={16}/>{formatResumeRunLabel(drafts[0])}</Link>
+      <Cancel rows={[{kind:"runs",id:drafts[0].id,rev:drafts[0].rev}]}/><Link className="vBare" to="/sessions">Phiên đang dở</Link>
   </section>}
   <section className="card sheet mixLaunch" aria-label="Bắt đầu luyện nhiều bài">
    <div className="setupLaunchHead">
@@ -153,17 +156,18 @@ export default function MixView(){
    <h2>Thiết lập phiên</h2>
    <div className="mixFilters">
     <label>Chế độ<select value={f.mode} onChange={e=>change({mode:e.target.value as Filter['mode'],skill:'all',direction:'meaning',count:e.target.value==='match'?6:10})}>{Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-    {!!srcOpts.length&&<label>Nguồn<select aria-label="Nguồn" value={sf.source} onChange={e=>updateSf({source:e.target.value})}><option value="">Mọi nguồn</option>{srcOpts.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>}
+
     {cards?<label>Chiều luyện<select value={f.direction==='reading'?'meaning':f.direction} onChange={e=>change({direction:e.target.value as Filter['direction']})}><option value="meaning">Nhật → Việt</option><option value="reverse">Việt → Nhật</option></select></label>:
-    !pair&&<label>Kỹ năng<select value={f.skill} onChange={e=>change({skill:e.target.value as Filter['skill']})}><option value="all">Tất cả</option>{Object.entries(skills).filter(([k])=>f.mode!=='write'||['writing','reading','part','gap'].includes(k)).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
-    <label>Phạm vi<select value={f.scope} onChange={e=>change({scope:e.target.value as Filter['scope']})}><option value="all">Tất cả</option><option value="weak">Cần luyện lại</option><option value="stars">Đã đánh dấu</option></select></label>
+    !pair&&<label>Kỹ năng<select value={f.skill} onChange={e=>change({skill:e.target.value as Filter['skill']})}><option value="all">Tất cả</option>{Object.entries(skills).filter(([k])=>k!=='story').filter(([k])=>f.mode!=='write'||['writing','reading','part','gap'].includes(k)).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
+    <label>Phạm vi<select value={f.scope} onChange={e=>change({scope:e.target.value as Filter['scope']})}><option value="all">Tất cả</option><option value="weak">Cần luyện lại</option><option value="stars">Đã gắn sao</option></select></label>
     <label>{countFieldLabelForMode(f.mode)}<select aria-label={countFieldLabelForMode(f.mode)} value={f.count} onChange={e=>change({count:Number(e.target.value)})}>{(pair?[2,3,4,5,6]:[1,2,3,5,10,16,20,30,50]).map(k=><option key={k} value={k}>{k} {unit}</option>)}</select></label>
    </div>
-   <details className="advanced"><summary>Tùy chỉnh{custom?' · Đang lọc':''}</summary>
+   <details className="advanced"><summary>Bộ lọc{custom?' · Đang lọc':''}</summary>
     <div className="mixFilters">
+    {!!srcOpts.length&&<label>Nguồn<select aria-label="Nguồn" value={sf.source} onChange={e=>updateSf({source:e.target.value})}><option value="">Mọi nguồn</option>{srcOpts.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>}
      {!!secOpts.length&&<label>Phần<select aria-label="Phần" value={sf.section} onChange={e=>updateSf({section:e.target.value})}><option value="">Mọi phần</option>{secOpts.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>}
      {!!grpOpts.length&&<label>Nhóm<select aria-label="Nhóm" value={sf.group} onChange={e=>updateSf({group:e.target.value})}><option value="">Mọi nhóm</option>{grpOpts.map(g=><option key={g.key} value={g.key}>{g.label}</option>)}</select></label>}
-     <label>Loại kiến thức<select value={f.groups[0]??''} onChange={e=>change({groups:e.target.value?[e.target.value as Group]:[]})}><option value="">Tất cả</option>{Object.entries(subjects).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+     <label>Loại kiến thức<select value={f.groups[0]??''} onChange={e=>change({groups:e.target.value?[e.target.value as Group]:[]})}><option value="">Tất cả</option>{Object.entries(subjects).filter(([k])=>k!=='story').map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
      {(cards||pair)&&<div><div className="chips"><button type="button" className="pick" aria-pressed={f.direction==='reading'} onClick={()=>change({direction:f.direction==='reading'?'meaning':'reading'})}>Chữ → Cách đọc</button></div></div>}
     </div>
    </details>

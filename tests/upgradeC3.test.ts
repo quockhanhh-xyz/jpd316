@@ -64,7 +64,7 @@ test('Mốc C: đủ 352 chữ đích (№ 357–708) và 53 mục chỉ đọc 
   assert.equal(readCount,53)
 })
 
-test('C3: nâng cấp an toàn giữ nguyên xác nhận thẻ khi chỉ bổ sung nguồn k2, khóa lại khi đổi nghĩa/đáp án, giữ bản sửa cá nhân',async()=>{
+test('C3: nâng cấp an toàn giữ nguyên xác nhận thẻ khi chỉ bổ sung nguồn k2, tách lịch khi đổi nghĩa/đáp án, giữ bản sửa cá nhân',async()=>{
   const nextPack=await packFile(new File([readFileSync('course/books/11.json')],'11.json'))
   // Dựng gói cũ 1.0.1 giả lập (trước khi gộp k2): bỏ nguồn k2, bỏ unit u-kanji2-/u-read2-, bỏ ref k2 trên unit đã gộp
   const oldRaw=structuredClone(nextPack)
@@ -123,5 +123,6 @@ test('C3: nâng cấp an toàn giữ nguyên xác nhận thẻ khi chỉ bổ su
   assert.notEqual(strictBook.confirmed[target0.id],consent(changedUnit,changedTarget))
   const strictModel=studyModel(strictBook)
   const strictCard=[...strictModel.cards.values()].find(c=>c.question===target0.id)
-  assert.equal(strictCard?.blocked,true,'Đổi nghĩa/đề phải yêu cầu xác nhận lại')
+  assert.ok(strictCard&&!strictCard.blocked,'Mục tiêu mới đã kiểm có thể dùng ngay')
+  assert.notEqual(strictCard.semantic,oldCard.semantic,'Không dùng lịch cũ cho đáp án đã thay đổi')
 })

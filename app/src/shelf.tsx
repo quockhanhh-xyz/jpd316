@@ -77,7 +77,7 @@ export function DayPlan(){
       <Link className="textlink" to="/review">Ôn hôm nay · Lịch chung</Link>
       <p><strong>{q.ready.length}</strong> thẻ có thể ôn · {q.limited.length} bị giới hạn</p>
       {Number.isFinite(q.wake)&&<p>Mốc tiếp theo · {time(q.wake)}</p>}
-      {!data.cards.length&&<p>Trong bài học, xác nhận thẻ rồi chọn dạng thẻ để đưa vào lịch.</p>}
+      {!data.cards.length&&<p>Chọn Thêm vào lịch trong bài học hoặc bộ học.</p>}
       <Link className="textlink" to="/again">Cần luyện lại · {wrong} lỗi mở · {unknown} chưa nhớ</Link>
     </div>
     {current&&action.to!==readingPath&&<Link className="textlink" to={readingPath!} state={{resume:true}}>Học dở · {title(current.id)} · {stageLabel(current.journey!)}</Link>}
@@ -230,7 +230,7 @@ export function BookList({home=false}:{home?:boolean}){
     {!home&&<div className="libMetaRow">
       <details className="progressNote">
         <summary>Cách tính tiến độ</summary>
-        <p>Mỗi mục có câu luyện được tính một lần khi bạn trả lời đúng hoặc sai. Mục chỉ tra, thẻ tự đánh giá và hoạt động được theo dõi riêng.</p>
+        <p>Mỗi mục có câu luyện được tính một lần khi bạn trả lời đúng hoặc sai. Mục chỉ tra và thẻ tự đánh giá được theo dõi riêng.</p>
       </details>
       {!searchResult.active&&<span>{shelfModels.length} bài trong kệ</span>}
     </div>}
@@ -293,10 +293,9 @@ export function BookList({home=false}:{home?:boolean}){
       <div className="shelfList">
         {shelfModels.map(m=>{
           const p=m.book.pack,track=recent(m),r=track?resumePlace(track,m):first(p)
-          const {answered,remaining,unknown,wrong,eligible,self}=stats.get(m)!
+          const {remaining,unknown,wrong,eligible,self}=stats.get(m)!
           const doneCount=eligible.size-remaining.length
           const lookupOnlyCount=m.units.filter(u=>!u.targets.length).length
-          const tasks=p.activities.filter(a=>a.questions.some(t=>t.checked)&&!answered.has(a.id))
           const dueCount=q.ready.filter(c=>c.id.startsWith(p.deckId+'/')).length
           const next=q.future.find(c=>c.id.startsWith(p.deckId+'/'))
           const origin=classifyBookOrigin(m.book,library,!!signal)
@@ -330,7 +329,7 @@ export function BookList({home=false}:{home?:boolean}){
             </div>
             {!home&&<Sources b={m.book} extra={<>
               <p>{eligible.size>0?`Đã trả lời ${doneCount}/${eligible.size} mục có câu luyện`:'Bài chỉ tra cứu'} · {self.size} kỹ năng tự đánh giá · {lookupOnlyCount} mục chỉ tra hoặc đọc</p>
-              <p>Chưa tự trả lời · {remaining.length} mục · {tasks.length} hoạt động</p>
+              <p>Chưa tự trả lời · {remaining.length} mục</p>
               <p>{dueCount} thẻ có thể ôn · {wrong.size} lỗi đang mở · {unknown.size} chưa nhớ{next?' · Hạn tiếp theo '+time(due(next)):''}</p>
               <p><Link className="textlink" to={'/errors/'+p.deckId}>Sổ lỗi</Link></p>
             </>}/>}

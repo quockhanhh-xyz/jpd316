@@ -23,20 +23,19 @@ export async function course(api){
  const pageSize=async(width,height)=>{await api.page.setViewportSize({width,height});await checkWidth()}
  const model=(s,id)=>studyModel(rebuild(s.books,true).find(b=>b.stamp===s.heads.find(h=>h.id===id).stamp))
  const enroll=async()=>{
-   await f('.verify summary').first().click();await f('.verify .secondary').first().click()
-   await f('.verify .secondary').first().waitFor({state:'detached'})
-   await click('Đưa vào lịch ôn')
+   assert.equal(await f('.verify').count(),0)
+   await click('Chọn kỹ năng')
    await f('.enrollList label').filter({hasText:'Cách đọc cả từ'}).first().locator('input').check()
-   await click('Lưu lựa chọn (1)');await ready('.enrollDone');await click('Đóng lựa chọn')
+   await click('Lưu lựa chọn (1)');await ready('.enrollDone');await click('Đóng')
  }
  const home=async()=>{
-   await visit('/','.dayQueue strong')
-   return Number(await f('.dayQueue strong').textContent())
+   await visit('/','.vQuick a small')
+   return parseInt(await f('.vQuick a small').first().textContent(),10)
  }
  const setClock=async when=>{await api.page.evaluate(t=>{window.fakeNow=t;window.dispatchEvent(new Event('focus'))},when);await idle()}
  const now=Date.parse('2026-12-14T01:00:00Z')
  const learn=async q=>{
-   await visit(url(q.origins[0]),'.gloss');await link('Tự nhớ mục này');await f('[data-start-practice]').click()
+   await visit(url(q.origins[0]),'.gloss');await link('Luyện mục này');await f('[data-start-practice]').click()
    if(await f('.configuration .callout').count())await f('[data-start-practice]').click()
    await ready('.response input')
  }
@@ -68,7 +67,7 @@ export async function course(api){
    if(id==='other'){
      p.items[0].vi='họa tiết hoa';p.items[0].targets[1].answers=[p.items[0].vi]
    }
-   await open(file(p));await f('.scriptLine a').first().click();await ready('.gloss');await enroll()
+   await open(file(p));await f('.wordList a').first().click();await ready('.gloss');await enroll()
  }
  const before=await snap()
  assert.equal(before.cardStates.length,2)

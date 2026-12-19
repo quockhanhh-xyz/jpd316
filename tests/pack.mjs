@@ -20,7 +20,7 @@ const click=async name=>button(name).first().click()
 const ready=async s=>f(s).first().waitFor()
 const idle=async()=>{await page.waitForTimeout(120);await f('.saving').first().waitFor({state:'detached'})}
 const visit=async(path,selector)=>{await page.goto(root+'#'+path);await ready(selector)}
-const snap=async()=>{await idle();return stores(page)}
+const snap=async()=>{await idle();return {...await stores(page),...await stores(page,['studySets','flips'])}}
 const shot=async name=>{
   if(!enabled||flag('lessons')||flag('course'))return
   await page.evaluate(()=>document.fonts.ready)
@@ -43,7 +43,7 @@ const open=async value=>{
   await choose(value)
   await ready('.book .sheet')
   await click('Xác nhận nhập')
-  await ready('.scriptLine')
+  await ready('.wordList a')
   await idle()
 }
 const exportFile=async()=>{
@@ -61,7 +61,7 @@ const restore=async text=>{
 async function readAndRate(value,real){
   await use()
   if(real){
-    await visit('/','.hero')
+    await visit('/','.home')
     await checkWidth()
     await shot('empty')
   }
@@ -69,7 +69,7 @@ async function readAndRate(value,real){
   await open(value)
   metrics.open=Math.round(performance.now()-start)
   await shot(real?'lesson':'garden')
-  await f('.scriptLine a').first().click()
+  await f('.wordList a').first().click()
   await ready('.gloss')
   const origin=page.url()
   const answer=await f('.reading').first().textContent()
@@ -77,8 +77,8 @@ async function readAndRate(value,real){
   await page.getByLabel('Ghi chú',{exact:true}).fill(marker)
   await click('Lưu chỉnh sửa')
   await ready('.myNote')
-  await click('Đánh dấu')
-  await f('a').filter({hasText:'Tự nhớ mục này'}).first().click()
+  await f('.vDetail .vStar').click()
+  await f('a').filter({hasText:'Luyện mục này'}).first().click()
   await f('[data-start-practice]').click()
   await ready('.response input')
   await f('.response input').evaluate(el=>{
@@ -101,17 +101,15 @@ async function readAndRate(value,real){
   const free=await snap()
   assert.equal(free.cardStates.length+free.reviewEvents.length,0)
   assert.equal(free.mistakes[0].fixed,true)
-  await page.goto(origin);await ready('.verify summary')
-  await f('[data-item] .verify summary').click()
-  await f('[data-item] .verify .secondary').first().click()
-  await f('[data-item] .verify .secondary').waitFor({state:'detached'})
+  await page.goto(origin);await ready('.vEntry')
+  assert.equal(await f('.verify').count(),0)
   const t=performance.now()
-  await click('Đưa vào lịch ôn')
+  await click('Chọn kỹ năng')
   await page.keyboard.press('Escape')
-  await f('dialog.enrollBox[open]').waitFor({state:'detached'})
-  assert.ok(await button('Đưa vào lịch ôn').evaluate(e=>document.activeElement===e))
-  await click('Đưa vào lịch ôn')
-  const choices=f('dialog.enrollBox input:enabled')
+  await f('dialog.vDialog[open]').waitFor({state:'detached'})
+  assert.ok(await button('Chọn kỹ năng').evaluate(e=>document.activeElement===e))
+  await click('Chọn kỹ năng')
+  const choices=f('dialog.vDialog input:enabled')
   assert.ok(await choices.count()>=2)
   for(const label of ['Nghĩa Nhật → Việt','Cách đọc cả từ'])await f('.enrollList label').filter({hasText:label}).locator('input').check()
   await click('Lưu lựa chọn (2)')
@@ -157,17 +155,21 @@ async function lastSlot(text){
   await page.getByLabel('Thẻ mới',{exact:true}).fill('1')
   await click('Lưu cài đặt')
   await click('Bắt đầu ôn');await click('Hiện đáp án');await ready('.answerSide')
+  const deckBefore=(await snap()).reviewSessions.find(s=>!s.ended).current.split('/')[0]
   const other=await page.context().newPage()
   other.setDefaultTimeout(8000)
   await other.goto(root+'#/review')
   const btn=(p,name)=>p.getByRole('button',{name,exact:true})
-  await btn(other,'Mở phiên khác').click()
+  await btn(other,'Bắt đầu lại').click()
+  await other.locator('dialog').getByRole('button',{name:'Bắt đầu lại'}).click()
   await btn(other,'Bỏ qua').click()
   await btn(other,'Hiện đáp án').click()
   await other.locator('.answerSide').waitFor()
   const sessions=(await snap()).reviewSessions
-  assert.equal(new Set(sessions.map(x=>x.current.split('/')[0])).size,2)
-  await Promise.all([page,other].map(p=>btn(p,'Nhớ').evaluate(b=>b.click())))
+  assert.equal(sessions.filter(s=>s.cancelled).length,1)
+  assert.notEqual(sessions.find(s=>!s.ended).current.split('/')[0],deckBefore)
+  if(await btn(page,'Nhớ').isVisible())await btn(page,'Nhớ').evaluate(b=>b.click())
+  await btn(other,'Nhớ').click()
   await page.waitForTimeout(350)
   const after=await snap()
   assert.equal(after.reviewEvents.length,1)
@@ -179,14 +181,12 @@ async function collision(){
   await use()
   for(const deck of ['garden','garden-two']){
     await open(file(example(1,deck)))
-    await f('.scriptLine a').click()
-    await f('[data-item] .verify summary').click();await f('[data-item] .verify .secondary').click()
-    await f('[data-item] .verify .secondary').waitFor({state:'detached'})
-    await click('Đưa vào lịch ôn')
-    await f('dialog.enrollBox input').first().check()
+    await f('.wordList a').first().click()
+    await click('Chọn kỹ năng')
+    await f('dialog.vDialog input').first().check()
     await click('Lưu lựa chọn (1)');await ready('.enrollDone')
-    await click('Đóng lựa chọn')
-    await link('Tự nhớ mục này');await f('[data-start-practice]').click()
+    await click('Đóng')
+    await link('Luyện mục này');await f('[data-start-practice]').click()
     await f('.response input').fill('な');await click('Kiểm tra')
     await click('Xem kết quả');await ready('.reportPage')
   }
@@ -210,9 +210,11 @@ async function collision(){
   await idle()
   assert.equal((await snap()).reviewEvents.length,0)
   await visit('/review/cards','.managed')
-  assert.equal(await f('.managed').filter({hasText:'Chưa xác nhận'}).count(),1)
+  assert.equal(await f('.managed').filter({has:f('[role=alert]')}).count(),1)
   await visit('/review','.srsHero')
-  await click('Mở phiên khác')
+  if(await button('Bắt đầu lại').isVisible()){
+    await click('Bắt đầu lại');await f('dialog').getByRole('button',{name:'Bắt đầu lại'}).click()
+  }else await click('Bắt đầu ôn')
   await click('Hiện đáp án');await click('Nhớ')
   await ready('.srsResult')
   const rated=await snap()
@@ -319,7 +321,7 @@ async function modes(deck){
 }
 async function update(){
   await use()
-  await visit('/','.hero')
+  await visit('/','.home')
   const base=await snap()
   for(const raw of ['{',{format:'jpd316-progress'}, {...example(),schemaVersion:99},{...example(),title:'<img src="x">'}]){
     await choose(file(raw));await ready('main [role=alert]')
@@ -327,12 +329,12 @@ async function update(){
   }
   await choose(file(example()));await click('Hủy');await sameStores(base)
   await open(file(example()))
-  await f('.scriptLine a').click()
+  await f('.wordList a').first().click()
   await click('Ghi chú và chỉnh sửa')
   await page.getByRole('textbox',{name:'Diễn giải',exact:true}).fill('Cánh hoa trong vườn.')
   await click('Lưu chỉnh sửa');await ready('.gloss')
   await ready('.privateEdit .textlink')
-  await click('Đánh dấu')
+  await f('.vDetail .vStar').click()
   const first=await snap()
   await choose(file(example()))
   await page.getByText(/Đã có cùng nội dung/).waitFor()
@@ -371,13 +373,14 @@ async function update(){
   await sameStores(concurrent)
   await page.reload();await choose(file(example(2)));await click('Giữ của tôi');await click('Xác nhận cập nhật')
   await ready('.gloss')
+  if(await f('.vEntry summary').isVisible())await f('.vEntry summary').click()
   await page.getByText('Cánh hoa trong vườn.',{exact:true}).waitFor()
   await ready('.myNote')
   await open(file(example(1,'garden-two')))
-  await f('.scriptLine a').click()
+  await f('.wordList a').first().click()
   await ready('.gloss')
   assert.equal(await f('.myNote').count(),0)
-  await click('Đánh dấu')
+  await f('.vDetail .vStar').click()
   const both=await snap()
   assert.equal(both.stars.length,2);assert.equal(both.reading.length,2)
   const text=await exportFile()
@@ -428,7 +431,7 @@ async function paths(){
     if(!await f('.locations').evaluate(n=>n.open))await f('.locations summary').click()
     await f('[data-ref^="'+key+'-"]').click()
     assert.ok((await f('.gloss h2').textContent())===word)
-    await link('Tự nhớ mục này')
+    await link('Luyện mục này')
     await f('[data-start-practice]').click()
     await ready('.response input')
     const answer=(await snap()).runs.find(r=>r.stage==='ask').questions[0].answers[0]
@@ -443,9 +446,9 @@ async function paths(){
   for(const [index,key] of ['notice','task'].entries()){
     if(!await f('.locations').evaluate(n=>n.open))await f('.locations summary').click()
     await f('[data-ref^="'+key+'-"]').click()
-    await click('Đưa vào lịch ôn')
+    await click('Chọn kỹ năng')
     await f('.enrollList label').filter({hasText:index?'Cách đọc cả từ':'Nghĩa Nhật → Việt'}).locator('input').check()
-    await click('Lưu lựa chọn (1)');await ready('.enrollDone');await click('Đóng lựa chọn')
+    await click('Lưu lựa chọn (1)');await ready('.enrollDone');await click('Đóng')
   }
   const enrolled=(await snap()).cardStates
   assert.ok(enrolled.length===2&&new Set(enrolled.map(c=>c.anchor)).size===2)

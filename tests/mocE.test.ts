@@ -73,7 +73,7 @@ test('E2: computeResumePlan chọn đúng đích theo thứ tự ưu tiên trên
     reviewTemplates:allTemplates,reviewLoaded:true,now,demo:demoDeck,hasCourseSignal:true
   })
   assert.equal(atL20.primary.kind,'reading')
-  assert.equal(atL20.primary.label,'Học tiếp Bài 20')
+  assert.equal(atL20.primary.label,'Tiếp tục học')
   assert.ok(atL20.primary.to.includes(l20Place.anchor!))
 
   // 3. Ongoing drill newer than reading -> drill wins
@@ -195,7 +195,7 @@ test('E2: resolveHeaderNav phân biệt chính xác aria-current page vs nhóm �
   assert.equal(again.practice.ariaCurrent,'true')
 
   const study=resolveHeaderNav({pathname:'/study/jp-l11/lesson-11/act-1/l-1/scene',deckId:'jp-l11',deckTitle:'Bài 11 · ライフスタイル',modelCount:20,runs:[]})
-  assert.equal(study.activeSection,'none')
+  assert.equal(study.activeSection,'library')
   assert.equal(study.practice.to,'/practice/jp-l11')
   assert.equal(study.contextTrail,undefined)
 

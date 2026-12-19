@@ -1,13 +1,17 @@
-import {useMemo,useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {Link,useNavigate,useParams} from 'react-router-dom'
-import {ArrowRight,CheckCircle2,CircleHelp,Eye,Pause,SkipForward,Undo2,X} from 'lucide-react'
-import {grades,predict,ratings,type RatingValue} from './scheduler.ts'
-import {labelsSrs} from './reviewCards.ts'
-import {effective,phase,queue,time,timing,type SessionSrs} from './reviewPlan.ts'
-import {useBooks} from './bookContext.tsx'
-import {Notice,useReview} from './reviewContext.tsx'
-import {BackReview,Explanation,NextTime} from './review.tsx'
-import {formatReviewCompleteHeading} from './practiceDisplay.ts'
+import {useStudy} from './ui.tsx'
+import {Sun,Moon} from 'lucide-react'
+import { Cancel,StarButton } from './quick.tsx'
+import { Navigate } from 'react-router-dom'
+import { useMemo,useEffect,useLayoutEffect,useRef,useState } from 'react'
+import { Link,useNavigate,useParams } from 'react-router-dom'
+import { ArrowRight,CheckCircle2,CircleHelp,Eye,Pause,SkipForward,Undo2,X } from 'lucide-react'
+import { grades,predict,ratings,type RatingValue } from './scheduler.ts'
+import { labelsSrs } from './reviewCards.ts'
+import { effective,phase,queue,time,timing,type SessionSrs } from './reviewPlan.ts'
+import { useBooks } from './bookContext.tsx'
+import { Notice,useReview } from './reviewContext.tsx'
+import { BackReview,Explanation,NextTime } from './review.tsx'
+import { formatReviewCompleteHeading } from './practiceDisplay.ts'
 
 function shortInterval(ms:number){
   const mins=Math.max(1,Math.round(ms/60000))
@@ -17,6 +21,7 @@ function shortInterval(ms:number){
 }
 function SessionView({s,focusOnEnd=false}:{s:SessionSrs,focusOnEnd?:boolean}){
   const {result,data,now,send,busy,engine,notice}=useReview()
+  const {options,toggle}=useStudy()
   const navigate=useNavigate()
   const [draft,setDraft]=useState('')
   const [clock,tick]=useState(now)
@@ -125,7 +130,9 @@ function SessionView({s,focusOnEnd=false}:{s:SessionSrs,focusOnEnd?:boolean}){
     onPointerDownCapture={e=>{imePointer.current=composing.current&&!(e.target instanceof HTMLInputElement);if(imePointer.current)e.preventDefault()}}
     onClickCapture={e=>{if(imePointer.current||composing.current||e.detail>1){e.preventDefault();e.stopPropagation()}imePointer.current=false}}>
     <div className="srsRunTop">
-      <b>Ôn hôm nay · {events.length} lượt đã chấm</b>
+      <b>Ôn hôm nay <span>· {events.length} lượt đã chấm</span></b>
+      <button className="icon" aria-label={options.dark?'Chế độ sáng':'Chế độ tối'} onClick={()=>toggle('dark')}>{options.dark?<Sun size={18}/>:<Moon size={18}/>}</button>
+      <StarButton id={t.deckTitle?t.id.split('/')[0]+'/'+t.item.id:t.item.id}/><Cancel rows={[{kind:'reviewSessions',id:s.id,rev:s.rev}]}/>
       <Link to="/review" className="textlink"><Pause size={16}/>Tạm dừng</Link>
     </div>
     <Notice/>
@@ -202,6 +209,7 @@ export function ReviewPlayer(){
     }
   }
   if(!s)return <main className="page reviewPage"><BackReview/><Notice/><p>{loaded?'Không tìm thấy phiên ôn.':'Đang mở phiên…'}</p></main>
+  if(s.cancelled)return <Navigate replace to="/review"/>
   if(access!=='ready'&&s.current&&!result.has(s.current))return <main className="page reviewPage">
     <BackReview/><p>Thiếu nguồn của thẻ hiện tại. Phiên ôn được giữ nguyên.</p>
   </main>

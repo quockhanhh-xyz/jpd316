@@ -1,45 +1,48 @@
-import {PageLinks} from './reader.tsx'
-import {pairCue} from './pairs.ts'
-import {Annotated} from './annotation.tsx'
-import {deckPath} from './pack.ts'
-import {useLayoutEffect,useRef,useState} from 'react'
-import {Enroll} from './enroll.tsx'
-import {Link,Navigate,useParams,useLocation} from 'react-router-dom'
-import {ArrowLeft,ArrowRight,Check,ChevronLeft,ChevronRight,Flag,Layers3,ListChecks,Moon,Pause,RotateCcw,Shuffle,Star,Sun,X} from 'lucide-react'
-import {Segment,useStudy} from './ui.tsx'
-import {useDrills} from './drillContext.tsx'
-import {compatible,latest,question,type Command,type Run} from './drillSession.ts'
-import {face,modes,solution,targetKey} from './drillPlan.ts'
-import {Feedback,Missing,WorkedExample} from './drillReview.tsx'
-import {skills,subjects} from './demo/drills.ts'
-import {icons,resultPath,runPath} from './drillSetup.tsx'
-import {matchKanjiCompound} from './kanjiCard.ts'
-import {groupDialogueLines,shouldCollapseSourceWhy} from './practiceDisplay.ts'
+import { entryNotes } from './learningText.ts'
+import { StarButton,Cancel } from './quick.tsx'
+import { waitPractice } from './drillStore.ts'
+import { createRun } from './drillSession.ts'
+import { sources } from './mix.ts'
+import { pairCue } from './pairs.ts'
+import { deckPath } from './pack.ts'
+import { useLayoutEffect,useRef,useState } from 'react'
+import { Enroll } from './enroll.tsx'
+import { Link,Navigate,useParams,useLocation } from 'react-router-dom'
+import { ArrowLeft,ArrowRight,Check,ChevronLeft,ChevronRight,Flag,Layers3,ListChecks,Moon,Pause,RotateCcw,Shuffle,Sun,X } from 'lucide-react'
+import { Segment,useStudy } from './ui.tsx'
+import { useDrills } from './drillContext.tsx'
+import { compatible,latest,question,type Command,type Run } from './drillSession.ts'
+import { face,modes,solution,targetKey } from './drillPlan.ts'
+import { Feedback,Missing,WorkedExample } from './drillReview.tsx'
+import { skills,subjects } from './demo/drills.ts'
+import { icons,resultPath } from './drillSetup.tsx'
+import { matchKanjiCompound } from './kanjiCard.ts'
 
 export function Player(){
   const {id}=useParams()
   const {state}=useLocation()
-  const {runs,bank}=useDrills()
+  const {runs,bank,create,sources:models}=useDrills()
   const {deck}=useStudy()
-  const run=runs.find(r=>r.id===id)
-  if(!run)return <Missing/>
+  const run=runs.find(r=>!r.cancelled&&r.id===id)
+  if(!run)return <Navigate replace to="/sessions"/>
+  if(run.questions.some(q=>q.skill==='story')){
+    const rows=run.questions.flatMap(q=>{
+      const found=bank.find(v=>v.id===q.id&&v.signature===q.signature&&v.skill!=='story')
+      return found&&!run.first[q.id]?[found]:[]
+    })
+    if(!rows.length)return <Navigate replace to="/sessions"/>
+    return <main className="vPage"><h1>Tiếp tục phần còn lại</h1><p>Phiên cũ có câu đã ngừng sử dụng. Kết quả đã lưu vẫn được giữ.</p>
+    <button className="vPrimary" onClick={()=>{
+      const next=createRun(rows,run.filter,deck,Date.now(),undefined,run.parent)
+      if(run.editions)next.editions=sources(rows,models)
+      create(next)
+    }}>Bắt đầu lại · {rows.length} câu</button> <Link className="vBare" to="/sessions">Phiên đang dở</Link></main>
+  }
   if(!compatible(run,bank,deck))return <Missing changed/>
   if(run.stage==='done')return <Navigate replace to={resultPath(run.id)}/>
   return <>{state?.moved&&<p className="warning">Nguồn cũ đã đổi. Phiên này dùng vị trí còn hợp lệ của cùng mục.</p>}<Active key={run.id} r={run}/></>
 }
 type Send=(c:Command)=>void
-function SentenceCue({r}:{r:Run}){
-  const {deck}=useStudy()
-  const q=question(r)
-  if(q.origins||q.skill!=='reading'&&q.skill!=='meaning')return null
-  const place=r.contexts[q.id]
-  const line=deck.lesson.activity.dialogue.find(s=>s.id===place.sentence)
-  if(!line?.parts.some(p=>p.item===q.itemId&&p.occurrence===place.anchor))return null
-  const reverse=r.filter.mode==='cards'&&r.filter.direction==='reverse'
-  const cue=line.parts.map(p=>p.item===q.itemId&&reverse?'＿＿':p.text).join('')
-  if(reverse&&cue.includes(q.prompt))return null
-  return <p className="sentenceCue" lang="ja">{cue}</p>
-}
 function Pairs({r,act}:{r:Run,act:Send}){
   const {selected,miss,matches}=r
   const done=matches.length===r.questions.length
@@ -99,7 +102,7 @@ function ExamMap({r,act}:{r:Run,act:Send}){
 function Flashcard({r,act}:{r:Run,act:Send}){
   const q=question(r),id=q.id
   const revealed=r.flipped.includes(id),rating=r.first[id]
-  const {stars,star,sources}=useDrills()
+  const {sources}=useDrills()
   const {deck,options}=useStudy()
   const key=targetKey(q)
   const f=face(q,r.filter)
@@ -108,27 +111,32 @@ function Flashcard({r,act}:{r:Run,act:Send}){
   const answer=solution(q,r.filter)
   const unit=sources.find(m=>m.deck.id===q.deckId)?.units.find(x=>x.id===q.itemId)
   const subject=unit??deck.items.find(x=>x.id===q.itemId)
+  const wordNote=revealed&&options.vi&&unit&&entryNotes(unit).wordNote
   const rawKana=q.skill==='use'?'':(subject?.kana??'')
   const term=isReverse?answer:f.prompt
   const kana=rawKana&&rawKana!==term?rawKana:''
   const isKanjiReading=direction==='reading'&&subject?.kind==='kanji'&&(q.skill==='reading'||q.skill==='part')
   const compound=isKanjiReading?matchKanjiCompound(subject,{skill:q.skill,prompt:q.prompt,questionId:q.localId??q.id,answers:q.answers,why:q.why}):undefined
   const flashSubMeaning=isKanjiReading&&options.vi?(compound?.meaning||(subject?.vi?'Nghĩa của chữ '+subject.ja+': '+subject.vi:'')):''
-  const collapseWhy=shouldCollapseSourceWhy(options)
   return <section className="card flash">
     <div className="titleLine"><span className="eyebrow"><Layers3 size={17}/>{subjects[q.group]}</span><div className="flex gap-2">
       {r.order.length>1&&<button type="button" className="icon" aria-label="Xáo trộn" onClick={()=>act({type:'shuffle'})}><Shuffle size={19}/></button>}
-      <button type="button" className="icon" aria-pressed={stars.includes(key)} aria-label="Đánh dấu sao" onClick={()=>star(key)}><Star size={20} fill={stars.includes(key)?'currentColor':'none'}/></button></div></div>
+      <StarButton id={key}/></div></div>
     <p className="task">{f.task}</p>
-    <div className="flashFace" tabIndex={0} aria-label="Nội dung thẻ"><h1 lang={isReverse?'vi':'ja'}>{isMeaning&&kana?<Segment part={{text:f.prompt,kana}}/>:f.prompt}</h1>
-      {!revealed&&<SentenceCue r={r}/>}
+    <div className="flashFace" tabIndex={0} aria-label="Nội dung thẻ">
+      <div className="flashTerm"><h1 lang={isReverse?'vi':'ja'}>{isMeaning&&kana?<Segment part={{text:f.prompt,kana}}/>:f.prompt}</h1>
       {revealed&&<>
         {isMeaning&&kana&&<div className="flashReading" lang="ja">{kana}</div>}
         <div className="backFace" lang={isMeaning?'vi':'ja'}>{answer}{isReverse&&kana&&<span className="flashReadingInline" lang="ja">{kana}</span>}</div>
         {isKanjiReading&&q.skill==='part'&&compound&&options.ruby&&compound.read!==answer&&<div className="flashReading">Cả từ · <span lang="ja">{compound.read}</span></div>}
         {flashSubMeaning&&<p className="srsSub">{flashSubMeaning}</p>}
-        {q.skill!=='use'&&q.why&&(collapseWhy?<details className="sourceWhy"><summary>Giải thích nguồn</summary><p><Annotated text={q.why} id={q.deckId}/></p></details>:<p><Annotated text={q.why} id={q.deckId}/></p>)}
-        <WorkedExample q={q}/><Enroll items={[q.itemId]} anchor={r.contexts[id].anchor}/></>}
+      </>}</div>
+      {revealed&&<>
+        <div className="flashExample"><WorkedExample q={q}/>
+          {wordNote&&<p className="vWordNote">{wordNote}</p>}
+        </div>
+        <Enroll items={[q.itemId]} anchor={r.contexts[id].anchor}/>
+      </>}
     </div>
     <div className="flashDock">
       <div className={'drillActions'+(revealed?' isBack':'')}>
@@ -152,7 +160,7 @@ function Flashcard({r,act}:{r:Run,act:Send}){
 }
 function Active({r}:{r:Run}){
   const {options,toggle,deck}=useStudy()
-  const {send,sources,star}=useDrills()
+  const {send,star,writable}=useDrills()
   const composing=useRef(false)
   const pointerDuringIme=useRef(false)
   const settled=useRef(0)
@@ -160,12 +168,32 @@ function Active({r}:{r:Run}){
   const root=useRef<HTMLElement>(null)
   const q=question(r),id=q.id,mode=r.filter.mode
   const exam=mode==='exam',ask=r.stage==='ask'
-  const source=sources.find(m=>m.deck.id===q.deckId)
   const draft=r.drafts[id]??''
   const questionFace=face(q,r.filter)
   const last=r.cursor===r.order.length-1
   const Icon=icons[mode]
-  const act:Send=c=>{if(!composing.current)send(r,c)}
+  const act:Send=c=>{if(!composing.current&&(writable||deck.id==='station-demo'))send(r,c)}
+  const armed=useRef<number|undefined>(undefined)
+  const advance=useRef<(rev:number)=>void>(()=>{})
+  useLayoutEffect(()=>{advance.current=(rev:number)=>{
+    if(r.rev===rev&&writable&&!composing.current&&!document.hidden&&!document.querySelector('dialog[open]'))send(r,{type:'next'})
+  }})
+  useLayoutEffect(()=>{
+    const expected=armed.current
+    armed.current=undefined
+    if(expected!==r.rev||r.stage!=='answer'||!r.filter.quiz||options.auto===false||!writable||latest(r,id)?.verdict!=='right'||document.hidden)return
+    let stopped=false
+    const timer=setTimeout(async()=>{
+      await waitPractice()
+      if(!stopped)advance.current(expected)
+    },600)
+    const stop=()=>{stopped=true;clearTimeout(timer)}
+    const overlay=new MutationObserver(()=>{if(document.querySelector('dialog[open]'))stop()})
+    overlay.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open'],childList:true})
+    document.addEventListener('visibilitychange',stop)
+    window.addEventListener('hashchange',stop)
+    return ()=>{stop();overlay.disconnect();document.removeEventListener('visibilitychange',stop);window.removeEventListener('hashchange',stop)}
+  },[r,id,options.auto,writable])
   const submit=()=>{
     if(!ask||composing.current)return
     const value=input.current?.value??draft
@@ -175,14 +203,15 @@ function Active({r}:{r:Run}){
   const given=r.order.filter(k=>r.drafts[k]?.trim()).length
   const status=mode==='match'?r.matches.length:r.cursor+1
   useLayoutEffect(()=>{
-    const content=root.current?.querySelector('.runContent')
+    const content=root.current?.querySelector('.questionBody')??root.current?.querySelector('.runContent')
     if(content)content.scrollTop=0
     if(input.current)input.current.focus({preventScroll:true})
     else root.current?.focus({preventScroll:true})
   },[r.cursor,id,r.round])
   useLayoutEffect(()=>{
     if(composing.current)return
-    const point=input.current??root.current?.querySelector<HTMLElement>('.explanation,.confirmExam h1,.backFace,.task')
+    const point=input.current??root.current?.querySelector<HTMLElement>('.explanation,.confirmExam h1,.backFace')
+      ??root.current?.querySelector<HTMLElement>('.task')
     if(point){
       if(!input.current)point.tabIndex=-1
       point.focus({preventScroll:true})
@@ -207,7 +236,6 @@ function Active({r}:{r:Run}){
       }
     }}
     onKeyDown={e=>{
-      if(mode!=='cards')return
       const native=e.nativeEvent
       if(e.defaultPrevented||e.repeat||e.ctrlKey||e.altKey||e.metaKey||composing.current||native.isComposing||native.keyCode===229)return
       const el=e.target instanceof HTMLElement?e.target:null
@@ -215,6 +243,10 @@ function Active({r}:{r:Run}){
       const editable=!!el?.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]')||!!el?.isContentEditable
       if(editable)return
       const interactive=!!el?.closest('a,button,summary')
+      if(mode!=='cards'){
+        if(!interactive&&e.key==='Enter'&&r.stage==='answer'){e.preventDefault();act({type:'next'})}
+        return
+      }
       if(e.key===' '||e.key==='Enter'){
         if(interactive)return
         e.preventDefault()
@@ -237,13 +269,13 @@ function Active({r}:{r:Run}){
       if(block){e.preventDefault();e.stopPropagation()}
     }}>
     <header className="runHeader"><div>
-      <h2><Icon size={21}/>{modes[mode]}</h2><div className="flex items-center gap-3">
+      <h2><Icon size={21}/>{r.filter.quiz?'Trắc nghiệm':modes[mode]}</h2><div className="flex items-center gap-3">
         <button className="icon" aria-label={options.dark?'Chế độ sáng':'Chế độ tối'} onClick={()=>toggle('dark')}>{options.dark?<Sun size={19}/>:<Moon size={19}/>}</button>
-        <Link className="pause" to={r.editions?'/mix':deckPath(deck.id,'/practice')}><Pause size={16}/>Tạm dừng</Link></div>
+        <Cancel rows={[{kind:'runs',id:r.id,rev:r.rev}]}/>
+        <Link className="pause" to={r.filter.collection?'/sets/'+r.filter.collection:r.editions?'/mix':deckPath(deck.id,'/practice')}><Pause size={16}/>Tạm dừng</Link></div>
     </div></header>
     <div className="runContent">
-      {source&&<PageLinks pack={source.book.pack} item={source.units.find(x=>x.id===q.itemId)} compact/>}
-      <div className="progressText"><b>{mode==='match'?'Cặp':mode==='cards'?'Thẻ':'Câu'} {status} / {r.order.length}</b><span>{deck.lesson.title}{r.editions&&' · Hoạt động '+q.activity.split('-').at(-1)}</span></div>
+      <div className="progressText"><b>{mode==='match'?'Cặp':mode==='cards'?'Thẻ':'Câu'} {status} / {r.order.length}</b><span>{deck.lesson.title}</span></div>
       <progress max={r.order.length} value={status} aria-label="Tiến độ"/>
       {mode==='match'?<Pairs r={r} act={act}/>:mode==='cards'?<Flashcard r={r} act={act}/>:
         r.stage==='confirm'?<section className="card confirmExam">
@@ -254,44 +286,41 @@ function Active({r}:{r:Run}){
             <button className="primary" onClick={()=>act({type:'submit'})}>Xác nhận nộp</button></div></section>:
         <>
           <section className="card questionCard">
-            <div className="titleLine"><div className="eyebrow">{q.group==='story'?(q.origins?'Đọc hiểu':'Đọc hiểu · Tin nhắn'):subjects[q.group]+' · '+skills[q.skill]}</div>
+            <div className="questionBody">
+            <div className="titleLine"><div className="eyebrow">{subjects[q.group]} · {skills[q.skill]}</div><StarButton id={targetKey(q)}/>
               {exam&&<button className="textlink flag" aria-pressed={r.flags.includes(id)} onClick={()=>act({type:'flag'})}>
-                <Flag size={16} fill={r.flags.includes(id)?'currentColor':'none'}/>{r.flags.includes(id)?'Đã đánh dấu':'Xem lại'}</button>}
+                <Flag size={16} fill={r.flags.includes(id)?'currentColor':'none'}/>{r.flags.includes(id)?'Đã đánh dấu':'Xem lại câu'}</button>}
               {!exam&&ask&&r.first[id]&&<b className="again">Lượt thử lại</b>}</div>
             <h1 className="task">{questionFace.task}</h1>
-            {q.group==='story'?<div className="dialogueExtract">{groupDialogueLines(q.related.map(k=>{
-              const line=deck.lesson.activity.dialogue.find(s=>s.id===k)!
-              return {k,speaker:line.speaker,ja:line.ja}
-            })).map((grp,gi)=><div className="dialogueGroup" key={grp.lines[0].k+'-'+gi}>
-              {grp.speaker&&<div className="dialogueSpeaker">{grp.speaker}</div>}
-              <div className="dialogueLines">{grp.lines.map(entry=><p key={entry.k} data-line-id={entry.k} lang="ja">{entry.ja}</p>)}</div>
-            </div>)}</div>:<div className={'stimulus '+(questionFace.prompt.length>6?'long':'')} lang="ja">{questionFace.prompt}</div>}
-            {ask?<><SentenceCue r={r}/>{questionFace.input?
+            <div className={'stimulus '+(questionFace.prompt.length>6?'long':'')} lang="ja">{questionFace.prompt}</div>
+            {ask?questionFace.input?
               <label className="response">{q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu tiếng Nhật':'Nhập kana (hiragana / katakana)'}
                 <input key={id} lang="ja" ref={input} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={160}
                   defaultValue={draft} placeholder={q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu':'Nhập kana'}
                   onCompositionStart={()=>{composing.current=true}}
                   onCompositionEnd={e=>{composing.current=false;settled.current=performance.now()+220;act({type:'draft',value:e.currentTarget.value})}}
                   onChange={e=>{if(!composing.current)act({type:'draft',value:e.target.value})}}
-                  onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229&&!composing.current){e.preventDefault();submit()}}}/>
+                  onKeyDown={e=>{if(e.key==='Enter'&&!e.repeat&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229&&!composing.current){e.preventDefault();submit()}}}/>
               </label>:
               <div className="options">{r.options[id].map((k,i)=>{
                 const value=q.options.find(o=>o.id===k)!.text
-                return <button key={k} aria-pressed={draft===value} onClick={()=>act({type:'draft',value:draft===value?'':value})}>
+                return <button key={k} aria-pressed={draft===value} onClick={()=>{
+                  if(r.filter.quiz){armed.current=r.rev+1;act({type:'grade',value})}
+                  else act({type:'draft',value:draft===value?'':value})
+                }}>
                   <span>{String.fromCharCode(65+i)}</span>{value}{draft===value&&<Check size={17}/>}</button>
-              })}</div>}
-              <div className="runNav">
+              })}</div>:<Feedback q={q} a={latest(r,id)}/>}
+            {exam&&<ExamMap r={r} act={act}/>}
+            </div>
+            {ask?<div className="runNav">
                 {exam?<button className="textlink" disabled={!r.cursor} onClick={()=>act({type:'goto',index:r.cursor-1})}><ArrowLeft size={17}/>Câu trước</button>:
                   <><button className="textlink" onClick={()=>act({type:'grade',value:''})}>Bỏ qua</button>{q.origins&&<button className="secondary" onClick={()=>act({type:'unknown'})}>Chưa nhớ</button>}</>}
-                <button className="primary" disabled={!exam&&!draft.trim()} onClick={submit}>{exam?(last?'Kiểm tra bài':'Câu tiếp'):'Kiểm tra'}<ArrowRight size={18}/></button>
-              </div></>:<>
-                <Feedback q={q} a={latest(r,id)} back={runPath(r.id)} context={r.contexts[id]}/>
-                <div className="drillActions">
+                {!r.filter.quiz&&<button className="primary" disabled={!exam&&!draft.trim()} onClick={submit}>{exam?(last?'Kiểm tra bài':'Câu tiếp'):'Kiểm tra'}<ArrowRight size={18}/></button>}
+              </div>:<div className="drillActions">
                   {mode==='write'&&latest(r,id)?.verdict!=='right'&&<button className="secondary" onClick={()=>act({type:'retry'})}><RotateCcw size={16}/>Thử lại</button>}
-                  <button className="primary" onClick={()=>act({type:'next'})}>{last?'Xem kết quả':'Câu tiếp'}<ArrowRight size={17}/></button></div>
-              </>}
+                  <button className="primary" onClick={()=>act({type:'next'})}>{last?'Xem kết quả':'Tiếp theo'}<ArrowRight size={17}/></button></div>
+              }
           </section>
-          {exam&&<ExamMap r={r} act={act}/>}
         </>}
     </div>
   </main>

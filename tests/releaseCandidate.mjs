@@ -24,11 +24,11 @@ const shot=async(p,name)=>{
 }
 const heads=async p=>(await stores(p,['heads'])).heads
 const list=async p=>{
-  await p.waitForFunction(()=>document.querySelectorAll('.chapter').length===20)
+  await ready(p,'.vHero [data-resume-study]')
   assert.equal(new Set((await heads(p)).map(h=>h.id)).size,0)
 }
 const all=async p=>{
-  await ready(p,'.scriptLine')
+  await ready(p,'.wordList a')
   const rows=await heads(p)
   assert.equal(rows.length,20)
   assert.equal(new Set(rows.map(h=>h.id)).size,20)
@@ -92,7 +92,7 @@ const retry=p=>btn(p,'Thử lại')
 const observe=async(p,name)=>{
   await ready(p,'[role=alert]')
   await p.evaluate(()=>document.fonts.ready)
-  const result={alerts:await p.locator('[role=alert]').allInnerTexts(),actions:await p.locator('.homeHeroActions a,.homeHeroActions button').allInnerTexts(),count:(await heads(p)).length,chapters:await p.locator('.chapter').count()}
+  const result={alerts:await p.locator('[role=alert]').allInnerTexts(),actions:await p.locator('.vHero a,.vHero button').allInnerTexts(),count:(await heads(p)).length,chapters:await p.locator('.chapter').count()}
   log.shots[name]=result
   await shot(p,name)
   return result
@@ -105,7 +105,7 @@ async function cold(p,expected,[name,file,code,route]){
   assert.equal(state.alerts.length,1)
   assert(!state.alerts[0].includes('vẫn có thể học bài đã lưu'))
   assert.equal(state.chapters,0)
-  assert.equal(await p.locator('[data-resume-study],.chapter,.homeHeroActions a,.scriptLine,.questionCard,.mixFilters').count(),0)
+  assert.equal(await p.locator('[data-resume-study],.chapter,.vHero a,.wordList,.questionCard,.mixFilters').count(),0)
   assert.equal(await retry(p).count(),1)
   if(file!=='index')assert.match(state.alerts[0],new RegExp('Bài '+Number(file.slice(-2))+'\\b'))
   if(code===200)assert.match(state.alerts[0],/xác minh/)
@@ -122,6 +122,7 @@ async function cold(p,expected,[name,file,code,route]){
     await first(p,'[data-resume-study]').click()
     await all(p)
   }else if(route===''||route.startsWith('#/study')){
+    if(!route)await first(p,'[data-resume-study]').click()
     await all(p)
     assert(p.url().includes(route||'#/study/jp-l01/'))
   }else{
@@ -129,7 +130,7 @@ async function cold(p,expected,[name,file,code,route]){
     assert(p.url().endsWith(route))
   }
 }
-const dark='rgb(17, 27, 27)',light='rgb(250, 249, 245)'
+const dark='rgb(16, 29, 26)',light='rgb(247, 249, 248)'
 async function paint(p,label,want,route){
  const start=Promise.withResolvers(),gate=Promise.withResolvers()
  const hold=async r=>{start.resolve();await gate.promise;await r.continue()}
@@ -152,7 +153,7 @@ async function paint(p,label,want,route){
    await p.waitForLoadState("domcontentloaded")
    await p.unroute(pattern,hold)
  }
- await ready(p,route===''||route?.startsWith('#/study/')?'.scriptLine':'.chapter')
+ await ready(p,route?.startsWith('#/study/')?'.wordList':'.vHero')
  const after=await read()
  log.paint.push({label,before,after})
  await shot(p,label+'-ready')
@@ -181,13 +182,14 @@ try{
  })
 await test('saved and partial',async(p,expected,ctx,separate)=>{
  await p.goto(base)
+ await first(p,'[data-resume-study]').click()
  await all(p)
  await p.goto(base+'#/review/backup')
  await ready(p,'.reviewPrefs')
  const off=await intercept(p,expected,'index',503)
  await p.reload()
  await ready(p,'[role=alert]')
- await p.goto(base+'#/')
+ await p.goto(base+'#/library')
  await ready(p,'.chapter')
  assert.equal((await heads(p)).length,20)
  assert.equal(await p.locator('.chapter').count(),20)
@@ -214,11 +216,11 @@ await test('saved and partial',async(p,expected,ctx,separate)=>{
    },Object.fromEntries(Object.entries(original).map(([k,v])=>[k,v.filter(r=>r.id==='jp-l01')])))
    const restore=await intercept(q,expected,'books/20',404)
    await q.goto('about:blank')
-   await q.goto(base+'#/')
+   await q.goto(base+'#/library')
    const state=await observe(q,'saved')
    assert.equal(state.count,1)
    await first(q,'.lessonName').click()
-   await ready(q,'.scriptLine')
+   await ready(q,'.wordList')
    assert.equal((await heads(q)).length,1)
    assert.equal(state.chapters,1)
    await q.goto(base+'#/library')
@@ -226,7 +228,7 @@ await test('saved and partial',async(p,expected,ctx,separate)=>{
    await search.fill('日')
    await q.goto(base+'#/study/jp-l20')
    await ready(q,'[role=alert]')
-   assert.equal(await q.locator('.scriptLine').count(),0)
+   assert.equal(await q.locator('.wordList').count(),0)
    await restore()
    await retry(q).click()
    await all(q)
@@ -280,7 +282,7 @@ await test('tabs',async(p,x,c)=>{
  await list(p)
  const q=await c.newPage()
  await q.goto(base+'#/settings')
- await ready(q,'header.top')
+ await ready(q,'header.vTop')
  await btn(p,'Chế độ tối').click()
  await ready(q,'html.dark')
  await q.goto(base+'#/library')
@@ -345,8 +347,10 @@ await test('another tab wins while retrying',async(p,expected,c)=>{
    await stale
    const q=await c.newPage()
    await q.goto(base)
+   await first(q,'[data-resume-study]').click()
    await all(q)
-   await p.waitForFunction(()=>document.querySelectorAll('.chapter').length===20)
+   await ready(p,'.vHero')
+   assert.equal((await heads(p)).length,20)
  }finally{gate.resolve()}
  await p.waitForLoadState('networkidle')
  assert.equal(await p.locator('[role=alert]').count(),0)
