@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## Trắc nghiệm hai chiều và phản hồi trực tiếp
+
+- Thẻ ghi nhớ dùng nút **Lật thẻ** ở cả hai trạng thái, bỏ dòng nhãn trên nội dung và giữ phím tắt.
+- Trắc nghiệm cho chọn chiều, số lượng câu và tự chuyển. Lần đầu mặc định 10 câu, chia đều hai chiều khi đủ dữ liệu. Chế độ Tất cả dùng mọi câu đủ điều kiện và tách các lượt hỏi lại cùng một từ. Cách đọc đi theo tùy chọn Furigana.
+- Câu lựa chọn trong Học có hướng dẫn, Trắc nghiệm và luyện lỗi được chấm ngay. Giữ các phương án, đánh dấu đúng và sai bằng màu cùng biểu tượng. Chỉ tự chuyển sau 0,8 giây với đáp án đúng khi đã bật. Câu gõ và các đề thi giữ cách nộp cũ.
+- Phiên Việt → Nhật lưu câu theo chiều đã chọn. Khi phục hồi, ứng dụng đối chiếu lại với phiên bản học liệu của phiên đó. Lịch FSRS, dữ liệu gốc và cấu trúc IndexedDB giữ nguyên. Chiều và số lượng mặc định cho phiên mới là tùy chọn riêng trên trình duyệt.
+
 ## GitHub Pages · Học gọn, ôn ngay V2 · 19/12/2026
 
 - Khi chọn sai, lời giải hiện ngay dưới đáp án. Với lựa chọn dễ nhầm, phần giải thích nhắc rõ nghĩa vừa chọn. Khi chọn đúng vẫn chỉ hiện “Chính xác”.

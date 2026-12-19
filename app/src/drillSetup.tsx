@@ -94,11 +94,12 @@ export function Setup(){
     if(handoffLost)return []
     if(handoffInfo)return bank
     const useSource=hasSourceFilter(sf)
-    return bank.filter(q=>
+    const candidates=f.scope==='weak'&&f.mode==='guide'?stats.available:bank
+    return candidates.filter(q=>
       (!useSource||questionMatchesFilter(q,activeBook,sf))&&
       (!activity||q.activity===activity||activeBook?.units.find(x=>x.id===q.itemId)?.activities?.includes(activity))
     )
-  },[bank,activeBook,sf,activity,handoffInfo,handoffLost])
+  },[bank,activeBook,sf,activity,handoffInfo,handoffLost,stats.available,f.scope,f.mode])
   const available=useMemo(()=>handoffLost?[]:pool(filteredBank,effectiveFilter,stars,weak),[handoffLost,filteredBank,effectiveFilter,stars,weak])
   const selected=useMemo(()=>handoffLost?[]:choose(available,effectiveFilter,seed,stats.last),[handoffLost,available,effectiveFilter,seed,stats.last])
   const altModes=useMemo(()=>{

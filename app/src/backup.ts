@@ -1,3 +1,4 @@
+import {sessionBank} from './quizBank.ts'
 import {setSchema,flipSchema,validateSets} from './studySets.ts'
 import {archiveLimit,readArchive} from './archive.ts'
 import {mixedBank} from './mix.ts'
@@ -154,6 +155,7 @@ function validateFree(rows:z.infer<typeof full>,demo:Deck,models:Map<string,Stud
     check(!r.edition||model)
     check(z.uuid().safeParse(r.id).success)
     check(compatible(r,bank,deck))
+    bank=sessionBank(bank,r.questions)
     if(r.parent){
       const parent=runs.find(x=>x.id===r.parent)
       check(parent&&parent!==r&&parent.ended)

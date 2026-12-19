@@ -214,7 +214,7 @@ function Face({f}:{f:Flip}){
  <Link className="vBare" to="/sessions"><Pause/>Tạm dừng</Link></div>
  <section className="vPanel vFlash"><div className="vSpace"><b aria-live="polite">{i+1} / {members.length}</b>
  <div className="vTools">
- <button className="vIcon" aria-label="Đổi mặt trước" aria-pressed={reverse} onClick={()=>change({reverse:!reverse,back:false})}><ArrowRightLeft/></button>
+ <button className="vIcon" aria-label="Đảo chiều thẻ" aria-pressed={reverse} onClick={()=>change({reverse:!reverse,back:false})}><ArrowRightLeft/></button>
  <button className="vIcon" aria-label="Trộn thẻ còn lại" disabled={members.length-i<2} onClick={()=>{
   const rest=shuffled(members.slice(i),Date.now())
   if(rest[0]===m)rest.push(rest.shift()!)
@@ -222,14 +222,14 @@ function Face({f}:{f:Flip}){
  }}><Shuffle/></button>
  {ready&&<StarButton id={m.key}/>}</div></div><progress value={i+1} max={members.length}/>
  <div className="vFaceScroll" ref={scroll}>
- {ready&&x?<button className={'vFace'+(back?' revealed':'')} onClick={flip}>
- <small>{back?'Mặt sau':'Mặt trước'}</small><strong lang={reverse?'vi':'ja'}>{reverse?x.vi:x.ja}</strong>
+ {ready&&x?<button className={'vFace'+(back?' revealed':'')} aria-pressed={back} onClick={flip}>
+ <strong lang={reverse?'vi':'ja'}>{reverse?x.vi:x.ja}</strong>
  {back&&<span className="vBack"><b lang={reverse?'ja':'vi'}>{reverse?x.ja:x.vi}</b>{options.ruby&&x.kana&&x.kana!==x.ja&&<span lang="ja">{x.kana}</span>}
  {x.examples[0]?.ja&&<small lang="ja">{x.examples[0].ja}</small>}
  {wordNote&&<small className="vWordNote">{wordNote}</small>}</span>}</button>:<p>Mục này đã thay đổi. Kiểm tra lại bộ học.</p>}
  </div>
  <div className="vTools vControls"><button aria-label="Thẻ trước" className="vIcon" disabled={!i} onClick={()=>change({index:i-1,back:false})}><ChevronLeft/></button>
- {ready&&<button className="vPrimary" onClick={flip}><Repeat2/>{back?'Mặt trước':'Lật thẻ'}</button>}
+ {ready&&<button className="vPrimary" aria-pressed={back} onClick={flip}><Repeat2/>Lật thẻ</button>}
  <button className="vSoft" onClick={next}>{i===members.length-1?'Hoàn tất':'Tiếp theo'}<ChevronRight/></button></div></section>
  {error&&<p role="alert">{error}</p>}<Cancel rows={[{kind:'flips',id:f.id,rev:f.rev}]} done={()=>nav('/sessions',{replace:true})}/></main>
 }

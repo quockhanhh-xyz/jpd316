@@ -285,18 +285,25 @@ async function cards(){
   console.log('OK flashcards, both directions, star, reload, no automatic credit, single pair blocked, kana and keyboard shortcuts')
 }
 async function guide(){
+  await page.goto(root+'#/settings')
+  await role('Tự chuyển khi trả lời đúng','switch').click()
   await openSetup('Học có hướng dẫn','Ngữ pháp')
   await begin()
   await sizes()
   const first=await currentQ()
   assert.equal(first.form,'choice')
   await answer(false)
-  await btn('Kiểm tra')
+  assert.equal(await role('Kiểm tra').count(),0)
+  await ready('.options .isWrong')
   await ready('.explanation')
   await btn('Tiếp theo')
   for(let i=0;i<4;i++){
     if(i===2)assert.equal((await currentQ()).id,first.id)
-    await answer();await btn('Kiểm tra');await ready('.explanation')
+    const typed=(await currentQ()).form==='type'
+    await answer()
+    if(typed)await btn('Kiểm tra')
+    else await ready('.options .isCorrect')
+    await ready('.explanation')
     await btn(i===3?'Xem kết quả':'Tiếp theo')
   }
   await ready('.summaryBox')

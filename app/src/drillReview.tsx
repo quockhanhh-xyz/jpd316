@@ -48,14 +48,14 @@ export function WorkedExample({q}:{q:Question}){
 }
 export function Feedback({q,a}:{q:Question,a?:Attempt}){
   if(!q.approved||a?.verdict==='excluded')return <div className="explanation" role="status">Đáp án đã thay đổi. Câu này không tính điểm.</div>
-  if(!a||a.verdict==='known'||a.verdict==='unknown')return <div className="explanation" role="status">{a?outcomes[a.verdict]:'Chưa đánh giá'}</div>
+  if(!a||a.verdict==='known')return <div className="explanation" role="status">{a?outcomes[a.verdict]:'Chưa đánh giá'}</div>
   if(a.verdict==='right')return <div className="explanation" role="status"><Check aria-hidden="true"/> Chính xác</div>
   const choice=q.options.find(o=>o.text===a.input)
-  const why=q.answers[0]==='における'&&q.prompt.includes('説明会')?'Đứng trước danh từ 説明会.':instructional(choice?.why)
-  const reason=choice?why.replace(/^Đó là nghĩa của /u,()=>'“'+choice.text+'” là nghĩa của '):why
+  const why=q.answers[0]==='における'&&q.prompt.includes('説明会')?'Đứng trước danh từ 説明会.':instructional(choice?.why??q.why)
+  const reason=!choice?why:why.replace(/^Đó là nghĩa của /u,()=>'“'+choice.text+'” là nghĩa của ')
   const diff=a.verdict==='wrong'&&q.form==='type'&&a.input.length<64?difference(a.input,q.answers[0],q.rule==='kana'):null
   return <div className="explanation incorrect">
-    <div role="status"><strong>{a.verdict==='blank'?'Đã bỏ qua':'Chưa đúng'}</strong> · {diff?<span lang="ja"><mark>{diff[0][1]}</mark> → <b>{diff[1][0]}<mark>{diff[1][1]}</mark>{diff[1][2]}</b></span>:<b>{q.answers[0]}</b>}
+    <div role="status"><strong>{a.verdict==='blank'?'Đã bỏ qua':outcomes[a.verdict]}</strong> · {diff?<span lang="ja"><mark>{diff[0][1]}</mark> → <b>{diff[1][0]}<mark>{diff[1][1]}</mark>{diff[1][2]}</b></span>:<b>{q.answers[0]}</b>}
       {a.issue?.startsWith('Cần viết')&&<span> {a.issue}.</span>}
       {reason&&<p className="vAnswerWhy">{reason}</p>}
     </div>
@@ -109,7 +109,7 @@ function Detail({r,q}:{r:Run,q:Question}){
     <summary><span>{r.editions&&"Bài "+bookNumber(q)+" · "}{skills[q.skill]} · <strong>{q.group==='story'?q.task:prompt.prompt}</strong></span>
       <span className={'outcome '+a?.verdict}>{a?outcomes[a.verdict]:'Chưa đánh giá'}</span></summary>
     <div className="reviewBody">{q.group!=='story'&&<p>{prompt.task}</p>}
-      {card&&<p>Mặt sau · {solution(q,r.filter)}</p>}
+      {card&&<p>{solution(q,r.filter)}</p>}
       <Context.Provider value={source&&r.editions?{...session,deck:source.deck}:session}>
         <StarButton id={key}/>
         {a?.verdict!=='right'&&!card&&<Feedback q={q} a={a}/>}
@@ -137,7 +137,7 @@ export function Results(){
     <div className="srsActions">Cách đọc <OptionSwitch name="ruby" label="Cách đọc trong báo cáo"/></div>
     <div className="titleLine"><Link className="textlink" to={r.editions?'/mix':deckPath(deck.id,'/practice')}><ArrowLeft size={17}/>Luyện tập</Link><ReturnReading place={r.from}/></div>
     <section className="card summaryBox">
-      <div className="eyebrow"><CheckCircle2 size={18}/>{modes[mode]} · {r.parent||r.filter.scope==='errors'?'Kết quả luyện lại':'Kết quả phiên'}</div>
+      <div className="eyebrow"><CheckCircle2 size={18}/>{r.filter.quiz?'Trắc nghiệm':modes[mode]} · {r.parent||r.filter.scope==='errors'?'Kết quả luyện lại':'Kết quả phiên'}</div>
       {self?<><h1>Tự đánh giá · {score.known}/{r.questions.length} đã nhớ</h1><p>Đã nhớ {score.known} · Chưa nhớ {score.unknown} · Chưa đánh giá {r.questions.length-score.known-score.unknown}</p>
         <p className="muted">Thẻ tự đánh giá được tính riêng với bài chấm tự động.</p></>:
         pairs?<><h1>{r.matches.length}/{r.questions.length} cặp hoàn thành</h1><p>Ghép sai {score.misses} lần. Mỗi lần ghép sai chỉ ghi nhận ở từ bên trái.</p></>:

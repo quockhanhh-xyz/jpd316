@@ -92,7 +92,7 @@ export function NeedsPractice(){
     {!rows.length&&<p className="empty">Hiện không có mục cần luyện lại.</p>}
     {rows.map(m=><section className="card sheet" key={m.deck.id}><h2>{m.deck.lesson.title}</h2>
       {(['weak','unknown'] as const).map(s=>{
-        const subset=m.bank.filter(q=>[...(s==='weak'?m.wrong:m.unknown).values()].some(t=>('a' in t?t.a:t).question===q.id))
+        const subset=m.available.filter(q=>[...(s==='weak'?m.wrong:m.unknown).values()].some(t=>('a' in t?t.a:t).question===q.id))
         return !subset.length?null:<div className="srsActions" key={s}><b>{s==='weak'?'Trả lời sai':'Tự đánh dấu chưa nhớ'}</b>
           {[...new Set(subset.map(q=>q.skill))].map(k=><Link className="pick" key={k} to={'/errors'+(m.deck.id===demo.id?'':'/'+m.deck.id)+'?status='+s+'&skill='+k}>{skills[k]} · {subset.filter(q=>q.skill===k).length}</Link>)}</div>
       })}
