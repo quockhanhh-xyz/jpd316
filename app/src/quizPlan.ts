@@ -1,13 +1,28 @@
 import type {Bank,Question} from './demo/drills.ts'
-import {pool,shuffled,standard} from './drillPlan.ts'
+import {pool,shuffled,standard,type Filter} from './drillPlan.ts'
 import {reverseChoices} from './quizBank.ts'
+import {hasSourceFilter,primaryRef,type SourceFilter} from './sourceFilters.ts'
+import type {StudyModel} from './pack.ts'
 
 export const directions={forward:'Nhật → Việt',reverse:'Việt → Nhật',both:'Cả hai chiều'}
 export type Direction=keyof typeof directions
 export const counts=[5,10,20,30,50,0]
-export function quizRows(bank:Bank){
-  const filter={...standard,quiz:true}
-  return {forward:pool(bank,filter),reverse:pool(reverseChoices(bank),filter)}
+export function quizAnchors(m:StudyModel,source:SourceFilter){
+  if(!hasSourceFilter(source))return
+  const matches=new Map<string,string>()
+  for(const unit of m.units){
+    const ref=primaryRef(unit,source,m.book.pack.sources)
+    if(ref)matches.set(unit.id,ref.id)
+  }
+  return matches
+}
+
+export function quizRows(bank:Bank,f:Filter=standard,stars:string[]=[],weak:string[]=[],anchors?:Map<string,string>){
+  const filter={...f,quiz:true}
+  // Derive verified distractors from the entire lesson, then filter question targets
+  // before pool deduplicates equivalent goals. Even one item can be quizzed in reverse.
+  const select=(rows:Bank)=>pool(anchors?rows.filter(q=>anchors.has(q.itemId)):rows,filter,stars,weak)
+  return {forward:select(bank),reverse:select(reverseChoices(bank))}
 }
 
 export function planQuiz(rows:ReturnType<typeof quizRows>,direction:Direction,count:number,seed:number){

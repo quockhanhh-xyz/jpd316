@@ -4,7 +4,7 @@ import { ArrowRight,CalendarDays,ChevronRight,Clock3,Library,Play,RotateCcw,Star
 import train from './art/train.svg'
 import { useBooks } from './bookContext.tsx'
 import { useDrills } from './drillContext.tsx'
-import { resumePlace } from './progress.ts'
+import { progress,resumePlace } from './progress.ts'
 import { url } from './model.ts'
 import { lessonDisplay,firstPlaceOf } from './resumeTarget.ts'
 import { useResumeTarget } from './resumeAction.tsx'
@@ -12,9 +12,11 @@ import { Row,SearchField,position,fmt,FlipStart,useSessions,useCollections,group
 import { category } from './studySets.ts'
 import { useField } from './navigation.tsx'
 import { classifyBookOrigin,searchLibrary } from './librarySearch.ts'
-import { counts,directions,planQuiz,quizRows,type Direction } from './quizPlan.ts'
+import { counts,directions,planQuiz,quizAnchors,quizRows,type Direction } from './quizPlan.ts'
 import { OptionSwitch } from './ui.tsx'
-import { standard } from './drillPlan.ts'
+import { standard,type Filter } from './drillPlan.ts'
+import { skills,subjects,type Group,type Skill } from './demo/drills.ts'
+import { describeSourceFilter,emptySourceFilter,groupOptions,sanitizeFilter,sectionOptions,sourceOptions,type SourceFilter } from './sourceFilters.ts'
 import { createRun } from './drillSession.ts'
 import { Intake } from './shelf.tsx'
 import type { StudyModel } from './pack.ts'
@@ -96,11 +98,12 @@ function LibraryPage(){
 export function PracticeHub(){
  const {models}=useBooks(),plan=useResumeTarget()
  const [id,set]=useState('')
+ const [quizOpen,toggleQuiz]=useState(false)
  const m=models.find(m=>m.deck.id===id)??plan.currentModel
  return <main className="vPage"><div className="vSpace vHeading"><h1>Luyện tập</h1><Link className="vBare" to="/mix">Luyện nhiều bài <ArrowRight/></Link></div>
  <section className="vPanel vNarrow"><h2>Chọn bài</h2>
  {m&&<><select className="vChoose" aria-label="Bài luyện tập" value={m.deck.id} onChange={e=>set(e.target.value)}>{models.map(b=><option key={b.deck.id} value={b.deck.id}>{b.book.pack.title}</option>)}</select>
- <Quiz m={m}/><FlipStart key={m.deck.id} rows={m.units.map(x=>({m,x}))} scope={m.deck.id+':all'} label="Thẻ ghi nhớ"/>
+ <Quiz key={'quiz-'+m.deck.id} m={m} open={quizOpen} show={toggleQuiz}/><FlipStart key={m.deck.id} rows={m.units.map(x=>({m,x}))} scope={m.deck.id+':all'} label="Thẻ ghi nhớ"/>
  <QuickLink to={'/practice/'+m.deck.id} icon={<NotebookPen/>} label="Luyện một bài" count="5 chế độ"/>
  <Link className="vBare" to={'/errors/'+m.deck.id}>Sổ lỗi</Link></>}
  <QuickList practice/>
@@ -115,18 +118,46 @@ function quizPreference():{direction:Direction,count:number}{
  }catch{/* Preferences are optional on browsers with storage disabled. */}
  return {direction:'both',count:10}
 }
-function Quiz({m}:{m:StudyModel}){
- const {create}=useDrills()
- const [open,show]=useState(false)
+const quizScopes={all:'Cả bài',current:'Mục đang xem',stars:'Đã gắn sao',weak:'Cần luyện lại'}
+function Quiz({m,open,show}:{m:StudyModel,open:boolean,show:(value:boolean)=>void}){
+ const {create,stars,allRuns,errors}=useDrills()
+ const {reading}=useBooks()
  const [pref,setPref]=useState(quizPreference)
- const rows=useMemo(()=>quizRows(m.bank),[m.bank])
- if(!rows.forward.length)return null
- const direction=rows.reverse.length?pref.direction:'forward'
+ const [scope,chooseScope]=useState<keyof typeof quizScopes>('all')
+ const [groups,pick]=useState<Group[]>([])
+ const [skill,chooseSkill]=useState<Filter['skill']>('all')
+ const [source,setSource]=useState(emptySourceFilter)
+ const currentId=reading.find(r=>r.id===m.deck.id)?.place.item
+ const item=m.deck.items.find(x=>x.id===currentId)
+ const sources=m.book.pack.sources
+ const units=useMemo(()=>m.units.filter(x=>x.targets.some(t=>t.checked)),[m])
+ const updateSource=(patch:Partial<SourceFilter>)=>setSource(sanitizeFilter({...source,...patch},units,sources))
+ const anchors=useMemo(()=>quizAnchors(m,source),[m,source])
+ const weak=useMemo(()=>scope==='weak'?[...progress(m.bank,allRuns).weak,...errors.filter(e=>!e.fixed).map(e=>e.key)]:[],[m,scope,allRuns,errors])
+ const filter=useMemo<Filter>(()=>({...standard,quiz:true,groups,skill,scope,current:scope==='current'?item?.id:undefined}),[groups,skill,scope,item])
+ const rows=useMemo(()=>quizRows(m.bank,filter,stars,weak,anchors),[m,filter,stars,weak,anchors])
+ const all=useMemo(()=>quizRows(m.bank),[m])
+ if(!all.forward.length)return null
+ const direction=all.reverse.length?pref.direction:'forward'
  const available=direction==='both'?rows.forward.length+rows.reverse.length:rows[direction].length
  const count=pref.count>=available?0:pref.count
+ const active=[
+  ...(scope==='all'?[]:[quizScopes[scope]]),
+  ...describeSourceFilter(source,units,sources).map(c=>c.label),
+  ...groups.map(g=>subjects[g]),...(skill==='all'?[]:[skills[skill]])
+ ]
  const save=(next:typeof pref)=>{
   setPref(next)
   try{localStorage.setItem(preferenceKey,JSON.stringify(next))}catch{/* Keep the selection for this visit. */}
+ }
+ function start(){
+  if(!available)return
+  const seed=Date.now(),questions=planQuiz(rows,direction,count,seed)
+  const contexts=Object.fromEntries(questions.flatMap(q=>{
+   const place=anchors&&q.origins?.find(p=>p.anchor===anchors.get(q.itemId))
+   return place?[[q.id,place]]:[]
+  }))
+  create(createRun(questions,{...filter,count},m.deck,seed,undefined,undefined,contexts))
  }
  return <>
   <button className="vLine" aria-expanded={open} onClick={()=>show(!open)}>
@@ -134,17 +165,47 @@ function Quiz({m}:{m:StudyModel}){
   {open&&<section className="quizSetup" aria-label="Thiết lập trắc nghiệm">
    <fieldset><legend>Chiều luyện tập</legend><div className="quizDirections">
     {(Object.keys(directions) as Direction[]).map(d=><button key={d} aria-pressed={d===direction}
-      disabled={d!=='forward'&&!rows.reverse.length} onClick={()=>save({...pref,direction:d})}>{directions[d]}</button>)}
+      disabled={d!=='forward'&&!all.reverse.length} onClick={()=>save({...pref,direction:d})}>{directions[d]}</button>)}
    </div></fieldset>
    <fieldset><legend>Số lượng câu</legend><div className="quizCounts">
-    {counts.filter(n=>n<available).map(n=><button key={n} aria-pressed={count===n}
+    {counts.filter(n=>!n||n<available).map(n=><button key={n} aria-pressed={count===n}
       onClick={()=>save({...pref,count:n})}>{n||'Tất cả'}</button>)}
    </div></fieldset>
+   <details className="advanced quizFilters">
+    <summary>Bộ lọc{!!active.length&&' · Đang lọc'}</summary>
+    <fieldset><legend>Phạm vi</legend><div className="vTools">
+     {(Object.keys(quizScopes) as (keyof typeof quizScopes)[]).map(k=><button key={k} aria-pressed={scope===k}
+      disabled={k==='current'&&!item} onClick={()=>chooseScope(k)}>{quizScopes[k]}{k==='current'&&item&&<> <span lang="ja">{item.ja}</span></>}</button>)}
+    </div></fieldset>
+    <label>Nguồn<select aria-label="Nguồn" value={source.source} onChange={e=>updateSource({source:e.target.value,section:'',group:''})}>
+     <option value="">Mọi nguồn</option>{sourceOptions(units,sources).map(o=><option key={o.key} value={o.key}>{o.label}</option>)}
+    </select></label>
+    <label>Phần<select aria-label="Phần" value={source.section} onChange={e=>updateSource({section:e.target.value,group:''})}>
+     <option value="">Mọi phần</option>{sectionOptions(units,source.source,sources).map(o=><option key={o.key} value={o.key}>{o.label}</option>)}
+    </select></label>
+    <label>Nhóm<select aria-label="Nhóm" value={source.group} onChange={e=>updateSource({group:e.target.value})}>
+     <option value="">Mọi nhóm</option>{groupOptions(units,source.source,source.section,sources).map(o=><option key={o.key} value={o.key}>{o.label}</option>)}
+    </select></label>
+    <fieldset><legend>Loại kiến thức <small>Có thể chọn nhiều</small></legend><div className="vTools">
+     {categories.map(k=><button key={k} aria-pressed={groups.includes(k)}
+      onClick={()=>pick(groups.includes(k)?groups.filter(x=>x!==k):[...groups,k])}>{subjects[k]}</button>)}
+    </div></fieldset>
+    <label>Kỹ năng<select aria-label="Kỹ năng" value={skill} onChange={e=>chooseSkill(e.target.value as Filter['skill'])}>
+     <option value="all">Tất cả kỹ năng phù hợp</option>
+     {(Object.keys(skills) as Skill[]).filter(k=>all.forward.some(q=>q.skill===k)).map(k=><option key={k} value={k}>{skills[k]}</option>)}
+    </select></label>
+   </details>
+   {!!active.length&&<div className="quizSelection">
+    <div role="status"><strong>{available} câu phù hợp</strong> · {active.join(' · ')}
+     {!available?<p>{rows.forward.length?'Hãy chọn Nhật → Việt.':rows.reverse.length?'Hãy chọn Việt → Nhật.':'Thử đổi phạm vi hoặc bỏ bớt điều kiện lọc.'}</p>:
+      direction==='both'&&(!rows.forward.length||!rows.reverse.length)&&<p>Chỉ có câu {rows.forward.length?directions.forward:directions.reverse} trong phạm vi này.</p>}
+    </div>
+    <button className="vBare" onClick={()=>{chooseScope('all');pick([]);chooseSkill('all');setSource(emptySourceFilter)}}>Xóa bộ lọc</button>
+   </div>}
    <div className="vSpace">Tự chuyển khi trả lời đúng<OptionSwitch name="auto" label="Tự chuyển khi trả lời đúng"/></div>
-   <button className="vPrimary" onClick={()=>{
-    const seed=Date.now(),questions=planQuiz(rows,direction,count,seed)
-    create(createRun(questions,{...standard,quiz:true,count},m.deck,seed))
-   }}>Bắt đầu {count||available} câu <ArrowRight/></button>
+   <button className="vPrimary" disabled={!available} onClick={start}>
+    {available?<>Bắt đầu {count||available} câu <ArrowRight/></>:'Chưa có câu phù hợp'}
+   </button>
   </section>}
  </>
 }
