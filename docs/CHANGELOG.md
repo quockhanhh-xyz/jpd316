@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## Bộ lọc trắc nghiệm
+
+- Vào **Luyện tập → Trắc nghiệm → Bộ lọc** để chọn phạm vi, nguồn, phần, nhóm, một hoặc nhiều loại kiến thức và kỹ năng có câu chọn đáp án.
+- Số câu cập nhật theo bộ lọc và chiều luyện. Khi hết câu phù hợp, trang gợi ý đổi điều kiện và khóa nút bắt đầu. **Xóa bộ lọc** hoặc đổi bài sẽ bỏ giới hạn, giữ lựa chọn chiều và số lượng.
+- Phiên đang làm giữ nguyên danh sách câu đã chọn khi tạm dừng và mở lại. Học liệu, lịch ôn và định dạng sao lưu giữ nguyên.
+
 ## Trắc nghiệm hai chiều và phản hồi trực tiếp
 
 - Thẻ ghi nhớ dùng nút **Lật thẻ** ở cả hai trạng thái, bỏ dòng nhãn trên nội dung và giữ phím tắt.

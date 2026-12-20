@@ -708,6 +708,17 @@ html[data-keyboard] .vDetailBody{scroll-padding-block:12px}
 .quizSetup fieldset button{min-height:44px;padding:5px 3px;border-radius:10px;border:1px solid var(--line);color:var(--ink);background:var(--card)}
 .quizSetup fieldset button[aria-pressed=true]{color:var(--green);background:var(--wash);border-color:var(--green);font-weight:650}
 .quizSetup .switch{flex:none}
+.quizSetup .quizFilters{min-width:0;margin:0;padding:0;border-block:1px solid var(--line)}
+.quizFilters summary{font-weight:600}
+.quizFilters label,.quizFilters fieldset{display:grid;gap:6px;font-weight:600;margin:10px 0 15px;min-width:0}
+.quizFilters select{width:100%;min-width:0}
+.quizSetup .quizFilters button{padding:8px 12px;max-width:100%;overflow-wrap:anywhere}
+.quizFilters .vTools{gap:8px}
+.quizFilters small{margin-left:6px}
+.quizSelection{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;border-radius:10px;background:var(--wash);padding:6px 12px;font-size:14px;overflow-wrap:anywhere}
+.quizSelection [role=status]{flex:1 1 15rem;padding-block:5px}
+.quizSelection strong{color:var(--green)}
+.quizSelection p{margin:4px 0 0}
 @media(max-width:480px){
  .quizDirections button{font-size:14px}
  .quizCounts{grid-template-columns:repeat(3,minmax(0,1fr))}

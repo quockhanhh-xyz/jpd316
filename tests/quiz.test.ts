@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {studyModel} from '../app/src/pack.ts'
-import {standard} from '../app/src/drillPlan.ts'
-import {planQuiz,quizRows,counts} from '../app/src/quizPlan.ts'
+import {standard,issueKey,targetKey} from '../app/src/drillPlan.ts'
+import {questionMatchesFilter} from '../app/src/sourceFilters.ts'
+import {planQuiz,quizRows,quizAnchors,counts} from '../app/src/quizPlan.ts'
 import {reverseChoices,reversedChoice} from '../app/src/quizBank.ts'
 import {compatible,createRun,transition} from '../app/src/drillSession.ts'
 import {progress} from '../app/src/progress.ts'
@@ -55,6 +56,37 @@ test('All 20 lessons · only verified alternatives, balanced directions, no dupl
   }
  }
  assert.deepEqual([forward,reverse],[2798,2517])
+})
+test('Quiz filters · source, section and group must match the same reference in both directions',()=>{
+ const m=lesson(1)
+ for(const [source,section,group,n] of [
+  ['s','s:end','',79],['s','s:end','1',30],['s','s:frame-notice','',2],
+  ['w','','1',3],['k','','',1],['w','s:end','1',0]
+ ] as const){
+  const sf={source,section,group}
+  const rows=quizRows(m.bank,standard,[],[],quizAnchors(m,sf))
+  assert.deepEqual([rows.forward.length,rows.reverse.length],[n,n])
+  const selected=planQuiz(rows,'both',0,42)
+  assert.equal(selected.length,2*n)
+  for(const q of selected)assert.ok(questionMatchesFilter(q,m,sf))
+  if(n)assert.ok(compatible(createRun(selected,{...standard,quiz:true},m.deck,42),m.bank,m.deck))
+ }
+})
+test('Quiz filters · multi-select, skills, starred, current and weak questions are lesson and direction specific',()=>{
+ const m=lesson(11)
+ const rows=quizRows(m.bank,{...standard,groups:['word','kanji'],skill:'meaning'})
+ assert.equal(rows.forward.length,177)
+ assert.ok(rows.forward.concat(rows.reverse).every(q=>q.skill==='meaning'&&q.group!=='grammar'))
+ const kanji=quizRows(m.bank,{...standard,groups:['kanji']},[],[],quizAnchors(m,{source:'k',section:'',group:''}))
+ assert.deepEqual([kanji.forward.length,kanji.reverse.length],[35,35])
+ const grammar=quizRows(m.bank,{...standard,skill:'use'})
+ assert.deepEqual([grammar.forward.length,grammar.reverse.length],[13,0])
+ const q=kanji.reverse[0]
+ const starred=quizRows(m.bank,{...standard,scope:'stars'},[targetKey(q)])
+ assert.deepEqual(starred.reverse,[q])
+ assert.deepEqual(quizRows(m.bank,{...standard,scope:'current',current:q.itemId}),starred)
+ assert.deepEqual(quizRows(m.bank,{...standard,scope:'stars'},['other/'+q.itemId]),{forward:[],reverse:[]})
+ assert.deepEqual(quizRows(m.bank,{...standard,scope:'weak'},[],[issueKey(q)]),{forward:[],reverse:[q]})
 })
 test('Reverse mistakes survive replay and multi-lesson validation, never trust a changed answer',()=>{
  const m=lesson(1),q=reverseChoices(m.bank)[0]
