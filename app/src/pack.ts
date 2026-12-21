@@ -1,3 +1,4 @@
+import {registerWord} from './writing.ts'
 import {pageKeys,pageMap} from './pageMap.ts'
 import {z} from 'zod'
 import type {Deck,Item,Place} from './model.ts'
@@ -247,6 +248,7 @@ function buildModel(b:Book,historical:boolean){
     if(historical&&x&&b.edits.some(e=>e.item===x.id&&e.sense===x.sense&&(
       e.field==='vi'&&t.skill==='meaning'||e.field==='kana'&&t.skill==='reading'))&&b.confirmed[t.id]!==consent(x,t))q.approved=false
     if(t.equivalent)q.equivalent=t.equivalent
+    if(x&&base&&x.vi===base.vi&&x.kana===base.kana)registerWord(q,x)
     bank.push(q)
     if(!x||!item||!t.schedule||!t.checked||t.skill==='story')return
     const isKanjiReading=x.kind==='kanji'&&(t.skill==='reading'||t.skill==='part')

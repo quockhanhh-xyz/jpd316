@@ -1,10 +1,11 @@
+import {alternateWriting,matchesWriting,writingPool,type WritingSkill} from './writing.ts'
 import {frontTask,variant} from './pack.ts'
 import type {Bank,Question,Skill,Group} from './demo/drills.ts'
 import {pairs} from './pairs.ts'
 
 export const modes={cards:'Thẻ ghi nhớ',guide:'Học có hướng dẫn',write:'Luyện viết',match:'Ghép cặp',exam:'Kiểm tra tổng hợp'}
 export type Mode=keyof typeof modes
-export type Filter={quiz?:boolean,collection?:string,decks?:string[],mode:Mode,groups:Group[],skill:Skill|'all',scope:'all'|'current'|'weak'|'stars'|'errors',
+export type Filter={quiz?:boolean,collection?:string,decks?:string[],mode:Mode,groups:Group[],skill:Skill|WritingSkill|'all',scope:'all'|'current'|'weak'|'stars'|'errors',
   count:number,direction:'meaning'|'reverse'|'reading',current?:string,only?:string[],journey?:string}
 export const standard:Filter={mode:'guide',groups:[],skill:'all',scope:'all',count:5,direction:'meaning'}
 export const issueKey=(q:Question)=>[q.deckId,q.itemId,q.senseId??q.id,q.skill,...(q.origins?[q.localId??q.id,variant(q.signature??q.id)]:[])].join('/')
@@ -59,10 +60,12 @@ function breadth(rows:Bank,last:Map<string,number>){
   return sequence
 }
 export function pool(bank:Bank,f:Filter,stars:string[]=[],weak:string[]=[],allEdges=false){
-  const rows=bank.filter(q=>{
+  const source=f.mode==='write'?writingPool(bank,f.scope==='weak'):bank
+  const only=f.only&&new Set(f.only)
+  const rows=source.filter(q=>{
     if(q.skill==='story'||f.quiz&&q.form!=='choice')return false
     if(f.direction==='reverse'&&f.mode==='cards'&&q.origins&&!q.reverse)return false
-    if(!q.approved||f.only&&!f.only.includes(q.id))return false
+    if(!q.approved||only&&!only.has(q.id)&&!only.has(q.writtenFrom??''))return false
     if(f.groups.length&&!f.groups.includes(q.group))return false
     if(f.scope==='stars'&&!stars.includes(targetKey(q)))return false
     if(f.scope==='weak'&&!weak.includes(issueKey(q)))return false
@@ -71,7 +74,7 @@ export function pool(bank:Bank,f:Filter,stars:string[]=[],weak:string[]=[],allEd
       if(f.direction==='reading')return q.skill==='reading'||(f.mode==='cards'&&q.skill==='part')
       return q.skill==='meaning'||(f.mode==='cards'&&q.skill==='use')
     }
-    return (f.skill==='all'||f.skill===q.skill)&&(f.mode!=='write'||q.form==='type')
+    return f.mode==='write'?matchesWriting(q,f.skill):f.skill==='all'||f.skill===q.skill
   })
   const seen=new Set<string>()
   const distinct=f.only?representatives(rows):rows.filter(q=>!q.equivalent||(!seen.has(q.equivalent)&&!!seen.add(q.equivalent)))
@@ -81,7 +84,7 @@ export function choose(rows:Bank,f:Filter,seed:number,last=new Map<string,number
   const limit=f.mode==='match'?Math.min(f.count||6,6):f.count||rows.length
   if(f.mode==='match'&&rows.length<2)return []
   let selection=shuffled(rows,seed)
-  if(f.only)selection=breadth(selection,last)
+  if(f.only||f.mode==='write'&&rows.some(q=>q.writtenFrom))selection=breadth(selection,last)
   else if(f.mode==='exam'||f.mode==='guide'){
     const unique=new Map<string,Question>()
     for(const q of selection)if(!unique.has(q.skill))unique.set(q.skill,q)
@@ -92,6 +95,7 @@ export function choose(rows:Bank,f:Filter,seed:number,last=new Map<string,number
       selection.splice(1,0,...selection.splice(at,1))
     }
   }
+  if(f.mode==='write'&&f.skill==='parallel')return alternateWriting(selection).slice(0,limit)
   const out=selection.slice(0,limit)
   if(f.mode==='guide')out.sort((a,b)=>Number(a.form==='type')-Number(b.form==='type'))
   for(let i=1;i<out.length;i++){

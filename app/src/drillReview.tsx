@@ -1,3 +1,4 @@
+import {writingLabel} from './writingCard.tsx'
 import { difference } from './grade.ts'
 import { StarButton } from './quick.tsx'
 import { Check } from 'lucide-react'
@@ -49,6 +50,16 @@ export function WorkedExample({q}:{q:Question}){
 export function Feedback({q,a}:{q:Question,a?:Attempt}){
   if(!q.approved||a?.verdict==='excluded')return <div className="explanation" role="status">Đáp án đã thay đổi. Câu này không tính điểm.</div>
   if(!a||a.verdict==='known')return <div className="explanation" role="status">{a?outcomes[a.verdict]:'Chưa đánh giá'}</div>
+  if(q.writtenFrom){
+    const ok=a.verdict==='right',vi=q.rule==='vietnamese'
+    return <div className={'explanation'+(ok?'':' incorrect')} role="status">
+      <strong>{ok?'Chính xác':a.verdict==='blank'?'Đã bỏ qua':outcomes[a.verdict]}</strong>
+      {!ok&&a.input&&<p>Bạn viết “{a.input}”</p>}
+      {a.issue?.startsWith('Cần viết')&&<p>{a.issue}.</p>}
+      <p>Đáp án trong bài · <b lang={vi?'vi':'ja'}>{vi?q.answers[0]:q.answers.join(' / ')}</b></p>
+      {!ok&&q.why&&<p className="vAnswerWhy">{instructional(q.why)}</p>}
+    </div>
+  }
   if(a.verdict==='right')return <div className="explanation" role="status"><Check aria-hidden="true"/> Chính xác</div>
   const choice=q.options.find(o=>o.text===a.input)
   const why=q.answers[0]==='における'&&q.prompt.includes('説明会')?'Đứng trước danh từ 説明会.':instructional(choice?.why??q.why)
@@ -106,18 +117,19 @@ function Detail({r,q}:{r:Run,q:Question}){
   const reveal= useLocation().state?.returnQuestion===q.id
   useLayoutEffect(()=>{if(reveal)document.querySelector('.reviewItem[open]')?.scrollIntoView({block:'nearest'})},[reveal])
   return <details open={reveal||undefined} className="reviewItem card">
-    <summary><span>{r.editions&&"Bài "+bookNumber(q)+" · "}{skills[q.skill]} · <strong>{q.group==='story'?q.task:prompt.prompt}</strong></span>
+    <summary><span>{r.editions&&"Bài "+bookNumber(q)+" · "}{q.writtenFrom?writingLabel(q):skills[q.skill]} · <strong>{q.group==='story'?q.task:prompt.prompt}</strong></span>
       <span className={'outcome '+a?.verdict}>{a?outcomes[a.verdict]:'Chưa đánh giá'}</span></summary>
     <div className="reviewBody">{q.group!=='story'&&<p>{prompt.task}</p>}
       {card&&<p>{solution(q,r.filter)}</p>}
       <Context.Provider value={source&&r.editions?{...session,deck:source.deck}:session}>
         <StarButton id={key}/>
-        {a?.verdict!=='right'&&!card&&<Feedback q={q} a={a}/>}
+        {(a?.verdict!=='right'||q.writtenFrom)&&!card&&<Feedback q={q} a={a}/>}
       </Context.Provider>
       {retries.map((e,i)=><p key={e.id}>Làm lại {i+1} · {e.input||(e.verdict==='unknown'?'Chưa nhớ':'Bỏ qua')} · {outcomes[e.verdict]}</p>)}
     </div>
   </details>
 }
+const skillName=(q:Question)=>q.writtenFrom?writingLabel(q):skills[q.skill]
 export function Results(){
   const {runs,errors,bank}=useDrills()
   const {deck}=useStudy()
@@ -166,10 +178,10 @@ export function Results(){
         const selected=r.questions.filter(q=>q.deckId===id)
         const stats=progress(models.find(m=>m.deck.id===id)?.bank??[],runs)
         return <div key={id}><Link className="textlink" to={'/errors/'+id}>Sổ lỗi · {models.find(m=>m.deck.id===id)?.book.pack.title}</Link>
-        {[...new Set(selected.map(q=>q.skill))].map(skill=>{
-          const group=selected.filter(q=>q.skill===skill),a=group.map(q=>r.first[q.id]?.verdict)
+        {[...new Set(selected.map(skillName))].map(skill=>{
+          const group=selected.filter(q=>skillName(q)===skill),a=group.map(q=>r.first[q.id]?.verdict)
           const n=(v:string)=>a.filter(x=>x===v).length
-          return <p key={skill}>{skills[skill]} · Đúng {n('right')}/{n('right')+n('wrong')+n('blank')} · Sai {n('wrong')} · Bỏ trống {n('blank')} · Tự nhớ {n('known')} · Chưa nhớ {n('unknown')} · Đã sửa {group.filter(q=>stats.fixed.has(issueKey(q))).length} · Còn yếu {group.filter(q=>stats.weak.has(issueKey(q))).length}</p>
+          return <p key={skill}>{skill} · Đúng {n('right')}/{n('right')+n('wrong')+n('blank')} · Sai {n('wrong')} · Bỏ trống {n('blank')} · Tự nhớ {n('known')} · Chưa nhớ {n('unknown')} · Đã sửa {group.filter(q=>stats.fixed.has(issueKey(q))).length} · Còn yếu {group.filter(q=>stats.weak.has(issueKey(q))).length}</p>
         })}</div>
       })}
     </section>}
@@ -218,7 +230,7 @@ export function ErrorBook(){
     </section>
     {!!forget.length&&<section className="card sheet"><h2>Chưa nhớ · {forget.length}</h2>
       <button className="primary" onClick={()=>retry(forget.map(x=>x.a))}>Luyện mục chưa nhớ ({forget.length})</button>
-      {forget.map(({q,a})=><p key={a.key}><b>{q.prompt}</b> · {skills[q.skill]} · {a.mode==='cards'?'Tự đánh giá thẻ':'Tự đánh dấu'}
+      {forget.map(({q,a})=><p key={a.key}><b>{q.prompt}</b> · {q.writtenFrom?writingLabel(q):skills[q.skill]} · {a.mode==='cards'?'Tự đánh giá thẻ':'Tự đánh dấu'}
         <button className="textlink" onClick={()=>retry([a])}>Thử lại</button>
         <Link className="textlink" to={url(a.context)} state={{backKey:window.history.state?.key,returnTo:deckPath(deck.id,'/errors')+params,edition:sourceStamp(runs.find(r=>r.id===a.run),a.context.deck),unknown:true}}>Xem mục</Link></p>)}</section>}
     {!visible.length&&!forget.length&&<p className="empty">Chưa có lỗi phù hợp với bộ lọc.</p>}
@@ -228,7 +240,7 @@ export function ErrorBook(){
       const lastWrong=x.wrongs.at(-1)!
       return <section className="card errorRow" key={x.key}>
         <div className="titleLine"><label><input type="checkbox" checked={chosen.includes(x.key)} onChange={()=>select(chosen.includes(x.key)?chosen.filter(k=>k!==x.key):[...chosen,x.key])}/>
-          <strong>{q.prompt}</strong> · {skills[q.skill]}</label><span className={'outcome '+(x.fixed?'right':'wrong')}>{x.fixed?'Đã sửa':'Cần luyện lại'}</span></div>
+          <strong>{q.prompt}</strong> · {q.writtenFrom?writingLabel(q):skills[q.skill]}</label><span className={'outcome '+(x.fixed?'right':'wrong')}>{x.fixed?'Đã sửa':'Cần luyện lại'}</span></div>
         <p>{q.task}</p>
         <p className="muted">Sai {x.wrongs.length} lần · {lastWrong.issue} · {time(lastWrong.when)}</p>
         <p>Đã nhập <del>{lastWrong.input}</del> · Đáp án <b>{q.answers.join(' / ')}</b></p>

@@ -1,3 +1,4 @@
+import { WritingCard,writingPlaceholder } from './writingCard.tsx'
 import { reversedChoice } from './quizBank.ts'
 import { entryNotes } from './learningText.ts'
 import { StarButton,Cancel } from './quick.tsx'
@@ -219,6 +220,19 @@ function Active({r}:{r:Run}){
       point.scrollIntoView({block:'nearest'})
     }
   },[r.stage,id])
+  const written=!exam&&!!q.writtenFrom
+  const field=ask&&questionFace.input?<label className="response">{!written&&(q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu tiếng Nhật':'Nhập kana (hiragana / katakana)')}
+    <input key={id} lang={q.rule==='vietnamese'?'vi':'ja'} aria-label={written?q.task:undefined} ref={input} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={160}
+    defaultValue={draft} placeholder={written?writingPlaceholder(q):q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu':'Nhập kana'}
+    onCompositionStart={()=>{composing.current=true}}
+    onCompositionEnd={e=>{composing.current=false;settled.current=performance.now()+220;act({type:'draft',value:e.currentTarget.value})}}
+    onChange={e=>{if(!composing.current)act({type:'draft',value:e.target.value})}}
+    onKeyDown={e=>{if(e.key==='Enter'&&!e.repeat&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229&&!composing.current){e.preventDefault();submit()}}}/>
+  </label>:null
+  const next=<div className="drillActions">
+    {mode==='write'&&latest(r,id)?.verdict!=='right'&&<button className="secondary" onClick={()=>act({type:'retry'})}><RotateCcw size={16}/>Thử lại</button>}
+    <button className="primary" onClick={()=>act({type:'next'})}>{last?'Xem kết quả':'Tiếp theo'}<ArrowRight size={17}/></button></div>
+  const skip=<><button className="textlink" onClick={()=>act({type:'grade',value:''})}>Bỏ qua</button>{q.origins&&<button className="secondary" onClick={()=>act({type:'unknown'})}>Chưa nhớ</button>}</>
   return <main className="player" ref={root} tabIndex={-1}
     onPointerDownCapture={e=>{
       pointerDuringIme.current=composing.current&&e.target!==input.current
@@ -279,6 +293,9 @@ function Active({r}:{r:Run}){
       <div className="progressText"><b>{mode==='match'?'Cặp':mode==='cards'?'Thẻ':'Câu'} {status} / {r.order.length}</b><span>{deck.lesson.title}</span></div>
       <progress max={r.order.length} value={status} aria-label="Tiến độ"/>
       {mode==='match'?<Pairs r={r} act={act}/>:mode==='cards'?<Flashcard r={r} act={act}/>:
+        written?<WritingCard key={id+'-'+r.round} q={q} ask={ask} draft={draft} retry={!!r.first[id]&&ask}
+          star={<StarButton id={targetKey(q)}/>} input={field} submit={submit} hintFocus={()=>input.current?.focus()}
+          next={next} skip={skip} feedback={<Feedback q={q} a={latest(r,id)}/>}/>:
         r.stage==='confirm'?<section className="card confirmExam">
           <h1>Kiểm tra trước khi nộp</h1>
           <p>Đã trả lời {given}/{r.order.length} câu · Đánh dấu xem lại {r.flags.length} câu</p>
@@ -294,15 +311,7 @@ function Active({r}:{r:Run}){
               {!exam&&ask&&r.first[id]&&<b className="again">Lượt thử lại</b>}</div>
             <h1 className="task">{questionFace.task}</h1>
             <div className={'stimulus '+(questionFace.prompt.length>6?'long':'')} lang={reverse?'vi':'ja'}>{questionFace.prompt}</div>
-            {ask&&questionFace.input&&
-              <label className="response">{q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu tiếng Nhật':'Nhập kana (hiragana / katakana)'}
-                <input key={id} lang="ja" ref={input} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={160}
-                  defaultValue={draft} placeholder={q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu':'Nhập kana'}
-                  onCompositionStart={()=>{composing.current=true}}
-                  onCompositionEnd={e=>{composing.current=false;settled.current=performance.now()+220;act({type:'draft',value:e.currentTarget.value})}}
-                  onChange={e=>{if(!composing.current)act({type:'draft',value:e.target.value})}}
-                  onKeyDown={e=>{if(e.key==='Enter'&&!e.repeat&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229&&!composing.current){e.preventDefault();submit()}}}/>
-              </label>}
+            {field}
             {!questionFace.input&&<div className="options">{r.options[id].map((k,i)=>{
               const option=q.options.find(o=>o.id===k)!
               const value=option.text,selected=draft===value
@@ -325,11 +334,9 @@ function Active({r}:{r:Run}){
             </div>
             {ask?<div className="runNav">
                 {exam?<button className="textlink" disabled={!r.cursor} onClick={()=>act({type:'goto',index:r.cursor-1})}><ArrowLeft size={17}/>Câu trước</button>:
-                  <><button className="textlink" onClick={()=>act({type:'grade',value:''})}>Bỏ qua</button>{q.origins&&<button className="secondary" onClick={()=>act({type:'unknown'})}>Chưa nhớ</button>}</>}
+                  skip}
                 {(exam||questionFace.input)&&<button className="primary" disabled={!exam&&!draft.trim()} onClick={submit}>{exam?(last?'Kiểm tra bài':'Câu tiếp'):'Kiểm tra'}<ArrowRight size={18}/></button>}
-              </div>:<div className="drillActions">
-                  {mode==='write'&&latest(r,id)?.verdict!=='right'&&<button className="secondary" onClick={()=>act({type:'retry'})}><RotateCcw size={16}/>Thử lại</button>}
-                  <button className="primary" onClick={()=>act({type:'next'})}>{last?'Xem kết quả':'Tiếp theo'}<ArrowRight size={17}/></button></div>
+              </div>:next
               }
           </section>
         </>}

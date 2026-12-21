@@ -1,4 +1,4 @@
-import {reversedChoice,reverseChoices} from './quizBank.ts'
+import {sessionBank} from './quizBank.ts'
 import type {Run,Attempt} from './drillSession.ts'
 import {issueKey} from './drillPlan.ts'
 import {equivalent} from './retry.ts'
@@ -9,8 +9,7 @@ import type {Place} from './model.ts'
 import {hasSourceFilter,matchingRefs,primaryRef,sanitizeFilter,unitMatchesFilter,type SourceFilter} from './sourceFilters.ts'
 
 export function progress(bank:Bank,runs:Run[],track?:Reading,token?:string){
-  const hasReverse=runs.some(r=>r.questions.some(q=>q.deckId===bank[0]?.deckId&&reversedChoice(q)))
-  const available=hasReverse?bank.concat(reverseChoices(bank)):bank
+  const available=sessionBank(bank,runs.flatMap(r=>r.questions.filter(q=>q.deckId===bank[0]?.deckId)))
   const current=new Map(available.filter(q=>q.approved&&q.skill!=='story').map(q=>[q.id,q]))
   const eligible=new Set([...current.values()].filter(q=>q.group!=='story').map(q=>q.itemId))
   const tried=new Set<string>(),answered=new Set<string>(token?[]:track?.answered.filter(k=>eligible.has(k)))

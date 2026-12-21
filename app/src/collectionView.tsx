@@ -125,7 +125,7 @@ function Quiz({m,open,show}:{m:StudyModel,open:boolean,show:(value:boolean)=>voi
  const [pref,setPref]=useState(quizPreference)
  const [scope,chooseScope]=useState<keyof typeof quizScopes>('all')
  const [groups,pick]=useState<Group[]>([])
- const [skill,chooseSkill]=useState<Filter['skill']>('all')
+ const [skill,chooseSkill]=useState<Skill|'all'>('all')
  const [source,setSource]=useState(emptySourceFilter)
  const currentId=reading.find(r=>r.id===m.deck.id)?.place.item
  const item=m.deck.items.find(x=>x.id===currentId)
@@ -190,7 +190,7 @@ function Quiz({m,open,show}:{m:StudyModel,open:boolean,show:(value:boolean)=>voi
      {categories.map(k=><button key={k} aria-pressed={groups.includes(k)}
       onClick={()=>pick(groups.includes(k)?groups.filter(x=>x!==k):[...groups,k])}>{subjects[k]}</button>)}
     </div></fieldset>
-    <label>Kỹ năng<select aria-label="Kỹ năng" value={skill} onChange={e=>chooseSkill(e.target.value as Filter['skill'])}>
+    <label>Kỹ năng<select aria-label="Kỹ năng" value={skill} onChange={e=>chooseSkill(e.target.value as Skill|'all')}>
      <option value="all">Tất cả kỹ năng phù hợp</option>
      {(Object.keys(skills) as Skill[]).filter(k=>all.forward.some(q=>q.skill===k)).map(k=><option key={k} value={k}>{skills[k]}</option>)}
     </select></label>

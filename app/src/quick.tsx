@@ -1,3 +1,4 @@
+import { WritingModes } from './writingModes.tsx'
 import {formatUnitListReading} from './studyDisplay.ts'
 import { entryNotes,hanName } from './learningText.ts'
 import { useMemo,useState,useLayoutEffect,useRef,useEffect } from 'react'
@@ -11,7 +12,7 @@ import { activeRun,category,folded,member,type Member,type Flip,type StudySet,ty
 import { Dialog } from './overlay.tsx'
 import { url,type Place } from './model.ts'
 import { placeFor,type StudyModel,type Unit } from './pack.ts'
-import { modes,shuffled,standard,pool,choose } from './drillPlan.ts'
+import { modes,shuffled,standard,pool,choose,type Filter } from './drillPlan.ts'
 import { progress } from './progress.ts'
 import { sources,mixedBank } from './mix.ts'
 import { createRun } from './drillSession.ts'
@@ -239,13 +240,14 @@ export function SetsPage(){
  const g=collections.find(s=>s.id===id),custom=sets.find(s=>s.id===id)
  const [modal,show]=useState<{action:'new'|'rename'|'delete',snapshot?:StudySet}>(),[error,tell]=useState('')
  const [deck,select]=useState(''),[kind,tab]=useState('')
+ const [skill,chooseSkill]=useState<Filter['skill']>('parallel')
  const [mode,chooseMode]=useState<keyof typeof modes>('guide')
  if(!g)return <main className="vPage"><Link to="/sets">Về Bộ học</Link></main>
  const rows=g.members.flatMap(v=>{const e=index.get(v.key);return e&&e.x.sense===v.sense?[e]:[]})
  const filtered=rows.filter(e=>(!deck||deck===e.m.deck.id)&&(!kind||category(e.x)===kind))
  const ids=filtered.map(({x,m})=>member(m,x).key)
  const only=filtered.flatMap(({m,x})=>x.targets.map(t=>m.deck.id+'/'+t.id))
- const filter={...standard,only,mode,count:10,collection:id}
+ const filter={...standard,only,mode,skill:mode==='write'?skill:'all',count:10,collection:id}
  const used=[...new Set(filtered.map(e=>e.m))]
  const questions=pool(mixedBank(used),filter)
  async function update(set:StudySet,key?:string){
@@ -270,6 +272,7 @@ export function SetsPage(){
  <select aria-label="Nhóm" value={kind} onChange={e=>tab(e.target.value)}><option value="">Tất cả nhóm</option>{categories.map(k=><option key={k} value={k}>{groups[k]}</option>)}</select></details></div>
  <details><summary>Luyện có chấm</summary><div className="vTools vPad">
  <select aria-label="Chế độ" value={mode} onChange={e=>chooseMode(e.target.value as keyof typeof modes)}>{Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
+ {mode==='write'&&<WritingModes skill={skill} onChange={chooseSkill}/>}
  <span>{ids.length} mục · {questions.length} câu khả dụng</span>
  {questions.length>=(mode==='match'?2:1)?<button className="vSoft" onClick={practice}>Bắt đầu {Math.min(mode==='match'?6:10,questions.length)} {mode==='match'?'cặp':'câu'}</button>:<p>Chưa đủ câu phù hợp. Hãy dùng Ôn ngay.</p>}</div></details>
  {id==='wrong'&&<Link className="vBare" to="/again">Xem lỗi theo bài</Link>}
