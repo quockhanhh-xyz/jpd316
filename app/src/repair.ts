@@ -1,3 +1,4 @@
+import {sessionBank} from './quizBank.ts'
 import type {Attempt,Run,Mistake} from './drillSession.ts'
 import {currentQuestion,exact,origin,safeFrom} from './retry.ts'
 import {ensure,type StudyModel} from './pack.ts'
@@ -19,7 +20,7 @@ export function repairReferences(stores:Record<string,unknown[]>,models:Map<stri
         const previous=source.edition&&models.get(source.edition)
         if(!previous||previous.book.id!==m.book.id||previous.book.rev>=m.book.rev)return false
         const prior=source.questions.find(x=>x.id===q.id)
-        return prior&&currentQuestion(source,q.id,m.bank)&&exact(prior,previous.bank.find(x=>x.id===q.id))&&
+        return prior&&currentQuestion(source,q.id,m.bank)&&exact(prior,sessionBank(previous.bank,[prior]).find(x=>x.id===q.id))&&
           prior.origins?.some(p=>exact(p,bad?old:r.from))&&source.attempts.some(a=>a.question===q.id&&a.verdict==='wrong'&&exact(a.context,bad?old:r.from))&&
           (!badFrom||prior.origins?.some(p=>exact(p,r.from)))
       })
