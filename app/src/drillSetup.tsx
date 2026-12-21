@@ -52,10 +52,11 @@ export function Setup(){
   const rawHandoff=handoffKey&&!handoffCleared?recall<PracticeHandoff>('handoff:'+handoffKey):undefined
   const handoff=rawHandoff&&rawHandoff.deckId===deck.id?rawHandoff:undefined
   const handoffLost=!!handoffKey&&!handoffCleared&&(!handoff||(!!activeBook&&handoff.stamp!==activeBook.book.stamp))
+  const singleSkill=local&&item.kind==='word'&&bank.some(q=>q.itemId===item.id&&q.skill==='reading'&&q.approved)?'reading':'all'
   const directWrite=!!activeBook&&!local&&new URLSearchParams(loc.search).get('mode')==='write'
   const [f,set]=useState<Filter>({...standard,only:loc.state?.only,current:item?.id,scope:local?'current':'all',
     mode:directWrite||local&&item.kind!=='grammar'&&bank.some(q=>q.itemId===item.id&&q.approved&&(q.form==='type'||writingQuestions(q).length))?'write':'guide',
-    skill:directWrite?'parallel':local&&item.kind==='word'&&bank.some(q=>q.itemId===item.id&&writingQuestions(q).length)?'toJa':'all'})
+    skill:directWrite?'parallel':local&&item.kind==='word'&&bank.some(q=>q.itemId===item.id&&writingQuestions(q).length)?'toJa':singleSkill})
   const [modePickerOpen,setModePickerOpen]=useState(false)
   const modeDialogRef=useRef<HTMLDialogElement>(null)
   const modeBtnRef=useRef<HTMLButtonElement>(null)
@@ -118,6 +119,7 @@ export function Setup(){
   const hasWords=!!activeBook&&bank.some(q=>(!effectiveFilter.only||effectiveFilter.only.includes(q.id))&&
     (!f.groups.length||f.groups.includes('word'))&&(f.scope!=='current'||q.itemId===f.current)&&writingQuestions(q).length)
   const defaultSkill=(mode:Mode)=>mode==='write'&&hasWords&&f.scope!=='weak'?'parallel':'all'
+  const wordPicker=f.mode==='write'&&activeBook&&(f.scope!=='current'||item?.kind==='word')
   const matching=f.mode==='match'
   const directed=matching||f.mode==='cards'
   const active=runs.filter(r=>!r.editions&&activeRun(r))
@@ -223,11 +225,11 @@ export function Setup(){
             </button>
           </div>
         </div>
-        {f.mode==='write'&&activeBook?<WritingModes skill={f.skill} onChange={skill=>edit({skill})}/>:<p className="muted setupModeInfo">{info[f.mode]}</p>}
+        {wordPicker?<WritingModes skill={f.skill} onChange={skill=>edit({skill})}/>:<p className="muted setupModeInfo">{info[f.mode]}</p>}
         {!handoff&&!handoffLost&&<>
           <fieldset><legend>Phạm vi</legend><div className="chips">
             {scopes.map(([k,t])=><button type="button" className="pick" key={k} aria-pressed={f.scope===k} disabled={k==='current'&&!item}
-              onClick={()=>edit({scope:k,groups:[]})}>{k==='stars'&&<Star size={15}/>}{t}{k==='current'&&item&&<span lang="ja">{item.ja}</span>}</button>)}
+              onClick={()=>edit({scope:k,groups:[],...f.mode==='write'&&k==='current'&&item?.kind!=='word'?{skill:'all'}:{}})}>{k==='stars'&&<Star size={15}/>}{t}{k==='current'&&item&&<span lang="ja">{item.ja}</span>}</button>)}
           </div></fieldset>
 
         </>}
@@ -258,7 +260,7 @@ export function Setup(){
           {activeChips.map(c=><button key={c.field} type="button" onClick={()=>updateSf({[c.field]:''})}>{c.label} ×</button>)}
           {f.groups.map(g=><button key={g} type="button" onClick={()=>edit({groups:f.groups.filter(x=>x!==g)})}>{subjects[g]} ×</button>)}
         </div>}
-        {!directed&&!(f.mode==='write'&&activeBook)&&<label className="skillSelect">Kỹ năng
+        {!directed&&!wordPicker&&<label className="skillSelect">Kỹ năng
           <select value={f.skill} onChange={e=>edit({skill:e.target.value as Filter['skill']})}><option value="all">Tất cả kỹ năng phù hợp</option>
             {(Object.keys(skills) as Skill[]).filter(k=>k!=='story').filter(k=>f.mode!=='write'||bank.some(q=>q.skill===k&&q.form==='type')).map(k=>
               <option value={k} key={k}>{skills[k]}</option>)}</select></label>}
