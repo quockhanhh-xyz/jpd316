@@ -68,7 +68,7 @@ test('G2: Bài 1 giữ 129 mục, loại 4 hoạt động (không gộp 133 mụ
   const expected:[Mode,number,number,string][]=[
     ['guide',7,5,'Bắt đầu 5 câu'],
     ['cards',3,3,'Học 3 thẻ'],
-    ['write',4,4,'Bắt đầu 4 câu'],
+    ['write',12,5,'Bắt đầu 5 câu'],
     ['match',3,3,'Ghép 3 cặp'],
     ['exam',7,5,'Bắt đầu 5 câu'],
   ]

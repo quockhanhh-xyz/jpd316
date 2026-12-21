@@ -17,7 +17,7 @@ const definition=z.object({
   prompt:value,task:value,answers:z.array(value).min(1),why:value,
   options:z.array(z.object({id,text:value,why:value})).max(4),approved:z.boolean()
 })
-export type Question=Omit<z.infer<typeof definition>,'source'>&{source:string,localId?:string,section?:number,reverse?:boolean,origins?:Place[],equivalent?:string,signature?:string}
+export type Question=Omit<z.infer<typeof definition>,'source'|'rule'>&{source:string,rule:z.infer<typeof definition>['rule']|'japanese'|'vietnamese',writtenFrom?:string,localId?:string,section?:number,reverse?:boolean,origins?:Place[],equivalent?:string,signature?:string}
 export type Skill=Question['skill']
 export type Group=Question['group']
 export type Bank=Question[]

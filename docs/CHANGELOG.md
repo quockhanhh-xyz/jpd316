@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## Luyện viết hai chiều
+
+- Thêm Việt → Nhật, Nhật → Việt, Song song và Cách đọc → Kanji cho một bài, nhiều bài và bộ học. Phần Dạng viết khác giữ các bài điền mẫu, âm trong từ ghép và luyện tổng hợp.
+- Bao phủ 1.713 mục từ vựng ở mỗi chiều trong 20 bài. Thêm gợi ý theo ký tự, xem trước romaji, chấp nhận các cách đọc đã kiểm và các biến thể nghĩa Việt. Phân biệt từ đồng âm theo ngữ cảnh.
+- Phiên và lỗi cũ giữ cách chấm cũ. Khi khôi phục, hệ thống dựng lại câu viết từ đúng phiên bản học liệu. Không thêm câu vào lịch FSRS, trắc nghiệm hay số câu học có hướng dẫn.
+
 ## Bộ lọc trắc nghiệm
 
 - Vào **Luyện tập → Trắc nghiệm → Bộ lọc** để chọn phạm vi, nguồn, phần, nhóm, một hoặc nhiều loại kiến thức và kỹ năng có câu chọn đáp án.

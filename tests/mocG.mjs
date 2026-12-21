@@ -279,7 +279,7 @@ try{
     for(const [modeLabel,expectedAvail,expectedBtn] of [
       ['Học có hướng dẫn','7 câu khả dụng','Bắt đầu 5 câu'],
       ['Thẻ ghi nhớ','3 thẻ khả dụng','Học 3 thẻ'],
-      ['Luyện viết','4 câu khả dụng','Bắt đầu 4 câu'],
+      ['Luyện viết','6 câu khả dụng','Bắt đầu 5 câu'],
       ['Ghép cặp','3 cặp khả dụng','Ghép 3 cặp'],
       ['Kiểm tra tổng hợp','7 câu khả dụng','Bắt đầu 5 câu'],
     ]){

@@ -24,6 +24,7 @@ import { ReviewProvider } from './reviewContext.tsx'
 import './review.css'
 import './experience.css'
 import './compact.css'
+import './writing.css'
 import { Navigation } from './navigation.tsx'
 import { CalendarDays } from 'lucide-react'
 const BookPage=lazy(()=>import('./packView.tsx').then(m=>({default:m.BookPage})))

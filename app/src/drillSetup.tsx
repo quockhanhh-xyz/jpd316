@@ -1,3 +1,5 @@
+import {WritingModes} from './writingModes.tsx'
+import {writingQuestions} from './writing.ts'
 import {Cancel} from './quick.tsx'
 import {activeRun} from './studySets.ts'
 import { progress } from './progress.ts'
@@ -50,8 +52,11 @@ export function Setup(){
   const rawHandoff=handoffKey&&!handoffCleared?recall<PracticeHandoff>('handoff:'+handoffKey):undefined
   const handoff=rawHandoff&&rawHandoff.deckId===deck.id?rawHandoff:undefined
   const handoffLost=!!handoffKey&&!handoffCleared&&(!handoff||(!!activeBook&&handoff.stamp!==activeBook.book.stamp))
+  const singleSkill=local&&item.kind==='word'&&bank.some(q=>q.itemId===item.id&&q.skill==='reading'&&q.approved)?'reading':'all'
+  const directWrite=!!activeBook&&!local&&new URLSearchParams(loc.search).get('mode')==='write'
   const [f,set]=useState<Filter>({...standard,only:loc.state?.only,current:item?.id,scope:local?'current':'all',
-    mode:local&&item.kind!=='grammar'&&bank.some(q=>q.itemId===item.id&&q.form==='type'&&q.approved)?'write':'guide',skill:local&&item.kind==='word'&&bank.some(q=>q.itemId===item.id&&q.skill==='reading'&&q.approved)?'reading':'all'})
+    mode:directWrite||local&&item.kind!=='grammar'&&bank.some(q=>q.itemId===item.id&&q.approved&&(q.form==='type'||writingQuestions(q).length))?'write':'guide',
+    skill:directWrite?'parallel':local&&item.kind==='word'&&bank.some(q=>q.itemId===item.id&&writingQuestions(q).length)?'toJa':singleSkill})
   const [modePickerOpen,setModePickerOpen]=useState(false)
   const modeDialogRef=useRef<HTMLDialogElement>(null)
   const modeBtnRef=useRef<HTMLButtonElement>(null)
@@ -111,6 +116,10 @@ export function Setup(){
       return choose(rows,probe,seed,stats.last).length>0
     })
   },[selected.length,handoffLost,f.mode,effectiveFilter,filteredBank,stars,weak,seed,stats.last])
+  const hasWords=!!activeBook&&bank.some(q=>(!effectiveFilter.only||effectiveFilter.only.includes(q.id))&&
+    (!f.groups.length||f.groups.includes('word'))&&(f.scope!=='current'||q.itemId===f.current)&&writingQuestions(q).length)
+  const defaultSkill=(mode:Mode)=>mode==='write'&&hasWords&&f.scope!=='weak'?'parallel':'all'
+  const wordPicker=f.mode==='write'&&activeBook&&(f.scope!=='current'||item?.kind==='word')
   const matching=f.mode==='match'
   const directed=matching||f.mode==='cards'
   const active=runs.filter(r=>!r.editions&&activeRun(r))
@@ -176,7 +185,7 @@ export function Setup(){
       <div className="modeList" aria-label="Chế độ luyện">
         {(['guide','cards','write','match','exam'] as Mode[]).map(k=>{
           const Icon=icons[k]
-          return <button key={k} type="button" aria-pressed={f.mode===k} onClick={()=>edit({mode:k,skill:'all',count:5,direction:'meaning'})}>
+          return <button key={k} type="button" aria-pressed={f.mode===k} onClick={()=>edit({mode:k,skill:defaultSkill(k),count:5,direction:'meaning'})}>
             <Icon size={21}/>{modes[k]}<ChevronRight size={16}/></button>
         })}
       </div>
@@ -191,7 +200,7 @@ export function Setup(){
           </div>
           {handoff&&handoffInfo?<div className="handoffBar compactHandoff" role="region" aria-label="Phạm vi đang luyện">
             <div className="handoffMeta"><strong>{handoff.label}</strong>
-              <p className="muted">{handoffInfo.trainable}/{handoffInfo.selected} mục luyện được · {handoffInfo.questionIds.length} câu{handoffInfo.lookupOnly?' · '+handoffInfo.lookupOnly+' chỉ tra':''}{handoffInfo.locked?' · '+handoffInfo.locked+' đang khóa':''}</p></div>
+              <p className="muted">{handoffInfo.trainable}/{handoffInfo.selected} mục luyện được · {f.mode==='write'?available.length:handoffInfo.questionIds.length} câu{handoffInfo.lookupOnly?' · '+handoffInfo.lookupOnly+' chỉ tra':''}{handoffInfo.locked?' · '+handoffInfo.locked+' đang khóa':''}</p></div>
             <div className="handoffLinks">
               <button type="button" className="secondary" onClick={goBack}>Đổi bộ lọc</button>
               <button type="button" className="textlink" onClick={()=>{clearHandoff(true)}}>Xóa phạm vi</button>
@@ -204,7 +213,7 @@ export function Setup(){
               handoffLost?<p>Chọn lại phạm vi hoặc xóa phạm vi để tiếp tục.</p>:
               handoffInfo&&!handoffInfo.trainable?<p>Phạm vi này chỉ có mục tra cứu hoặc đang khóa, chưa có câu luyện. <button type="button" className="textlink" onClick={goBack}>Quay lại đọc</button></p>:
               <><p>{matching&&available.length<=1?'Ghép cặp cần ít nhất hai cặp khác nhau trong phạm vi này.':
-                f.mode==='write'?'Phạm vi này chưa có câu gõ phù hợp cho Luyện viết.':
+                f.mode==='write'?'Chưa có câu phù hợp. Hãy đổi chiều viết, chọn Tổng hợp hoặc đổi bộ lọc.':
                 f.scope==='weak'&&!weak.length?'Bạn chưa có lỗi đang mở. Hãy chọn Cả bài.':f.scope==='stars'&&!stars.length?'Hãy đánh dấu sao trong Thẻ ghi nhớ hoặc chuyển sang Cả bài.':
                 'Chưa có câu phù hợp ở chế độ này.'}</p>
                 {!!altModes.length&&<div className="altModes"><span>Thử chế độ khác:</span>{altModes.slice(0,3).map(m=><button key={m} type="button" className="secondary" onClick={()=>edit({mode:m,skill:'all',direction:'meaning',count:m==='match'?6:5})}>Dùng {modes[m]}</button>)}</div>}
@@ -216,11 +225,11 @@ export function Setup(){
             </button>
           </div>
         </div>
-        <p className="muted setupModeInfo">{info[f.mode]}</p>
+        {wordPicker?<WritingModes skill={f.skill} onChange={skill=>edit({skill})}/>:<p className="muted setupModeInfo">{info[f.mode]}</p>}
         {!handoff&&!handoffLost&&<>
           <fieldset><legend>Phạm vi</legend><div className="chips">
             {scopes.map(([k,t])=><button type="button" className="pick" key={k} aria-pressed={f.scope===k} disabled={k==='current'&&!item}
-              onClick={()=>edit({scope:k,groups:[]})}>{k==='stars'&&<Star size={15}/>}{t}{k==='current'&&item&&<span lang="ja">{item.ja}</span>}</button>)}
+              onClick={()=>edit({scope:k,groups:[],...f.mode==='write'&&k==='current'&&item?.kind!=='word'?{skill:'all'}:{}})}>{k==='stars'&&<Star size={15}/>}{t}{k==='current'&&item&&<span lang="ja">{item.ja}</span>}</button>)}
           </div></fieldset>
 
         </>}
@@ -251,7 +260,7 @@ export function Setup(){
           {activeChips.map(c=><button key={c.field} type="button" onClick={()=>updateSf({[c.field]:''})}>{c.label} ×</button>)}
           {f.groups.map(g=><button key={g} type="button" onClick={()=>edit({groups:f.groups.filter(x=>x!==g)})}>{subjects[g]} ×</button>)}
         </div>}
-        {!directed&&<label className="skillSelect">Kỹ năng
+        {!directed&&!wordPicker&&<label className="skillSelect">Kỹ năng
           <select value={f.skill} onChange={e=>edit({skill:e.target.value as Filter['skill']})}><option value="all">Tất cả kỹ năng phù hợp</option>
             {(Object.keys(skills) as Skill[]).filter(k=>k!=='story').filter(k=>f.mode!=='write'||bank.some(q=>q.skill===k&&q.form==='type')).map(k=>
               <option value={k} key={k}>{skills[k]}</option>)}</select></label>}
@@ -265,7 +274,7 @@ export function Setup(){
         <div className="modePickerList">
           {(['guide','cards','write','match','exam'] as Mode[]).map(k=>{
             const Icon=icons[k]
-            return <button key={k} type="button" className="modePickerOption" aria-pressed={f.mode===k} onClick={()=>{edit({mode:k,skill:'all',count:5,direction:'meaning'});setModePickerOpen(false)}}>
+            return <button key={k} type="button" className="modePickerOption" aria-pressed={f.mode===k} onClick={()=>{edit({mode:k,skill:defaultSkill(k),count:5,direction:'meaning'});setModePickerOpen(false)}}>
               <Icon size={20}/>
               <span><strong>{modes[k]}</strong><small>{info[k]}</small></span>
               {f.mode===k&&<Check size={17}/>}

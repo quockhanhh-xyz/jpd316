@@ -1,3 +1,4 @@
+import {writingQuestions} from './writing.ts'
 import type {Bank,Question} from './demo/drills.ts'
 
 export const reversedChoice=(q:Question)=>q.form==='choice'&&q.direction==='vi-ja'&&q.skill==='meaning'
@@ -48,5 +49,6 @@ export function reverseChoices(bank:Bank):Bank{
 // Keep normal study counts, exams and FSRS untouched. Validation and replay
 // independently derive the same choices instead of trusting stored answers.
 export function sessionBank(bank:Bank,questions:Bank){
-  return questions.some(reversedChoice)?bank.concat(reverseChoices(bank)):bank
+  const rows=questions.some(reversedChoice)?bank.concat(reverseChoices(bank)):bank
+  return questions.some(q=>q.writtenFrom)?rows.concat(bank.flatMap(writingQuestions)):rows
 }

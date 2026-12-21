@@ -10,6 +10,7 @@ import { createRun } from './drillSession.ts'
 import { modes,standard,type Filter } from './drillPlan.ts'
 import { skills,subjects,type Group } from './demo/drills.ts'
 import { progress } from './progress.ts'
+import { WritingModes } from './writingModes.tsx'
 import { planMix,sources } from './mix.ts'
 import { PracticeSwitch,runPath,resultPath } from './drillLinks.tsx'
 import { describeSourceFilter,emptySourceFilter,groupOptions,hasSourceFilter,multiPackSources,sanitizeFilter,sectionOptions,sourceOptions,type SourceFilter } from './sourceFilters.ts'
@@ -145,6 +146,7 @@ export default function MixView(){
    <div className="srsActions"><button type="button" className="secondary" onClick={()=>updateIds(allIds)}>Tất cả</button>
    {[[1,5],[6,10],[11,15],[16,20],[11,16]].map(([lo,hi])=><button type="button" className="secondary" key={hi} onClick={()=>select(lo,hi)}>{String(lo).padStart(2,'0')}–{String(hi).padStart(2,'0')}</button>)}
    <button type="button" className="textlink" onClick={()=>updateIds([])}>Bỏ chọn</button></div>
+   {f.mode==='write'&&<WritingModes skill={f.skill} onChange={skill=>change({skill})}/>}
    <details className="advanced"><summary>Chọn từng bài và xem số {unit}</summary><div className="mixBooks">{models.map(({book:b})=>{
     const info=parts.find(p=>p.id===b.id)
     return <label key={b.id}><input type="checkbox" checked={ids.includes(b.id)} onChange={e=>updateIds(e.target.checked?[...ids,b.id]:ids.filter(x=>x!==b.id))}/>
@@ -155,10 +157,10 @@ export default function MixView(){
   <section className="card sheet">
    <h2>Thiết lập phiên</h2>
    <div className="mixFilters">
-    <label>Chế độ<select value={f.mode} onChange={e=>change({mode:e.target.value as Filter['mode'],skill:'all',direction:'meaning',count:e.target.value==='match'?6:10})}>{Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+    <label>Chế độ<select value={f.mode} onChange={e=>change({mode:e.target.value as Filter['mode'],skill:e.target.value==='write'?'parallel':'all',direction:'meaning',count:e.target.value==='match'?6:10})}>{Object.entries(modes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
 
     {cards?<label>Chiều luyện<select value={f.direction==='reading'?'meaning':f.direction} onChange={e=>change({direction:e.target.value as Filter['direction']})}><option value="meaning">Nhật → Việt</option><option value="reverse">Việt → Nhật</option></select></label>:
-    !pair&&<label>Kỹ năng<select value={f.skill} onChange={e=>change({skill:e.target.value as Filter['skill']})}><option value="all">Tất cả</option>{Object.entries(skills).filter(([k])=>k!=='story').filter(([k])=>f.mode!=='write'||['writing','reading','part','gap'].includes(k)).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
+    !pair&&f.mode!=='write'&&<label>Kỹ năng<select value={f.skill} onChange={e=>change({skill:e.target.value as Filter['skill']})}><option value="all">Tất cả</option>{Object.entries(skills).filter(([k])=>k!=='story').map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
     <label>Phạm vi<select value={f.scope} onChange={e=>change({scope:e.target.value as Filter['scope']})}><option value="all">Tất cả</option><option value="weak">Cần luyện lại</option><option value="stars">Đã gắn sao</option></select></label>
     <label>{countFieldLabelForMode(f.mode)}<select aria-label={countFieldLabelForMode(f.mode)} value={f.count} onChange={e=>change({count:Number(e.target.value)})}>{(pair?[2,3,4,5,6]:[1,2,3,5,10,16,20,30,50]).map(k=><option key={k} value={k}>{k} {unit}</option>)}</select></label>
    </div>
