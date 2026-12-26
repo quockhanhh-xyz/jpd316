@@ -180,6 +180,7 @@ function validateFree(rows:z.infer<typeof full>,demo:Deck,models:Map<string,Stud
     for(const q of r.questions){
       check(r.contexts[q.id]&&r.options[q.id]&&r.order.includes(q.id))
       check(same(q,bank.find(x=>x.id===q.id)))
+      if(q.presentation)check(r.attempts.every(a=>a.question!==q.id||!a.input||q.options.some(o=>o.text===a.input)))
       if(model||r.editions)check(q.origins?.some(p=>same(p,r.contexts[q.id])))
       else bookmarks.push(r.contexts[q.id])
       distinct(r.options[q.id])

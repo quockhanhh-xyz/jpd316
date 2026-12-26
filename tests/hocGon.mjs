@@ -1,3 +1,4 @@
+import {testAbcd} from './abcd.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {preview} from 'vite'
@@ -158,6 +159,7 @@ async function path(p,width){
 try{
  browser=await chromium.launch({channel,headless:true})
  console.log(channel,browser.version())
+ await testAbcd({test,go,btn,wait,list,copy,restore,freshPage,snap,idle})
  for(const width of [1440,390])await test('Study '+width,p=>path(p,width),width)
  await test('Stars, sets, flip, restore',async(p,ctx)=>{
   await go(p)

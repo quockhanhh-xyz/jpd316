@@ -1,4 +1,5 @@
-import {sessionBank} from './quizBank.ts'
+import {practiceChoice} from './choices.ts'
+import {knowledgeBank} from './quizBank.ts'
 import type {Bank,Question} from './demo/drills.ts'
 import type {Place} from './model.ts'
 import type {Run} from './drillSession.ts'
@@ -10,7 +11,8 @@ export function equivalent(a:Question,b:Question){
 }
 export function currentQuestion(run:Run|undefined,id:string,bank:Bank){
   const old=run?.questions.find(q=>q.id===id)
-  return old&&sessionBank(bank,[old]).find(q=>equivalent(old,q))
+  const current=old&&knowledgeBank(bank,[old]).find(q=>equivalent(old,q))
+  return current&&practiceChoice(current)
 }
 export function origin(q:Question,old:Place){
   if(!q.origins)return old

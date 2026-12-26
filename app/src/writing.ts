@@ -90,7 +90,7 @@ const equivalents=new Map<string,string[]>([
   ['確か|nếu mình nhớ đúng',['nếu nhớ không nhầm','nếu tôi nhớ không nhầm','nếu tôi nhớ đúng']]
 ])
 const contexts=new Set('作る 立てる 日和 気分 陽気 確か 品 地方 合う かける 取る 切れる 社会 つく 合わせる 付く 受ける ただ 迎える かかる 投稿する 引く'.split(' '))
-function vietnamese(ja:string,vi:string){
+export function vietnamese(ja:string,vi:string){
   const parts=vi.split(/[,;/]/u).map(s=>s.trim()).filter(s=>s&&!/^(ở đây|đi với|dạng lịch sự|cách đếm)/iu.test(s))
   return [...new Set([vi,...parts,...equivalents.get(ja+'|'+vi)??[]])]
 }

@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## Bốn phương án A–D
+
+- Phiên mới của 20 bài chính thức có bốn lựa chọn cho mỗi câu trắc nghiệm. Có 2.798 câu thuận và 2.517 câu ngược. Dùng chung khi luyện một mục, một phần, nhiều bài, bộ học, câu sai và thi. Nhiễu bổ sung lấy từ mục đã duyệt cùng bài, nhóm kiến thức và kỹ năng.
+- Khi luyện, giữ cả bốn phương án khi chữa. Trong đề thi, biểu tượng lựa chọn tạm không cho biết đúng sai. Trên màn hình nhỏ, vùng thao tác luôn có chỗ riêng.
+- Giữ nguyên học liệu, khóa lỗi, lịch FSRS, IndexedDB và định dạng bản sao. Phiên cũ giữ nguyên lựa chọn. Phiên mới dùng dấu phiên bản trên câu để đối chiếu phương án và thứ tự khi tiếp tục hoặc phục hồi.
+- Thêm kiểm thử ngân hàng 20 bài, chấm cả bốn đáp án, lọc, phiên cũ và trình duyệt. Tệp đo và ảnh kiểm thử chỉ lưu cục bộ.
+
 ## Luyện viết hai chiều
 
 - Thêm Việt → Nhật, Nhật → Việt, Song song và Cách đọc → Kanji cho một bài, nhiều bài và bộ học. Phần Dạng viết khác giữ các bài điền mẫu, âm trong từ ghép và luyện tổng hợp.

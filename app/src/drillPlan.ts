@@ -1,3 +1,4 @@
+import {practiceChoice} from './choices.ts'
 import {alternateWriting,matchesWriting,writingPool,type WritingSkill} from './writing.ts'
 import {frontTask,variant} from './pack.ts'
 import type {Bank,Question,Skill,Group} from './demo/drills.ts'
@@ -62,7 +63,7 @@ function breadth(rows:Bank,last:Map<string,number>){
 export function pool(bank:Bank,f:Filter,stars:string[]=[],weak:string[]=[],allEdges=false){
   const source=f.mode==='write'?writingPool(bank,f.scope==='weak'):bank
   const only=f.only&&new Set(f.only)
-  const rows=source.filter(q=>{
+  const candidates=source.filter(q=>{
     if(q.skill==='story'||f.quiz&&q.form!=='choice')return false
     if(f.direction==='reverse'&&f.mode==='cards'&&q.origins&&!q.reverse)return false
     if(!q.approved||only&&!only.has(q.id)&&!only.has(q.writtenFrom??''))return false
@@ -76,6 +77,7 @@ export function pool(bank:Bank,f:Filter,stars:string[]=[],weak:string[]=[],allEd
     }
     return f.mode==='write'?matchesWriting(q,f.skill):f.skill==='all'||f.skill===q.skill
   })
+  const rows=f.mode==='guide'||f.mode==='exam'?candidates.flatMap(q=>practiceChoice(q)??[]):candidates
   const seen=new Set<string>()
   const distinct=f.only?representatives(rows):rows.filter(q=>!q.equivalent||(!seen.has(q.equivalent)&&!!seen.add(q.equivalent)))
   return f.mode==='match'&&!allEdges?pairs(distinct,6):distinct

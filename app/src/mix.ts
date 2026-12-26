@@ -1,3 +1,4 @@
+import {linkChoice} from './choices.ts'
 import {alternateWriting,scopeWord,writingQuestions} from './writing.ts'
 import {reverseChoices} from './quizBank.ts'
 import {pairs} from './pairs.ts'
@@ -11,7 +12,7 @@ import {emptySourceFilter,hasSourceFilter,questionMatchesFilter,type SourceFilte
 
 export function scopedQuestion(q:Question):Question{
   if(q.localId)return q
-  return scopeWord(q,{...q,localId:q.id,id:q.deckId+'/'+q.id,...q.writtenFrom?{writtenFrom:q.deckId+'/'+q.writtenFrom}:{}})
+  return linkChoice(q,scopeWord(q,{...q,localId:q.id,id:q.deckId+'/'+q.id,...q.writtenFrom?{writtenFrom:q.deckId+'/'+q.writtenFrom}:{}}))
 }
 export const sourceStamp=(r:Run|undefined,id:string)=>r?.editions?.[id]??r?.edition
 export const bookNumber=(q:Question)=>q.deckId.replace(/^jp-l/,'')

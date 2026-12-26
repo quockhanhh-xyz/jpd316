@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {studyModel} from '../app/src/pack.ts'
+import {links} from '../app/src/choiceLinks.ts'
 import {standard,issueKey,targetKey} from '../app/src/drillPlan.ts'
 import {questionMatchesFilter} from '../app/src/sourceFilters.ts'
 import {planQuiz,quizRows,quizAnchors,counts} from '../app/src/quizPlan.ts'
@@ -28,13 +29,16 @@ test('All 20 lessons · only verified alternatives, balanced directions, no dupl
    assert.equal(q.prompt,source.answers[0])
    assert.equal(q.answers[0],source.prompt)
    assert.ok(!q.prompt.includes(q.answers[0]))
-   assert.ok(q.options.length>=3)
+   assert.equal(q.options.length,4)
+   const approved=m.bank.filter(v=>v.form==='choice'&&v.approved)
+   const extra=links[q.deckId].add[approved.indexOf(source)]
    assert.equal(new Set(q.options.map(o=>o.text)).size,q.options.length)
    assert.equal(q.options.filter(o=>grade(q,o.text).verdict==='right').length,1)
    for(const o of q.options){
     const term=m.bank.find(x=>x.itemId===o.id&&x.skill==='meaning'&&x.approved)!
     assert.equal(term.prompt,o.text)
-    assert.ok(source.options.some(s=>s.text===term.answers[0]))
+    assert.equal(term.group,source.group)
+    assert.ok(source.options.some(s=>s.text===term.answers[0])||[extra].flat().some(i=>approved[i]===term))
    }
   }
   for(const count of counts){

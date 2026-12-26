@@ -1,3 +1,4 @@
+import {practiceChoice} from './choices.ts'
 import { WritingCard,writingPlaceholder } from './writingCard.tsx'
 import { reversedChoice } from './quizBank.ts'
 import { entryNotes } from './learningText.ts'
@@ -10,7 +11,7 @@ import { deckPath } from './pack.ts'
 import { useLayoutEffect,useRef,useState } from 'react'
 import { Enroll } from './enroll.tsx'
 import { Link,Navigate,useParams,useLocation } from 'react-router-dom'
-import { ArrowLeft,ArrowRight,Check,ChevronLeft,ChevronRight,Flag,Layers3,ListChecks,Moon,Pause,RotateCcw,Shuffle,Sun,X } from 'lucide-react'
+import { ArrowLeft,ArrowRight,Check,CircleDot,ChevronLeft,ChevronRight,Flag,Layers3,ListChecks,Moon,Pause,RotateCcw,Shuffle,Sun,X } from 'lucide-react'
 import { Segment,useStudy } from './ui.tsx'
 import { useDrills } from './drillContext.tsx'
 import { compatible,latest,question,type Command,type Run } from './drillSession.ts'
@@ -30,7 +31,7 @@ export function Player(){
   if(run.questions.some(q=>q.skill==='story')){
     const rows=run.questions.flatMap(q=>{
       const found=bank.find(v=>v.id===q.id&&v.signature===q.signature&&v.skill!=='story')
-      return found&&!run.first[q.id]?[found]:[]
+      return found&&!run.first[q.id]?practiceChoice(found)??[]:[]
     })
     if(!rows.length)return <Navigate replace to="/sessions"/>
     return <main className="vPage"><h1>Tiếp tục phần còn lại</h1><p>Phiên cũ có câu đã ngừng sử dụng. Kết quả đã lưu vẫn được giữ.</p>
@@ -312,21 +313,21 @@ function Active({r}:{r:Run}){
             <h1 className="task">{questionFace.task}</h1>
             <div className={'stimulus '+(questionFace.prompt.length>6?'long':'')} lang={reverse?'vi':'ja'}>{questionFace.prompt}</div>
             {field}
-            {!questionFace.input&&<div className="options">{r.options[id].map((k,i)=>{
+            {!questionFace.input&&<div className={'options'+(q.options.some(o=>o.text.length>48)?' longOptions':'')}>{r.options[id].map((k,i)=>{
               const option=q.options.find(o=>o.id===k)!
               const value=option.text,selected=draft===value
               const correct=!ask&&q.answers.includes(value)
               const wrong=!ask&&selected&&!correct
               const reading=reverse&&options.ruby?deck.items.find(x=>x.id===k)?.kana:''
               return <button key={k} aria-pressed={selected} disabled={!ask}
-                className={correct?'isCorrect':wrong?'isWrong':''}
+                className={correct?'isCorrect':wrong?'isWrong':exam&&selected?'isDraft':''}
                 onClick={()=>{
                   if(exam)act({type:'draft',value:selected?'':value})
                   else {armed.current=r.rev+1;act({type:'grade',value})}
                 }}>
                 <span>{String.fromCharCode(65+i)}</span>
                 <bdi lang={reverse?'ja':undefined}>{value}{reading&&reading!==value&&<small>{reading}</small>}</bdi>
-                {wrong?<X size={19} aria-label="Bạn đã chọn sai"/>:correct?<Check size={19} aria-label="Đáp án đúng"/>:selected&&<Check size={17}/>}
+                {wrong?<X size={19} aria-label="Bạn đã chọn sai"/>:correct?<Check size={19} aria-label="Đáp án đúng"/>:selected&&<CircleDot size={19} aria-hidden="true"/>}
               </button>
             })}</div>}
             {!ask&&<Feedback q={q} a={latest(r,id)}/>}

@@ -63,7 +63,8 @@ export function Feedback({q,a}:{q:Question,a?:Attempt}){
   if(a.verdict==='right')return <div className="explanation" role="status"><Check aria-hidden="true"/> Chính xác</div>
   const choice=q.options.find(o=>o.text===a.input)
   const why=q.answers[0]==='における'&&q.prompt.includes('説明会')?'Đứng trước danh từ 説明会.':instructional(choice?.why??q.why)
-  const reason=!choice?why:why.replace(/^Đó là nghĩa của /u,()=>'“'+choice.text+'” là nghĩa của ')
+  const brief=q.presentation&&choice?why.split(/ Đối chiếu với | Chỉ có bảng tổng hợp\.| Trong đề, /u)[0].replace(/。\.$/u,'。'):why
+  const reason=!choice?brief:brief.replace(/^Đó là nghĩa của /u,()=>'“'+choice.text+'” là nghĩa của ')
   const diff=a.verdict==='wrong'&&q.form==='type'&&a.input.length<64?difference(a.input,q.answers[0],q.rule==='kana'):null
   return <div className="explanation incorrect">
     <div role="status"><strong>{a.verdict==='blank'?'Đã bỏ qua':outcomes[a.verdict]}</strong> · {diff?<span lang="ja"><mark>{diff[0][1]}</mark> → <b>{diff[1][0]}<mark>{diff[1][1]}</mark>{diff[1][2]}</b></span>:<b>{q.answers[0]}</b>}
