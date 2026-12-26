@@ -17,14 +17,14 @@ export function Backup({legacy}:{legacy?:2|3|4}){
   const fail=(msg:string)=>{tellStatus('');tellError(msg)}
   const [rescue,archive]=useState<Blob>()
   const [busy,lock]=useState(false)
-  const [repair,offer]=useState<{text:string,amount:number,restore:boolean}>()
-  async function download(){
+  const [repair,offer]=useState<{text:string,amount:number,restore:boolean,compatible?:boolean}>()
+  async function download(compatible=false){
     lock(true);offer(undefined);set(undefined);tell('Đang đọc hồ sơ và kiểm tra lịch…');archive(undefined)
     try{
       const deck=study?.deck??loadDeck((await import('./demo/station.json')).default)
-      const candidate=await checkedFile(await exportProgress(legacy),deck)
-      if(candidate.input.repaired)offer({text:candidate.text,amount:candidate.input.repaired,restore:false})
-      else emit(candidate.text)
+      const candidate=await checkedFile(await exportProgress(legacy,compatible),deck)
+      if(candidate.input.repaired)offer({text:candidate.text,amount:candidate.input.repaired,restore:false,compatible})
+      else emit(candidate.text,compatible)
     }catch(e){
       if(e instanceof OversizeBackup){
         archive(e.archive)
@@ -34,7 +34,7 @@ export function Backup({legacy}:{legacy?:2|3|4}){
             const container=await archiveFile(e.archive)
             await checkArchive(container,study.deck)
             const a=document.createElement('a'),url=URL.createObjectURL(container)
-            a.href=url;a.download='JPD316-'+Date.now()+'.jpd316';a.click()
+            a.href=url;a.download='JPD316-'+(compatible?'tuong-thich-':'')+Date.now()+'.jpd316';a.click()
             setTimeout(()=>URL.revokeObjectURL(url),30000)
             archive(undefined)
             tell('Đã kiểm và xuất hồ sơ lớn .jpd316 · '+container.size+' byte. Phục hồi bằng cùng bộ chọn bên dưới.')
@@ -45,11 +45,11 @@ export function Backup({legacy}:{legacy?:2|3|4}){
       fail(e instanceof BackupIssue?'Không xuất được bản đã kiểm. Cần đối chiếu '+e.message+'. Giữ hồ sơ gốc, đóng các thẻ khác và thử xuất lại. Nếu vẫn lỗi, thử bản sao gần nhất ở hồ sơ trống.':e instanceof Error&&e.message==='Vượt dung lượng'?'Bản sao vượt 64 MiB. Hồ sơ gốc được giữ.':legacy?'Không thể xuất kho v'+legacy+'. Kiểm tra phiên bản hoặc mở đúng hồ sơ.':'Không xuất được bản đã kiểm. Kiểm tra quyền lưu, các liên kết phiên và lịch. Đóng các tab khác rồi thử lại. Giữ nguyên hồ sơ và tệp cũ.')
     }finally{lock(false)}
   }
-  function emit(text:string){
+  function emit(text:string,compatible=false){
       const url=URL.createObjectURL(new Blob([text],{type:'application/json'}))
       const link=document.createElement('a')
       link.href=url
-      link.download='JPD316-v'+(legacy&&legacy<4?legacy:legacy===4?5:6)+'-'+Date.now()+'.json'
+      link.download='JPD316-v'+(legacy&&legacy<4?legacy:legacy===4?5:6)+(compatible?'-tuong-thich-':'-')+Date.now()+'.json'
       link.click()
       setTimeout(()=>URL.revokeObjectURL(url),30000)
       tell('Đã tạo tệp JSON. '+(new Blob([text]).size/1048576).toFixed(2)+' MiB. '+(new Blob([text]).size>backupLimit*.75?'Gần giới hạn 64 MiB, hãy giữ ngay bản sao. ':'')+'Đã kiểm tra liên kết và lịch. Hãy giữ tệp ở nơi riêng tư trên máy.')
@@ -101,8 +101,12 @@ export function Backup({legacy}:{legacy?:2|3|4}){
         <p><strong>Nội dung bản sao:</strong> Tùy chọn hiển thị, điểm đọc, phiên luyện, câu trả lời, lỗi, sao{legacy===2?'':' và lịch ôn FSRS'}{(!legacy||legacy===4)&&', gói học và ghi chú cá nhân'}. Bản mới gồm bộ học cá nhân và thẻ đang lật. Tệp không được mã hóa. Hãy giữ tệp ở nơi riêng tư.</p>
         {!legacy&&<p><strong>Điều kiện & rủi ro:</strong> Hồ sơ đích cần hoàn toàn trống (không gộp hoặc ghi đè). Bản sao cũ không lưu Phần Học mới vẫn đọc bình thường. Chờ các lượt ghi hoàn tất trước khi xuất.</p>}
       </div>
-      <button type="button" className="primary" disabled={busy} onClick={download}><Download size={17}/>Xuất bản sao JSON</button>
-      {!legacy&&<><hr className="restoreDivider"/><h2>Phục hồi ở hồ sơ trống</h2>
+      <button type="button" className="primary" disabled={busy} onClick={()=>download()}><Download size={17}/>Xuất bản sao JSON</button>
+      {!legacy&&<><details className="advanced">
+        <summary>Dùng lại phiên bản trước Hán Việt</summary>
+        <p>Giữ bản sao đầy đủ ở trên. Nếu cần trở về phiên bản cũ, hãy xuất thêm bản tương thích trước khi chuyển. Bản này giữ tiến độ mới nhất, chỉ bỏ hai tùy chọn Âm Hán Việt và Hiện trong danh sách.</p>
+        <button type="button" className="secondary" disabled={busy} onClick={()=>download(true)}><Download size={17}/>Xuất bản sao tương thích</button>
+      </details><hr className="restoreDivider"/><h2>Phục hồi ở hồ sơ trống</h2>
         <p>Kiểm tra bản xem trước trước khi xác nhận. Dữ liệu chỉ được ghi sau khi bạn bấm Phục hồi vào hồ sơ trống.</p><details className="advanced"><summary>Định dạng và giới hạn dung lượng</summary><p>JSON tối đa 64 MiB. Vượt mốc này, nút xuất sẽ tự tạo tệp .jpd316 có băm từng phần. Nhận cả .jpd316-rescue của bản cũ. Dữ liệu hồ sơ lớn tối đa 96 MiB, cần đủ RAM và dung lượng đĩa. Chọn bản sao từ v2 đến v6 trên máy. Hồ sơ đích phải trống, kể cả tùy chọn hiển thị. Không gộp hoặc ghi đè. Trang sẽ tải lại sau khi phục hồi.</p></details>
         <label className="srsFile"><Upload size={18}/>Chọn bản sao<input type="file" accept=".json,.jpd316,.jpd316-rescue" disabled={busy} onChange={e=>{
           const f=e.target.files?.[0]
@@ -111,7 +115,7 @@ export function Backup({legacy}:{legacy?:2|3|4}){
         }}/></label></>}
       {repair&&<div className="noticeText"><h3>Khôi phục liên kết cũ</h3><p>Có {repair.amount} liên kết luyện lại đã đối chiếu được. Còn 0 liên kết chưa rõ. Điểm gốc, lịch và ghi chú giữ nguyên. Tệp đầu vẫn được giữ.</p>
       <button type="button" className="secondary" onClick={async()=>{
-        emit(repair.text)
+        emit(repair.text,repair.compatible)
         if(repair.restore)set(await validateBackup(repair.text,study.deck))
         offer(undefined)
       }}>Xác nhận và lưu bản đã sửa</button> <button type="button" className="textlink" onClick={()=>{offer(undefined);tell('Đã hủy.')}}>Hủy sửa</button></div>}

@@ -608,7 +608,8 @@ try{
   data.counts.runs=2
   for(const k of ['flips','studySets']){delete data.stores[k];delete data.counts[k]}
   data.database=5;data.version=3
-  delete data.display.auto
+  for(const k of ['auto','hanViet','hanVietInList'])delete data.display[k]
+  assert.deepEqual(Object.keys(data.display).sort(),['dark','ruby','vi'])
   delete data.checksum
   data.checksum=await digest(JSON.parse(JSON.stringify(data)))
   const t=await freshPage()
@@ -642,7 +643,18 @@ try{
   await snap(p,'dark')
   await go(p,'study/jp-l01')
   await wait(p,'.vItems a')
-  const lookup=p.locator('[data-unit=unit-3132a762ef]')
+  // Vocabulary appears immediately. Keep testing the existing arrival motion on grammar.
+  for(const id of ['unit-3132a762ef','unit-trace-8659fa0774']){
+   await p.locator('[data-unit="'+id+'"]').focus()
+   await p.keyboard.press('Enter')
+   await wait(p,'.vWord')
+   assert.deepEqual(await p.locator('.vWord').evaluate(el=>[getComputedStyle(el).animationName,getComputedStyle(el).opacity]),['none','1'])
+   assert.equal(await p.locator('.vHanLine').count(),Number(id==='unit-trace-8659fa0774'))
+   await p.keyboard.press('Escape')
+   await p.locator('.vEntry').waitFor({state:'detached'})
+  }
+  await p.locator('.vTab').nth(1).click()
+  const pattern=p.locator('[data-unit=unit-grammar-bd8da44787]')
   await p.evaluate(()=>{
    window.entryMotion=new Promise(resolve=>{
     document.addEventListener('animationstart',function inspect(e){
@@ -655,7 +667,7 @@ try{
     })
    })
   })
-  await lookup.focus()
+  await pattern.focus()
   await p.keyboard.press('Enter')
   await wait(p,'.vEntry')
   const anim=await p.evaluate(()=>Promise.race([window.entryMotion,new Promise(resolve=>setTimeout(()=>resolve(null),1200))]))

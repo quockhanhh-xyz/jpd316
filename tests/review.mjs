@@ -344,7 +344,7 @@ async function compareBackups({expected,v2},{at,c,expected:estimates,baseline,un
   try{
     await importFile(twin,file)
     assert.deepEqual(await stores(twin),undone)
-    assert.deepEqual(await twin.evaluate(()=>JSON.parse(localStorage.getItem('jpd316:display'))),{dark:false,ruby:true,vi:true,auto:true})
+    assert.deepEqual(await twin.evaluate(()=>JSON.parse(localStorage.getItem('jpd316:display'))),{dark:false,ruby:true,vi:true,auto:true,hanViet:true,hanVietInList:false})
     await importFile(twin,'{',false)
     await importFile(twin,file,true,true)
     assert.deepEqual(await stores(twin),undone)

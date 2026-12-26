@@ -1,16 +1,15 @@
+import { Gloss } from './gloss.tsx'
 import { Dialog } from './overlay.tsx'
 import { Row,SearchField,position,AddSet,StarButton,DirectEnroll,FlipStart,groups,categories } from './quick.tsx'
 import { category,member } from './studySets.ts'
 import { Library,BookOpen } from 'lucide-react'
 import { matchUnitWithReason } from './librarySearch.ts'
-import { entryNotes,hanName } from './learningText.ts'
 import { internal,keep,recall } from './navigation.tsx'
 import { ChevronLeft,ChevronRight,SlidersHorizontal } from 'lucide-react'
 import { Prepare } from './prepare.tsx'
-import { Annotated } from './annotation.tsx'
 import { useEffect,useLayoutEffect,useMemo,useState,useRef } from 'react'
 import { Link,useLocation,useNavigate,useParams } from 'react-router-dom'
-import { OptionSwitch,Segment,useStudy } from './ui.tsx'
+import { OptionSwitch,useStudy } from './ui.tsx'
 import { url } from './model.ts'
 import { packFile,placeFor,safe,studyModel,type StudyModel,type Unit,type Pack } from './pack.ts'
 import { archived,cardGuard,changes,code,shelf,type Journey } from './books.ts'
@@ -24,7 +23,7 @@ import { Personal,AddWord } from './personal.tsx'
 import { BatchImport } from './batchImport.tsx'
 import { normalizeQuery } from './librarySearch.ts'
 import {
-computeScopeStats,filterStudyRows,formatKanjiReadings
+computeScopeStats,filterStudyRows
 } from './studyDisplay.ts'
 import { groupOptions,primaryRef,sectionOptions,sourceOptions,type PracticeHandoff } from './sourceFilters.ts'
 const initialFilters={query:'',status:'',source:'',section:'',group:'',grid:true}
@@ -33,48 +32,6 @@ const kinds={word:'Từ vựng',kanji:'Kanji',grammar:'Ngữ pháp',lookup:'Tra 
 const statusOptions=['Sao','Đã xem','Đã trả lời','Chưa trả lời','Đã chọn','Chỉ tra','Còn lỗi','Cần luyện lại'] as const
 const first=(p:Pack,a=p.activities[0])=>({...placeFor(p,a.id,a.lines[0].id),tab:'word' as const})
 
-function Gloss({x,pack,matchedCompound}:{x:Unit,pack?:Pack,matchedCompound?:string}){
- const {options:o}=useStudy()
- const kanji=x.kind==='kanji',grammar=x.kind==='grammar'
- const tip=grammar&&x.ja==='〜において／〜における'?'において chỉ nơi diễn ra hành động. における bổ nghĩa cho danh từ.':''
- const {wordNote,extra}=entryNotes(x,tip)
- const focus=x.compounds.find(c=>c.text===matchedCompound)??x.compounds[0]
- function compound(c:Unit['compounds'][number]){
-  return <p key={c.text} className="compoundItem" data-compound={c.text} data-matched-compound={c.text===matchedCompound?'true':undefined}>
-  <span lang="ja">{c.parts?.map((s,i)=><Segment key={i} part={s}/>)??c.text}{!c.parts&&o.ruby&&'（'+c.read+'）'}</span>
-  {o.vi&&<span>{c.meaning}</span>}</p>
- }
- function example(e:Unit['examples'][number],i:number){
-  return <div key={i} className="vExample"><span lang="ja">{e.parts?.map((s,j)=><Segment key={j} part={s}/>)??e.ja}</span>{o.vi&&<p>{e.vi}</p>}</div>
- }
- return <div key={x.id} className={'gloss vEntry '+(grammar?'vPattern':kanji?'vLetter':x.kind==='word'?'vWord':'')}>
- <div className="vDefinition">
- <div className="vHeadword">
- <h2 lang="ja">{x.ja}</h2>
- {o.ruby&&x.kana&&x.kana!==x.ja&&<p lang="ja" className="reading">{x.kana}</p>}
- </div>
- {o.vi&&<h3 className="glossMeaning">{x.vi}</h3>}
- {kanji&&<>{o.vi&&hanName(x.han)&&<p>Âm Hán Việt · {hanName(x.han)}</p>}{o.ruby&&formatKanjiReadings(x).map(r=><p key={r.label}>{r.label}{' '}<span lang="ja">{r.value}</span></p>)}</>}
- {grammar&&x.forms.map(f=><p key={f} lang="ja" className="vForm">{f}</p>)}
- {x.kind==='word'&&x.usage&&<p className="vUsage">Cụm dùng · <span lang="ja">{x.usage}</span></p>}
- {tip&&o.vi&&<p>{tip}</p>}
- {focus&&compound(focus)}
- </div>
- <div className="vIllustration">
- {!focus&&x.examples.slice(0,1).map(example)}
- {o.vi&&wordNote&&<p className="vWordNote"><Annotated text={wordNote} pack={pack}/></p>}
- </div>
- {(kanji||x.examples.length>Number(!focus)||o.vi&&extra.length>0||x.wrong)&&<details>
- <summary>Xem thêm</summary>
- {kanji&&<p>Bộ {x.radical} · {x.strokes} nét</p>}
- {x.compounds.filter(c=>c!==focus).map(compound)}
- {x.examples.slice(Number(!focus)).map(example)}
- {o.vi&&extra.map(t=><p key={t}><Annotated text={t} pack={pack}/></p>)}
- {x.wrong&&<p>Tránh dùng <del lang="ja">{x.wrong}</del></p>}
- {x.right&&<p>Nên dùng <b lang="ja">{x.right}</b></p>}
- </details>}
- </div>
-}
 type Plan=Awaited<ReturnType<typeof changes>>&{size:number,guard:string,affected:number}
 export function ImportPage(){
   const {models,stored,save}=useBooks(),{data}=useReview()
@@ -187,6 +144,7 @@ function Study(){
 }
 function Reader({m}:{m:StudyModel}){
  const loc=useLocation(),nav=useNavigate(),{reading,mark}=useBooks(),{stars,errors,runs}=useDrills(),{data}=useReview()
+ const {options:display}=useStudy()
  const b=m.book,pack=b.pack,state=loc.state,track=reading.find(t=>t.id===b.id)
  const [rawTab,anchor,id]=loc.pathname.split('/').slice(6)
  const x=m.units.find(u=>u.id===id)
@@ -226,7 +184,7 @@ function Reader({m}:{m:StudyModel}){
  const stats=useMemo(()=>progress(m.bank,runs,track),[m,runs,track])
  const units=useMemo(()=>m.units.filter(u=>category(u)===tab),[m,tab])
  const {query,status,grid,...sf}=filters
- const rows=filterStudyRows({units,query,status,sf,packSources:pack.sources,deckId:b.id,stars,errors,cards:data.cards,...stats})
+ const rows=filterStudyRows({units,model:m,query,status,sf,packSources:pack.sources,deckId:b.id,stars,errors,cards:data.cards,...stats})
  const rank=rows.findIndex(u=>u.id===x?.id)
  const scopeStats=computeScopeStats(rows,m.bank)
  const change=(next:typeof filters)=>{
@@ -267,11 +225,20 @@ function Reader({m}:{m:StudyModel}){
   keep('handoff:'+key,payload)
   nav('/practice/'+b.id,{state:{handoff:key,from:p,backKey:loc.key,backPath:loc.pathname}})
  }
+ const marked=useRef('')
  useLayoutEffect(()=>{
   if(canonical!==loc.pathname){nav(canonical,{replace:true,state});return}
-  if(canEdit&&!tools&&!state?.journey)void mark(b,p)
-  // Mark the destination once. A refresh of the reading store must not mark it again.
- },[canonical,loc.pathname,b,mark,nav,state,p,canEdit,tools])
+  if(state?.hanCard){
+   if(!display.hanViet)nav(-1)
+   return
+  }
+  // An overlay changes the history key, not the learner's place.
+  const destination=b.stamp+canonical
+  if(canEdit&&!tools&&!state?.journey&&marked.current!==destination){
+   marked.current=destination
+   void mark(b,p)
+  }
+ },[canonical,loc.pathname,b,mark,nav,state,p,canEdit,tools,display.hanViet])
  useLayoutEffect(()=>{
   const view=list.current
   if(!view)return
@@ -327,7 +294,7 @@ function Reader({m}:{m:StudyModel}){
  const src=sourceOptions(units,pack.sources),secs=sectionOptions(units,draft?.source??'',pack.sources),grps=groupOptions(units,draft?.source??'',draft?.section??'',pack.sources)
  const title=pack.title.split(' · ')
  const advanced=!!(sf.source||sf.section||sf.group||status)
- const matched=state?.matchedCompound??(x?matchUnitWithReason(x,normalizeQuery(query))?.compound?.text:undefined)
+ const matched=state?.matchedCompound??(x?matchUnitWithReason(x,normalizeQuery(query),m)?.compound?.text:undefined)
  const schedule=canEdit&&x&&<DirectEnroll key={'schedule-'+x.id} ids={[b.id+'/'+x.id]}/>
  const options=<button className={small&&x?'vIcon':'vBare'} aria-label="Tùy chọn" onClick={showTools} aria-haspopup="dialog" aria-expanded={tools}>{small&&x?<SlidersHorizontal/>:'Tùy chọn'}</button>
  const filterButton=<button className="vIcon" aria-label="Bộ lọc" title="Bộ lọc" aria-pressed={advanced} onClick={()=>open(filters)}><SlidersHorizontal/></button>
@@ -341,8 +308,7 @@ function Reader({m}:{m:StudyModel}){
  {canEdit&&options}
  <FlipStart scope={b.id+':'+tab} rows={rows.map(x=>({m,x}))} label="Ôn thẻ"/></div>}</div>
  {canEdit&&<JourneyPanel m={m} p={p} track={track} visible={tools} go={go} close={closeTools} summaryOpen={summary}>
- <div className="vDisplay">{(['vi','ruby'] as const).map(k=>{
-  const label=k==='vi'?'Nghĩa Việt':'Furigana'
+ <div className="vDisplay">{([['vi','Nghĩa Việt'],['ruby','Furigana'],['hanViet','Âm Hán Việt'],['hanVietInList','Hiện trong danh sách']] as const).map(([k,label])=>{
   return <div className="vSpace" key={k}>{label}<OptionSwitch name={k} label={label}/></div>
  })}</div>
  <div className="vTools">
@@ -367,14 +333,14 @@ function Reader({m}:{m:StudyModel}){
  <div className="vTools"><button className="vSoft" onClick={()=>open({...initialFilters,query})}>Xóa bộ lọc</button><button className="vPrimary" onClick={()=>{change(draft);open(undefined)}}>Áp dụng</button></div></Dialog>}
  {!summary&&<div className={'vSplit'+(x?' hasDetail':'')}>
  <section className="vIndex vPanel sourcePane">
- <SearchField label="Tìm trong bài" value={query} onChange={v=>change({...filters,query:v})} hint={tab==='kanji'?'Chữ, âm Hán Việt…':'Tìm trong bài…'} count={small&&!advanced?rows.length:undefined}/>
+ <SearchField label="Tìm trong bài" value={query} onChange={v=>change({...filters,query:v})} hint={tab==='kanji'?'Chữ, âm Hán Việt…':tab==='word'?'Từ, nghĩa, âm Hán Việt…':'Tìm trong bài…'} count={small&&!advanced?rows.length:undefined}/>
  {!advanced&&!query&&<small className="vCount">{rows.length} mục · {scopeStats.trainable} mục luyện được</small>}
  {(advanced||!!query)&&<div className="vSpace"><small role="status">{scopeStats.summary}</small><button className="vBare" onClick={()=>change(initialFilters)}>Xóa bộ lọc</button></div>}
  <div className={'vItems '+(grid&&tab==='kanji'?'vGrid letterGrid':'wordList')} ref={list}>
  {rows.map(u=><Row key={u.id} m={m} x={u} grid={grid&&tab==='kanji'} selected={x?.id===u.id}
   check={pick?.includes(u.id)} toggle={pick?()=>select(pick.includes(u.id)?pick.filter(k=>k!==u.id):[...pick,u.id]):undefined}
   makeState={{row:true,replace:!!x,backKey:x?state?.backKey:loc.key,backPath:fromOutside??base,returnTo:state?.returnTo,edition:state?.edition,returnQuestion:state?.returnQuestion,anchor:primaryRef(u,sf,pack.sources)?.id}}
-  compound={matchUnitWithReason(u,normalizeQuery(query))?.compound?.text}/>)}
+  compound={matchUnitWithReason(u,normalizeQuery(query),m)?.compound?.text}/>)}
  {!rows.length&&<p className="vEmpty">Không có mục phù hợp.</p>}
  </div>
  {!!scopeStats.trainable&&<button className="vBare vPractice" onClick={practice}>Luyện phần này · {scopeStats.trainable} mục · {scopeStats.questions} câu</button>}
@@ -385,7 +351,7 @@ function Reader({m}:{m:StudyModel}){
  <div className="vTools">{schedule}{small&&canEdit&&options}{canEdit&&<AddSet key={x.id} compact members={[member(m,x)]}/>}<StarButton id={b.id+'/'+x.id} name={x.ja}/></div></div>
  <div className="vDetailBody" ref={body}>
  {small&&jump}
- <Gloss x={x} matchedCompound={matched} pack={pack}/>
+ <Gloss x={x} matchedCompound={matched} pack={pack} model={m}/>
  {canEdit&&<div className="vStudyActions"><div className="vTools vSchedule">
  {x.targets.some(t=>t.checked)&&<Enroll items={[x.id]} anchor={p.anchor}/>}</div>
  <Personal key={x.id} id={x.id}/>

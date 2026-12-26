@@ -1,4 +1,4 @@
-import {useLayoutEffect,useState} from 'react'
+import {useEffect,useRef,useLayoutEffect,useState} from 'react'
 import {useLocation,useNavigationType} from 'react-router-dom'
 
 // Only identifiers travel in history. Search strings and positions live in this tab.
@@ -8,8 +8,13 @@ export function keep<T>(key:string,value:T){
   cache.delete(key);cache.set(key,value)
   if(cache.size>240)cache.delete(cache.keys().next().value!)
 }
+// A lookup is a step in browser history, not a new page. Reuse the owner's
+// cache and scroll identity while navigating between the two dialog layers.
+function pageKey(loc:ReturnType<typeof useLocation>){
+  return loc.state?.answerPanel?.pageKey??loc.key
+}
 export function useField<T>(name:string,initial:T){
-  const loc=useLocation(),key=loc.key+':'+loc.pathname+':'+name
+  const loc=useLocation(),key=pageKey(loc)+':'+loc.pathname+':'+name
   const [state,setState]=useState<{key:string,value:T}>(()=>({key,value:recall<T>(key)??initial}))
   const value=state.key===key?state.value:(recall<T>(key)??initial)
   useLayoutEffect(()=>{
@@ -52,13 +57,24 @@ function escapeAttr(value:string){
 }
 
 export function Navigation(){
-  const {key,pathname}=useLocation(),type=useNavigationType()
+  const loc=useLocation(),key=pageKey(loc),{pathname}=loc
+  const navigationType=useNavigationType()
+  const entryType=useRef(navigationType)
+  useLayoutEffect(()=>{entryType.current=navigationType},[navigationType])
+  const layer=loc.state?.answerPanel
+  useEffect(()=>{
+    // Forward after advancing or disabling readings must not revive a stale answer.
+    if(layer&&!document.getElementById(layer.owner)){
+      history.go(layer.index===undefined?-1:-2)
+    }
+  },[layer])
   useLayoutEffect(()=>{
     const old=history.scrollRestoration
     history.scrollRestoration='manual'
     return ()=>{history.scrollRestoration=old}
   },[])
   useLayoutEffect(()=>{
+    const type=entryType.current
     keep('route:'+key,pathname)
     if(/^\/(learn|study)\//.test(pathname))return
     const saved=type==='POP'?recall<PageMark>('page:'+pathname+':'+key):undefined
@@ -148,6 +164,6 @@ export function Navigation(){
       main.removeEventListener('click',point,true)
       main.removeEventListener('keydown',keyActivate,true)
     }
-  },[key,pathname,type])
+  },[key,pathname])
   return null
 }

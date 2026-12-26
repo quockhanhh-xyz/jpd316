@@ -1,5 +1,8 @@
 import {writingLabel} from './writingCard.tsx'
 import { difference } from './grade.ts'
+import { AnswerLookup } from './answerLookup.tsx'
+import { questionReading } from './hanAnswer.ts'
+import type { AnswerReading } from './hanAnswer.ts'
 import { StarButton } from './quick.tsx'
 import { Check } from 'lucide-react'
 import { instructional } from './learningText.ts'
@@ -47,16 +50,19 @@ export function WorkedExample({q}:{q:Question}){
   const parts=example?.parts??(example?.ja?[{text:example.ja}]:undefined)
   return example&&parts?<div className="bilingual"><span lang="ja">{parts.map((s,i)=><Segment key={i} part={s}/>)}</span>{options.vi&&<p>{example.vi}</p>}</div>:null
 }
-export function Feedback({q,a}:{q:Question,a?:Attempt}){
+export function Feedback({q,a,hv}:{q:Question,a?:Attempt,hv?:AnswerReading}){
   if(!q.approved||a?.verdict==='excluded')return <div className="explanation" role="status">Đáp án đã thay đổi. Câu này không tính điểm.</div>
   if(!a||a.verdict==='known')return <div className="explanation" role="status">{a?outcomes[a.verdict]:'Chưa đánh giá'}</div>
+  const lookup=hv&&<AnswerLookup data={hv} key={hv.key} term={q.answers[0]!==hv.word.ja}/>
   if(q.writtenFrom){
     const ok=a.verdict==='right',vi=q.rule==='vietnamese'
-    return <div className={'explanation'+(ok?'':' incorrect')} role="status">
+    return <div className={'explanation writtenAnswer'+(ok?'':' incorrect')}>
+      <div role="status">
       <strong>{ok?'Chính xác':a.verdict==='blank'?'Đã bỏ qua':outcomes[a.verdict]}</strong>
       {!ok&&a.input&&<p>Bạn viết “{a.input}”</p>}
       {a.issue?.startsWith('Cần viết')&&<p>{a.issue}.</p>}
       <p>Đáp án trong bài · <b lang={vi?'vi':'ja'}>{vi?q.answers[0]:q.answers.join(' / ')}</b></p>
+      </div>{lookup}
       {!ok&&q.why&&<p className="vAnswerWhy">{instructional(q.why)}</p>}
     </div>
   }
@@ -69,6 +75,7 @@ export function Feedback({q,a}:{q:Question,a?:Attempt}){
   return <div className="explanation incorrect">
     <div role="status"><strong>{a.verdict==='blank'?'Đã bỏ qua':outcomes[a.verdict]}</strong> · {diff?<span lang="ja"><mark>{diff[0][1]}</mark> → <b>{diff[1][0]}<mark>{diff[1][1]}</mark>{diff[1][2]}</b></span>:<b>{q.answers[0]}</b>}
       {a.issue?.startsWith('Cần viết')&&<span> {a.issue}.</span>}
+      {lookup}
       {reason&&<p className="vAnswerWhy">{reason}</p>}
     </div>
     {q.answers.length>1&&<details><summary>Đáp án khác</summary>{q.answers.slice(1).join(' / ')}</details>}
@@ -108,13 +115,15 @@ function useRetry(){
   }
 }
 function Detail({r,q}:{r:Run,q:Question}){
-  const session=useStudy(),{sources:books}=useDrills()
+  const session=useStudy(),{sources:books,saving,writable}=useDrills()
   const source=books.find(m=>m.deck.id===q.deckId)
   const key=targetKey(q)
   const a=r.first[q.id]
   const retries=r.attempts.filter(e=>e.question===q.id&&e.retry)
   const prompt=face(q,r.filter)
   const card=r.filter.mode==='cards'
+  const committed=r.filter.mode!=='exam'||(r.stage==='done'&&!!r.ended&&!!a&&!saving&&writable)
+  const hv=committed&&session.options.hanViet&&a?.verdict!=='excluded'?questionReading(r,q,books):undefined
   const reveal= useLocation().state?.returnQuestion===q.id
   useLayoutEffect(()=>{if(reveal)document.querySelector('.reviewItem[open]')?.scrollIntoView({block:'nearest'})},[reveal])
   return <details open={reveal||undefined} className="reviewItem card">
@@ -122,6 +131,7 @@ function Detail({r,q}:{r:Run,q:Question}){
       <span className={'outcome '+a?.verdict}>{a?outcomes[a.verdict]:'Chưa đánh giá'}</span></summary>
     <div className="reviewBody">{q.group!=='story'&&<p>{prompt.task}</p>}
       {card&&<p>{solution(q,r.filter)}</p>}
+      {hv&&<AnswerLookup key={hv.key} data={hv} term/>}
       <Context.Provider value={source&&r.editions?{...session,deck:source.deck}:session}>
         <StarButton id={key}/>
         {(a?.verdict!=='right'||q.writtenFrom)&&!card&&<Feedback q={q} a={a}/>}
@@ -191,8 +201,16 @@ export function Results(){
   </main>
 }
 export function ErrorBook(){
-  const {errors,bank,runs}=useDrills()
-  const {deck}=useStudy()
+  const {errors,bank,runs,sources:books,saving,writable}=useDrills()
+  const {deck,options}=useStudy()
+  function lookup(a:Attempt){
+    if(!options.hanViet)return
+    const r=runs.find(row=>row.id===a.run)
+    if(!r||r.filter.mode==='exam'&&(!r.ended||r.stage!=='done'||saving||!writable))return
+    const q=r.questions.find(row=>row.id===a.question)
+    const hv=q&&questionReading(r,q,books)
+    return hv&&<AnswerLookup key={hv.key} data={hv} term/>
+  }
   const {search:params,state:filters}=useLocation()
   const groupParams=new URLSearchParams(params)
   const uncertain=[...progress(bank,runs).unknown.values()]
@@ -232,6 +250,7 @@ export function ErrorBook(){
     {!!forget.length&&<section className="card sheet"><h2>Chưa nhớ · {forget.length}</h2>
       <button className="primary" onClick={()=>retry(forget.map(x=>x.a))}>Luyện mục chưa nhớ ({forget.length})</button>
       {forget.map(({q,a})=><p key={a.key}><b>{q.prompt}</b> · {q.writtenFrom?writingLabel(q):skills[q.skill]} · {a.mode==='cards'?'Tự đánh giá thẻ':'Tự đánh dấu'}
+        {lookup(a)}
         <button className="textlink" onClick={()=>retry([a])}>Thử lại</button>
         <Link className="textlink" to={url(a.context)} state={{backKey:window.history.state?.key,returnTo:deckPath(deck.id,'/errors')+params,edition:sourceStamp(runs.find(r=>r.id===a.run),a.context.deck),unknown:true}}>Xem mục</Link></p>)}</section>}
     {!visible.length&&!forget.length&&<p className="empty">Chưa có lỗi phù hợp với bộ lọc.</p>}
@@ -245,6 +264,7 @@ export function ErrorBook(){
         <p>{q.task}</p>
         <p className="muted">Sai {x.wrongs.length} lần · {lastWrong.issue} · {time(lastWrong.when)}</p>
         <p>Đã nhập <del>{lastWrong.input}</del> · Đáp án <b>{q.answers.join(' / ')}</b></p>
+        {lookup(lastWrong)}
         <StarButton id={targetKey(q)}/>
     {q.origins&&<Personal id={q.itemId}/>}<Enroll items={[q.itemId]} anchor={x.last.context.anchor}/>
         <details open={x.events.length<=3}><summary>Lịch sử ({x.events.length})</summary>

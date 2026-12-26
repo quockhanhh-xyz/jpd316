@@ -12,6 +12,8 @@ import { activeRun,category,folded,member,type Member,type Flip,type StudySet,ty
 import { Dialog } from './overlay.tsx'
 import { url,type Place } from './model.ts'
 import { placeFor,type StudyModel,type Unit } from './pack.ts'
+import { AnswerLookup } from './answerLookup.tsx'
+import { readingFor } from './hanAnswer.ts'
 import { modes,shuffled,standard,pool,choose,type Filter } from './drillPlan.ts'
 import { progress } from './progress.ts'
 import { sources,mixedBank } from './mix.ts'
@@ -53,13 +55,14 @@ export function Row({m,x,selected,grid,caption,compound,check,toggle,extra,makeS
  const {options:o}=useStudy(),loc=useLocation()
  const key=m.deck.id+'/'+x.id,han=hanName(x.han)
  const match=x.compounds.find(c=>c.text===compound)
+ const sound=!match&&o.hanViet&&o.hanVietInList?m.hanViet(x)?.text:undefined
  const reading=match?(o.ruby?match.read:''):formatUnitListReading(x,o.ruby)?.text
  const label=[match?'Từ ghép của '+x.ja:'',caption,x.kind==='read'?'Chỉ đọc':''].filter(Boolean).join(' · ')
  return <div data-key={key} className={'vRow '+(grid?'vCell':x.kind==='grammar'?'vGrammar':'')}>
   {toggle&&<input type="checkbox" checked={check} aria-label={'Chọn '+x.ja} onChange={toggle}/>}
   <Link className="vTerm" data-unit={x.id} data-nav-key={loc.pathname==="/library"?"search-result:"+key:undefined} aria-current={selected?'true':undefined} to={url(position(m,x,category(x),makeState?.anchor as string|undefined))}
    state={{backKey:loc.key,backPath:loc.pathname,matchedCompound:compound,...makeState}} replace={!!makeState?.replace}>
-   <span><b lang="ja">{match?.text??x.ja}</b>{reading&&<small lang="ja">{reading}</small>}{label&&<small>{label}</small>}</span>
+   <span><b lang="ja">{match?.text??x.ja}</b>{sound&&<small className="vHanList" lang="vi">{sound}</small>}{reading&&<small lang="ja">{reading}</small>}{label&&<small>{label}</small>}</span>
    {o.vi&&<span>{match?.meaning??(grid?han||x.vi:x.vi)}</span>}
   </Link>
   <StarButton id={key} name={x.ja}/>{extra}
@@ -184,7 +187,13 @@ function Face({f}:{f:Flip}){
  const {members,index:i,back,reverse}=f
  const m=members[i],entry=index.get(m.key),x=entry?.x
  const scroll=useRef<HTMLDivElement>(null)
- useLayoutEffect(()=>{if(scroll.current)scroll.current.scrollTop=0},[i,back,reverse,m.key])
+ useLayoutEffect(()=>{
+  const box=scroll.current
+  if(!box)return
+  box.scrollTop=0
+  const face=box.querySelector('.vFace')
+  if(face)face.scrollTop=0
+ },[i,back,reverse,m.key])
  const lock=useRef(false),[error,tell]=useState('')
  async function change(patch:Partial<Flip>,remove=false){
   if(lock.current)return
@@ -198,10 +207,13 @@ function Face({f}:{f:Flip}){
  const next=()=>i===members.length-1?change({},true):change({index:i+1,back:false})
  const flip=()=>change({back:!back})
  const ready=x&&m.sense===x.sense&&x.vi.trim()
+ const {models}=useBooks()
+ const hv=back&&ready&&entry&&options.hanViet?readingFor(entry.m,entry.x,models):undefined
+ const line=hv&&<span className="hvLine" lang="vi">{hv.reading.text}</span>
  const wordNote=back&&ready&&options.vi&&entryNotes(x).wordNote
  useEffect(()=>{
   function onKey(e:KeyboardEvent){
-   if(e.isComposing||e.keyCode===229||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||(e.target as Element).closest('input,textarea,select'))return
+   if(e.defaultPrevented||e.isComposing||e.keyCode===229||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||(e.target as Element).closest('input,textarea,select'))return
    if(e.repeat&&[' ','Enter','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();return}
    if(e.key==='Escape')nav('/sessions')
    if(e.key==='ArrowLeft'&&i>0)void change({index:i-1,back:false})
@@ -223,11 +235,12 @@ function Face({f}:{f:Flip}){
  }}><Shuffle/></button>
  {ready&&<StarButton id={m.key}/>}</div></div><progress value={i+1} max={members.length}/>
  <div className="vFaceScroll" ref={scroll}>
- {ready&&x?<button className={'vFace'+(back?' revealed':'')} aria-pressed={back} onClick={flip}>
- <strong lang={reverse?'vi':'ja'}>{reverse?x.vi:x.ja}</strong>
- {back&&<span className="vBack"><b lang={reverse?'ja':'vi'}>{reverse?x.ja:x.vi}</b>{options.ruby&&x.kana&&x.kana!==x.ja&&<span lang="ja">{x.kana}</span>}
+ {ready&&x?<><button className={'vFace'+(back?' revealed':'')} aria-pressed={back} onClick={flip}>
+ <strong lang={reverse?'vi':'ja'}>{reverse?x.vi:x.ja}</strong>{!reverse&&line}
+ {back&&<span className="vBack"><b lang={reverse?'ja':'vi'}>{reverse?x.ja:x.vi}</b>{reverse&&line}{options.ruby&&x.kana&&x.kana!==x.ja&&<span lang="ja">{x.kana}</span>}
  {x.examples[0]?.ja&&<small lang="ja">{x.examples[0].ja}</small>}
- {wordNote&&<small className="vWordNote">{wordNote}</small>}</span>}</button>:<p>Mục này đã thay đổi. Kiểm tra lại bộ học.</p>}
+ {wordNote&&<small className="vWordNote">{wordNote}</small>}</span>}</button>
+ {hv&&<AnswerLookup key={hv.key} data={hv} separate/>}</>:<p>Mục này đã thay đổi. Kiểm tra lại bộ học.</p>}
  </div>
  <div className="vTools vControls"><button aria-label="Thẻ trước" className="vIcon" disabled={!i} onClick={()=>change({index:i-1,back:false})}><ChevronLeft/></button>
  {ready&&<button className="vPrimary" aria-pressed={back} onClick={flip}><Repeat2/>Lật thẻ</button>}

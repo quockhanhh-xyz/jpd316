@@ -53,6 +53,23 @@ Khi nâng cấp, đóng các tab ứng dụng cũ và mở lại trong đúng h�
 
 Khi đổi thiết bị từ bản web, dùng cùng quy trình và xuất bản sao tại [trang sao lưu](https://quockhanhh-xyz.github.io/jpd316/#/review/backup).
 
+## Âm Hán Việt khi học và ôn từ
+
+Trong bản cục bộ, mở **Bài 1 → Từ vựng → Tùy chọn → Học mới** hoặc chọn một từ trong danh sách. Với 参加費, bạn sẽ thấy **THAM GIA PHÍ**, cách đọc さんかひ và nghĩa “phí tham dự”. Chọn **Phân tích Hán tự** rồi chọn 費 để xem cách đọc, bộ và số nét. Nếu có thẻ tương ứng, chọn **Xem chữ 費**. Đóng thẻ để trở về đúng từ. Từ thuần kana như ラッキー giữ nguyên cách viết.
+
+- Trong **Tùy chọn** hoặc **Cài đặt**, bạn có thể bật tắt riêng **Âm Hán Việt**, **Furigana** và **Nghĩa Việt**. Âm mặc định hiện trong chi tiết. Bật thêm **Hiện trong danh sách** nếu muốn xem âm ngay khi duyệt từ. Tắt âm vẫn giữ lựa chọn này cho lần bật lại.
+- Thử tìm `tham gia phi` trong bài hoặc trong Thư viện. Tìm kiếm vẫn hoạt động khi bạn ẩn âm. Mục **Chỉ tra** vẫn chỉ dùng để tra cứu.
+- Trong **Bộ học → Ôn ngay**, dùng **Lật thẻ** rồi **Phân tích Hán tự**. Trên thẻ luyện và khi ôn theo lịch, chọn dòng âm bên dưới từ Nhật sau khi lật. Đóng bảng bằng **Escape** để trở về. Tra chữ không chấm điểm hay thêm lịch.
+- Khi tự nhớ, ứng dụng ẩn âm ở mặt hỏi, phương án A–D, gợi ý viết và đề đang làm. Trả lời sai, bỏ qua hoặc chọn **Chưa nhớ** sẽ hiện âm của từ đúng nếu có. Với câu chọn đúng, bạn có thể tra trong **Xem kết quả**. Khi viết, xem dòng âm ở phần chữa. Với đề tổng hợp, hãy nộp bài thành công rồi mở từng câu để xem.
+- Khi tra trên thẻ, **Quay lại** hoặc **Escape** đóng từng lớp. Từ thẻ Kanji, quay lại một lần để về bảng phân tích, thêm một lần để về mặt thẻ vừa lật.
+- **Xuất bản sao JSON** vẫn là bản đầy đủ. Giữ một bản trước nâng cấp. Khi phục hồi bản cũ thiếu hai tùy chọn, ứng dụng bật âm trong chi tiết và tắt âm trong danh sách.
+- Nếu phải trở lại phiên bản trước Hán Việt, hãy xuất thêm một bản ngay trước khi chuyển. Vào **Ôn hôm nay → Sao lưu và phục hồi → Dùng lại phiên bản trước Hán Việt → Xuất bản sao tương thích**. Tệp có chữ `tuong-thich` giữ cả tiến độ phát sinh sau nâng cấp, chỉ bỏ hai tùy chọn Hán Việt. Giữ bản đầy đủ riêng. Chỉ thử phục hồi vào hồ sơ trống. Không sửa JSON hay xóa dữ liệu trên máy.
+- [Đính chính chờ duyệt cho hai mục chỉ tra Bài 8](docs/DINH_CHINH_BAI_08.md).
+
+Xem [API, nguồn dữ liệu và cách kiểm](docs/HAN_VIET.md) cho 20 bài của bộ 12.0. Chạy `npm run han:check` để đối chiếu dữ liệu. Sau khi dựng Pages, chạy `npm run test:han`, `npm run test:han-ui`, `npm run test:han-review` và `npm run test:han-merge` để thử trên trình duyệt.
+
+Dữ liệu chữ có sử dụng và điều chỉnh [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) của James William Breen và The Electronic Dictionary Research and Development Group. Phần dữ liệu phái sinh được chia sẻ theo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Xem [ghi công và mô tả thay đổi](tools/hanViet/NOTICE.txt) cùng [giấy phép EDRDG](https://www.edrdg.org/edrdg/licence.html).
+
 ## Dành cho người duy trì
 
 Trang dùng React, TypeScript, Vite, IndexedDB và ts-fsrs. Dùng Node.js 24, npm theo lockfile và Chrome. Cài Edge để kiểm riêng. Bỏ biến JPD_SITE trước khi chạy trong thư mục sạch bằng `$env:JPD_SITE=$null` trên PowerShell hoặc `unset JPD_SITE` trên POSIX. Dừng ở lệnh lỗi.

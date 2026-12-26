@@ -9,7 +9,7 @@ import {headSchema,code,pathSchema,draftSchema} from './books.ts'
 import {missionSignature,personalSource,stateSchema,validatePack,historicalModel,studyModel,json,digest,type StudyModel} from './pack.ts'
 import {templates} from './reviewCards.ts'
 import {z} from 'zod'
-import {bookStores,loadOptions,oldStores,openStudy,reviewStores,storeOptions} from './storage.ts'
+import {bookStores,displayOptions,loadOptions,oldStores,openStudy,reviewStores,storeOptions} from './storage.ts'
 import {steps,tabs,restore,type Deck} from './model.ts'
 import {makeBank} from './demo/drills.ts'
 import {compatible,type Run} from './drillSession.ts'
@@ -279,7 +279,7 @@ async function validateSchedule(rows:z.infer<typeof full>){
 }
 const modern=header.extend({database:z.literal(4),version:z.literal(2),counts:z.record(id,n),versions:z.record(id,id),checksum:z.string()})
 const compact=modern.extend({database:z.literal(5),version:z.literal(3)})
-const extended=compact.extend({database:z.literal(6),version:z.literal(4),display:header.shape.display.extend({auto:flag.optional()})})
+const extended=compact.extend({database:z.literal(6),version:z.literal(4),display:header.shape.display.extend({auto:flag.optional(),hanViet:flag.optional(),hanVietInList:flag.optional()})})
 const additions=z.strictObject({heads:z.array(headSchema),reading:z.array(z.strictObject({
   spoken:ids.optional(),written:ids.optional(),drafts:z.array(draftSchema).optional(),journey:pathSchema.optional(),id,place,at:utc,seen:ids,answered:ids}))})
 function validPlace(m:StudyModel,p:z.infer<typeof place>){
@@ -447,13 +447,14 @@ export class OversizeBackup extends Error {
     this.archive=new Blob([raw],{type:'application/octet-stream'})
   }
 }
-export async function exportProgress(legacy?:2|3|4){
+export async function exportProgress(legacy?:2|3|4,compatible=false){
   if(!legacy)await waitPractice()
   const db=await (legacy?oldDatabase(legacy):openStudy())
   const names=legacy===2?oldStores:legacy===3?priorStores:legacy===4?v5Stores:allStores
   try{
-    const {dark,ruby,vi}=loadOptions()
-    const display=legacy?{dark,vi,ruby}:loadOptions()
+    const options=loadOptions(),{dark,ruby,vi,auto}=options
+    // The original v4 reader accepts auto but rejects unknown display fields.
+    const display=legacy?{dark,vi,ruby}:compatible?{dark,vi,ruby,auto}:options
     const stores=await new Promise<Record<string,unknown[]>>((resolve,reject)=>{
       const tx=db.transaction(names)
       let rows:Record<string,unknown[]>
@@ -486,7 +487,7 @@ export async function restoreProgress(input:Awaited<ReturnType<typeof validateBa
         occupied=Object.values(current).some(rows=>rows.length)||localStorage.getItem(displayKey)!==null
         if(occupied){tx.abort();return}
         for(const name of allStores)for(const row of input.stores[name])tx.objectStore(name).add(row)
-        storeOptions(input.display);changed=true
+        storeOptions(displayOptions(input.display));changed=true
       }catch{tx.abort()}
     })
   })

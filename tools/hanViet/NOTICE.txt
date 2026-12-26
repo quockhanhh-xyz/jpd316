@@ -1,0 +1,27 @@
+JPD316 · Dữ liệu Hán Việt HV-01 · Bộ học 12.0
+
+Bảng âm và phân tích chữ dùng dữ liệu từ KANJIDIC2, bản 2026-349
+(15/12/2026, định dạng 4). Bản quyền KANJIDIC2 thuộc James William Breen
+và The Electronic Dictionary Research and Development Group (EDRDG).
+
+Dự án đã chọn một phần các trường đọc, tra biến thể, chuẩn hóa chính tả,
+chọn âm theo ngữ cảnh, viết gợi nghĩa và đổi cấu trúc để tra cứu ngoại tuyến.
+Đây là dữ liệu đã biên tập. EDRDG không xác nhận các lựa chọn của JPD316.
+Phần dữ liệu phái sinh trong glyphs.tsv, items.tsv và hanVietData.ts được
+phân phối theo Creative Commons Attribution-ShareAlike 4.0 International.
+Khi phân phối lại hoặc sửa đổi, hãy ghi công, giữ thông tin nguồn và giấy
+phép, nêu thay đổi và chia sẻ phần chuyển thể theo cùng giấy phép.
+Giấy phép này chỉ áp dụng cho phần dữ liệu nêu trên.
+
+KANJIDIC2 · https://www.edrdg.org/wiki/index.php/KANJIDIC_Project
+EDRDG · https://www.edrdg.org/edrdg/licence.html
+CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
+Toàn văn · https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Đối chiếu bổ sung theo chữ riêng lẻ với Từ điển Hán Nôm trên Thi Viện
+(https://hvdic.thivien.net/) và mục 畑 của Từ điển Trung–Việt
+(https://vtudien.com/trung-viet/dictionary/nghia-cua-tu-%E7%95%91).
+Đối chiếu cách viết 活発 với Kanjipedia của Japan Kanji Aptitude Testing Foundation
+(https://www.kanjipedia.jp/kotoba/0000966800).
+Tra chéo biến thể với Unihan 17.0.0 của Unicode, Inc.
+(https://www.unicode.org/Public/17.0.0/ucd/). Không kèm từ điển gốc.

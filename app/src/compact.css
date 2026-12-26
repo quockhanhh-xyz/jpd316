@@ -223,7 +223,7 @@ html:has(dialog[open]){overflow:hidden}
  .vFlash .vControls{grid-template-columns:44px minmax(0,1fr) auto}
  .vPlayer .vHeading h2{font-size:17px}
 }
-@media(max-height:500px){
+@media(max-height:640px){
  .shell main.vPlayer{padding-block:4px}
  .vPlayer .vHeading{margin:0}
  .vPlayer .vFlash{padding:4px 10px;min-height:194px}
@@ -804,4 +804,138 @@ html[data-keyboard] .vDetailBody{scroll-padding-block:12px}
  .shell .questionBody:has(.examMap) .titleLine{flex-wrap:nowrap;gap:3px}
  .shell .questionBody:has(.examMap) .eyebrow{font-size:12px;padding-inline:6px;line-height:1.4}
  .shell .questionBody .flag{flex:none;min-height:44px;padding-inline:4px;gap:4px}
+}
+
+/* HV-02. Keep the word, mnemonic and kana in reading order, even on a short screen. */
+.vDetail .vWord.vEntry{animation:none}
+.vWord .vHeadword{display:block}
+.vWord .vHeadword .vHanLine{margin:4px 0 2px;font-size:17px;line-height:1.4;font-weight:500;letter-spacing:.045em;color:var(--green);text-wrap:wrap}
+.vWord .vHeadword .reading{line-height:1.5}
+.vWord .vWordMeta{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;color:var(--muted);font-size:14px;min-width:0}
+.vWord .vPos{overflow-wrap:anywhere}
+.vWord .vWordMeta+.vUsage{margin-top:2px}
+.vWordMeta button{border:0;background:none;padding:0;border-radius:6px;color:var(--green);cursor:pointer;min-height:44px}
+.vWordMeta .vHanToggle{display:inline-flex;align-items:center;gap:4px;margin-left:auto}
+.vWordMeta svg{width:16px;height:16px;flex:none}
+.vWordMeta .vHanParts{flex:1 0 100%;min-width:0;margin-bottom:8px}
+.vHanPart{border-bottom:1px solid var(--line)}
+.vHanPart:first-child{border-top:1px solid var(--line)}
+.vHanPart>button{width:100%;display:grid;grid-template-columns:32px minmax(50px,auto) minmax(0,1fr) 16px;align-items:center;text-align:left;gap:10px;padding:5px 4px}
+.vHanPart>button>b{font-size:21px;font-weight:600;color:var(--ink);text-align:center}
+.vHanPart>button>strong{font-weight:600;letter-spacing:.025em}
+.vHanPart>button>span{font-weight:400;color:var(--muted)}
+.vHanInfo{padding:0 8px 2px 46px}
+.vHanInfo dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:4px 0 6px}
+.vHanInfo dd{margin:0;color:var(--ink)}
+.vWordMeta .vHanInfo button{gap:6px}
+.vWordMeta button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.vWordMeta button:focus:not(:focus-visible){outline:none}
+.shell .vTerm .vHanList,.resultHead .vHanList,.shell .vStudy .vTerm .vHanList+small{display:block;margin:2px 0 0}
+.shell .vTerm .vHanList,.resultHead .vHanList{font-size:14px;font-weight:500;line-height:1.45;color:var(--green);overflow-wrap:anywhere}
+.shell .vTerm .vHanList+small{display:block;margin:2px 0 0}
+.vDisplay .vSpace:has(:disabled){color:var(--muted)}
+.vDisplay .vSpace:last-child{padding-left:18px;font-size:14px}
+@media (hover:hover) and (pointer:fine){
+ .vWordMeta .vHanToggle:hover,.vWordMeta .vHanInfo button:hover{text-decoration:underline;text-underline-offset:3px}
+ .vHanPart>button:hover{background:var(--wash)}
+}
+@media(forced-colors:active){
+ .vWordMeta button{color:ButtonText}
+ .vWordMeta button:focus-visible{outline-color:Highlight}
+}
+@media(max-width:760px){
+ .vWord .vHeadword .vHanLine{font-size:16px}
+}
+@container entry (max-height:455px){
+ .vDetail .vWord.vEntry{padding-block:1px}
+ .vWord .vExample{margin-top:5px;padding-block:6px}
+ .vWord .vIllustration .vWordNote{margin-top:4px}
+ .vWord .vUsage{line-height:1.45}
+ .vWord .vHeadword .vHanLine{font-size:15px;line-height:1.3;margin:4px 0 1px}
+ .vWord .vWordMeta{font-size:14px;column-gap:6px}
+ .vWordMeta .vHanToggle{margin-block:-7px}
+ .vWord .vHeadword .reading{line-height:1.35}
+ .vWord .vWordMeta+.vUsage{margin-top:0}
+ .vDetail .vWord.vEntry h3{margin-block:2px}
+}
+@container entry (max-width:330px){
+ .vWord .vHeadword .vHanLine{font-size:14px}
+ .vHanPart>button{gap:6px;grid-template-columns:26px auto minmax(0,1fr) 16px}
+ .vHanInfo{padding-left:8px}
+}
+@container entry (min-width:455px) and (max-height:315px){
+ .vDetail .vWord.vEntry:has(.vHanToggle[aria-expanded=true]){display:block}
+ .vWord .vDefinition{grid-column:1;grid-row:1/3}
+ .vWord .vIllustration{grid-area:1/2/2}
+ .vWord>details:not([open]){grid-area:2/2/3}
+ .vWord>details>summary{padding-block:8px}
+ .vDetail .vWord.vEntry h2{line-height:1.22}
+ .vWord .vHeadword .vHanLine{font-size:14px}
+}
+
+/* Answer-only readings and the separate word inspector. */
+.shell .hvLine,.shell .hvTerm{display:block;margin:0;line-height:1.4;overflow-wrap:anywhere;text-wrap:pretty}
+.shell .hvLine{color:var(--green);font-size:clamp(15px,1.5vw,17px);font-weight:550;letter-spacing:.04em}
+.shell .hvTerm{margin-top:6px;font-size:20px;font-weight:600;letter-spacing:0}
+.shell button.hvRead{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;width:fit-content;max-width:100%;padding:2px 6px;margin:0 auto;border:0;border-radius:7px;background:transparent;color:var(--green);font-size:15px;line-height:1.4;letter-spacing:0;pointer-events:auto;cursor:pointer}
+.hvRead svg{flex:none}
+.shell .hvRead:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.shell .hvPanel>b{display:block;text-align:center;font-size:26px;margin-bottom:12px}
+.hvPanel .vWordMeta{font-size:15px}
+.shell .hvPanel .vHanParts{width:100%;min-width:0}
+.shell .vFaceScroll:has(.hvSeparate){display:flex;flex-direction:column;align-items:center;justify-content:safe center}
+.shell .vFaceScroll:has(.hvSeparate) .vFace{min-height:0;overflow:auto;justify-content:safe center;padding-block:6px;gap:6px}
+.shell .vFaceScroll>.hvSeparate{flex:none}
+.shell .vFace .vBack:has(.hvLine){gap:5px}
+.shell .vFace:has(.hvLine) .vBack{animation:none}
+.shell .explanation.writtenAnswer{display:block}
+.shell :is(.explanation,.reportPage,.managed) .hvRead{margin-inline:0}
+.shell .srsCardBody .srsPrompt:has(.hvRead){margin-bottom:0}
+.shell .questionCard .stimulus:has(.hvRead){padding-bottom:0}
+@media(max-height:620px){
+ .shell .stimulus>.hvRead{margin-top:-9px}
+ .shell .questionBody:has(.hvRead)>.options+.explanation{margin-top:4px}
+}
+@media(min-width:500px) and (max-height:460px){
+ .shell .questionBody:not(:has(.examMap)):has(.hvRead)>.options+.explanation{margin-top:0}
+}
+.shell .writeCenter:has(.hvRead) .writeSub{margin-top:0}
+.shell .writeCenter>.hvRead,.shell .writeCenter>.hvRead .hvLine{color:#a3f0da}
+.shell .writeCard .explanation .hvRead:focus-visible{outline-color:var(--focus)}
+@media(max-height:465px){
+ .writeCenter>.hvRead{grid-area:3/1}
+ .writeCenter:has(>.hvRead) .writeSub{grid-area:4/1}
+}
+.shell .flashFace .backFace:has(.hvRead) .flashReadingInline{margin:0}
+@media (hover:hover) and (pointer:fine){
+ .shell .writeCenter>.hvRead:hover{background:#ffffff14}
+ .shell .hvRead:hover{background:var(--wash);text-decoration:underline;text-underline-offset:3px}
+}
+@media(forced-colors:active){
+ .shell .hvRead:focus-visible{outline-color:Highlight}
+ .shell .hvRead .hvLine,.shell .writeCenter>.hvRead .hvLine{color:ButtonText}
+}
+@media(max-height:680px){
+ .shell .hvLine{font-size:14px}
+ .shell .vFaceScroll:has(.hvSeparate) .vFace{gap:2px;padding:2px 4px}
+ .shell .player .flash .flashFace:has(.hvRead) .backFace{margin:0}
+ .shell .player .flash .flashFace:has(.hvRead) .flashExample :is(p,.bilingual){margin-block:2px}
+}
+@media(min-width:500px) and (max-height:500px){
+ /* Reserve a full row for lookup. Only the face scrolls, independently of both controls. */
+ .shell .vPlayer .vFaceScroll:has(.hvSeparate){display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:visible}
+ .shell .vPlayer .vFaceScroll:has(.hvSeparate) .vFace{height:100%;line-height:1.3;align-content:safe center}
+ .vPlayer .vFace.revealed:has(>.hvLine){grid-template-rows:1fr 1fr}
+ .vPlayer .vFace.revealed:has(.hvLine)>strong{font-size:20px}
+ .vPlayer .vFace.revealed:has(>.hvLine)>strong{align-self:end}
+ .vPlayer .vFace.revealed>.hvLine{grid-area:2/1;align-self:start}
+ .vPlayer .vFace.revealed:has(>.hvLine) .vBack{grid-row:1/3}
+ .shell .player .flash:has(.hvRead) .flashFace{grid-template-rows:auto}
+ .shell .player .flash:has(.hvRead) .flashExample{grid-row:1}
+ .shell .player .flash:has(.hvRead) .task{font-size:14px;line-height:1.35}
+}
+@media(max-width:400px){
+ .shell .flash:has(.hvRead) .titleLine .eyebrow{display:none}
+ .shell .flash:has(.hvRead) .titleLine .flex{flex:1;justify-content:flex-end}
+ .shell .player .flash .titleLine .addSrs{margin-left:0}
 }

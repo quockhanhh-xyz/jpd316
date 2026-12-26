@@ -47,6 +47,10 @@ jobs:
           npm test
           npm run build
           npm run test:pages
+          npm run test:han
+          npm run test:han-ui
+          npm run test:han-review
+          npm run test:han-merge
           node tests/mocD.mjs
           node tests/mocE.mjs
           node tests/mocF.mjs
