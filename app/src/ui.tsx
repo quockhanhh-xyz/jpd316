@@ -45,5 +45,5 @@ export function Continue({reset=false}:{reset?:boolean}){
 }
 export function OptionSwitch({name,label}:{name:keyof Options,label:string}){
   const {options,toggle}=useStudy()
-  return <button className="switch" role="switch" aria-label={label} aria-checked={options[name]} onClick={()=>toggle(name)}><span/></button>
+  return <button className="switch" type="button" role="switch" disabled={name==='hanVietInList'&&!options.hanViet} aria-label={label} aria-checked={options[name]} onClick={()=>toggle(name)}><span/></button>
 }

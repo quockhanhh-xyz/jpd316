@@ -84,7 +84,7 @@ function LibraryPage(){
  {query.trim()?<>
  <div className="vSpace vPad"><span role="status">{fmt(hits.length)} mục trong {n} bài</span><div className="vTools"><select aria-label="Bài" value={deck} onChange={e=>select(e.target.value)}><option value="">Tất cả bài</option>{models.map(m=><option key={m.deck.id} value={m.deck.id}>{m.book.pack.title}</option>)}</select>
  <select aria-label="Loại kiến thức" value={kind} onChange={e=>tab(e.target.value)}><option value="">Tất cả nhóm</option>{categories.map(k=><option key={k} value={k}>{groups[k]}</option>)}</select></div></div>
- {hits.length?<section className="vPanel vRows">{hits.slice(0,limit).map(h=><div key={h.key} data-result-key={h.key} className="resultRow"><Row m={h.model} x={h.unit} caption={h.lessonLabel+' · '+groups[category(h.unit)]} compound={h.reason.kind==='compound'?h.reason.compound?.text:undefined}/></div>)}</section>:<div className="vEmpty">Không tìm thấy “{query}”. <button className="vBare" onClick={()=>{set('');tab('');select('')}}>Xóa tìm kiếm và bộ lọc</button></div>}
+ {hits.length?<section className="vPanel vRows">{hits.slice(0,limit).map(h=><div key={h.key} data-result-key={h.key} className="resultRow"><Row m={h.model} x={h.unit} caption={h.lessonLabel+' · '+(h.unit.kind==='lookup'?'Chỉ tra':groups[category(h.unit)])} compound={h.reason.kind==='compound'?h.reason.compound?.text:undefined}/></div>)}</section>:<div className="vEmpty">Không tìm thấy “{query}”. <button className="vBare" onClick={()=>{set('');tab('');select('')}}>Xóa tìm kiếm và bộ lọc</button></div>}
  {hits.length>limit&&<button className="vSoft" onClick={()=>more(limit+20)}>Xem thêm</button>}</>:<div className="vBooks">
  {models.map(m=>{
   const info=lessonDisplay(m,library),r=reading.find(r=>r.id===m.deck.id)

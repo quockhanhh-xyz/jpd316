@@ -1,3 +1,4 @@
+import {hanName} from './learningText.ts'
 import {fold} from './model.ts'
 import type {Book,StudyModel,Unit} from './pack.ts'
 import type {Collection} from './included.ts'
@@ -47,7 +48,7 @@ export function classifyBookOrigin(book:Book,library?:Collection,hasCourseManife
   return {kind:'neutral',label:hasLocalMods?'Đã chỉnh sửa':'Khác bản đi kèm'}
 }
 
-export type MatchReasonKind='direct'|'compound'|'han'|'on'|'kun'|'form'|'filter'
+export type MatchReasonKind='direct'|'compound'|'han'|'hanViet'|'on'|'kun'|'form'|'filter'
 
 export type MatchedCompound={
   text:string
@@ -58,6 +59,7 @@ export type MatchedCompound={
 
 export type MatchReason={
   kind:MatchReasonKind
+  exact?:boolean
   compound?:MatchedCompound
   extraCompounds?:number
   matchedText?:string
@@ -96,14 +98,28 @@ function rankCompound(c:Unit['compounds'][number],key:string):{score:number,matc
   return undefined
 }
 
-export function matchUnitWithReason(u:Unit,normalizedKey:string):MatchReason|undefined{
+// Keep searchable readings separate from both the learner's display settings and answer matching.
+const soundKeys=new WeakMap<StudyModel,WeakMap<Unit,string>>()
+function soundKey(m:StudyModel,u:Unit){
+  let keys=soundKeys.get(m)
+  if(!keys){keys=new WeakMap();soundKeys.set(m,keys)}
+  const saved=keys.get(u)
+  if(saved!==undefined)return saved
+  const value=normalizeQuery(m.hanViet(u)?.text??'')
+  keys.set(u,value)
+  return value
+}
+export function matchUnitWithReason(u:Unit,normalizedKey:string,m?:StudyModel):MatchReason|undefined{
   if(!normalizedKey)return {kind:'filter'}
   const ja=normalizeQuery(u.ja)
   const kana=u.kana?normalizeQuery(u.kana):''
   const vi=u.vi?normalizeQuery(u.vi):''
   const direct=ja.includes(normalizedKey)||kana.includes(normalizedKey)||vi.includes(normalizedKey)
 
-  const han=u.han&&!u.han.includes('KANJIDIC')?normalizeQuery(u.han):''
+  if(ja===normalizedKey||kana===normalizedKey||vi===normalizedKey)return {kind:'direct',exact:true}
+  const hv=m&&(u.kind==='word'||u.kind==='lookup')&&/^[a-z ]+$/.test(normalizedKey)?soundKey(m,u):''
+  if(hv===normalizedKey)return {kind:'hanViet',exact:true}
+  const han=normalizeQuery(hanName(u.han))
   const on=u.on?normalizeQuery(u.on):''
   const kun=u.kun?normalizeQuery(u.kun):''
 
@@ -125,7 +141,8 @@ export function matchUnitWithReason(u:Unit,normalizedKey:string):MatchReason|und
     }
   }
 
-  if(han.includes(normalizedKey))return {kind:'han',matchedText:u.han}
+  if(hv.includes(normalizedKey))return {kind:'hanViet'}
+  if(han.includes(normalizedKey))return {kind:'han',matchedText:hanName(u.han)}
   if(on.includes(normalizedKey))return {kind:'on',matchedText:u.on}
   if(kun.includes(normalizedKey))return {kind:'kun',matchedText:u.kun}
 
@@ -176,7 +193,7 @@ export function searchLibrary(
       if(kind&&u.kind!==kind)continue
       const key=`${m.deck.id}/${u.id}`
       if(seen.has(key))continue
-      const reason=matchUnitWithReason(u,normalized)
+      const reason=matchUnitWithReason(u,normalized,m)
       if(!reason)continue
       seen.add(key)
       lessons.add(m.deck.id)
@@ -192,14 +209,16 @@ export function searchLibrary(
       })
     }
   }
+  hits.sort((a,b)=>Number(!!b.reason.exact)-Number(!!a.reason.exact))
   return {normalized,active:true,total:hits.length,lessonCount:lessons.size,hits}
 }
 
 export function formatSearchHitDisplay(
   hit:LibrarySearchHit,
-  options:{vi:boolean,ruby:boolean}
+  options:{vi:boolean,ruby:boolean,hanViet?:boolean,hanVietInList?:boolean}
 ):{
   primaryJa:string
+  sound?:string
   reading?:string
   meaning?:string
   subline:string
@@ -222,12 +241,14 @@ export function formatSearchHitDisplay(
     }
   }
   let reasonHint=''
-  if(reason.kind==='han'&&reason.matchedText)reasonHint=`Âm Hán: ${reason.matchedText}`
+  const sound=options.hanViet&&options.hanVietInList?hit.model.hanViet(u)?.text:undefined
+  if(reason.kind==='hanViet'&&!sound)reasonHint='Khớp âm Hán Việt'
+  else if(reason.kind==='han'&&reason.matchedText)reasonHint=`Âm Hán: ${reason.matchedText}`
   else if(reason.kind==='on')reasonHint=options.ruby&&reason.matchedText?`Âm On: ${reason.matchedText}`:'Khớp âm On'
   else if(reason.kind==='kun')reasonHint=options.ruby&&reason.matchedText?`Âm Kun: ${reason.matchedText}`:'Khớp âm Kun'
   else if(reason.kind==='form'&&reason.matchedText)reasonHint=`Dạng trong bài: ${reason.matchedText}`
   return {
-    primaryJa:u.ja,
+    primaryJa:u.ja,sound,
     reading:options.ruby&&u.kana&&u.kana!==u.ja?u.kana:undefined,
     meaning:options.vi&&u.vi?u.vi:undefined,
     subline:[lessonLabel,reasonHint].filter(Boolean).join(' · '),

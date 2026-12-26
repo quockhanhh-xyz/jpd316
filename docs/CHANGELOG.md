@@ -1,5 +1,31 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành · Kiểm tra trước khi tích hợp Hán Việt
+
+- Quay lại hoặc đóng từng lớp tra chữ trong Ôn ngay, khi luyện và ôn theo lịch. Giữ đúng mặt thẻ, vị trí và tiêu điểm. Tách nút phân tích khỏi nội dung cuộn ở màn hình ngang thấp.
+- Bổ sung **Xuất bản sao tương thích** cho phiên bản trước Hán Việt. Giữ xuất đầy đủ làm mặc định. Cả hai đường xuất đều xác minh nội dung và mã kiểm tra.
+- Thêm kiểm thử lịch sử trình duyệt, thẻ dài Bài 19 và phục hồi tệp. Giữ nguyên bộ 12.0, tách [hai đính chính Bài 8](DINH_CHINH_BAI_08.md) để duyệt ở lần cập nhật học liệu.
+
+## Chưa phát hành · HV-03 · Ôn từ và xem lại đáp án
+
+- Xem âm ở cả hai chiều lật thẻ, phần chữa bài, sổ lỗi, chi tiết kết quả và mặt đáp án khi ôn theo lịch. Tra từng chữ rồi đóng để tiếp tục đúng chỗ.
+- Ẩn âm khi tự nhớ, chọn A–D, nhập câu trả lời, xem gợi ý và làm đề chưa nộp. Giữ phản hồi gọn và tự chuyển cho câu chọn đúng. Chỉ mở tra cứu sau khi nộp đề và lưu kết quả thành công.
+- Đối chiếu mục gốc theo bài, phiên bản, nghĩa và câu hỏi. Bỏ phần bổ sung khi không khớp. Giữ nguyên dữ liệu học, điểm lần đầu và cách lập lịch FSRS.
+- Thêm kiểm thử truy nguyên câu hỏi, kiểm tra hai mặt thẻ, đề nhiều bài, gõ và sửa bài, hoàn tác lịch ôn, thao tác bằng phím và thu phóng trình duyệt. CI chạy thêm `npm run test:han-review`.
+
+## Chưa phát hành · HV-02 · Học mới và tra từng chữ
+
+- Hiện âm Hán Việt dưới mặt chữ trong Học mới và chi tiết từ của 20 bài. Giữ cách đọc và nghĩa riêng. Không chừa chỗ cho từ thuần kana.
+- Mở **Phân tích Hán tự** để tra từng chữ theo thứ tự. Có thể xem thẻ Kanji liên quan rồi trở về từ đang học, giữ nhóm và nháp ghi chú.
+- Tìm theo âm có dấu hoặc không dấu trong bài và Thư viện. Tùy chọn **Âm Hán Việt** mặc định bật và **Hiện trong danh sách** mặc định tắt. Hai lựa chọn đồng bộ giữa các tab và đi cùng bản sao v4.
+- Bổ sung kiểm thử nhóm, chuyển từ, tra cứu, 20 bài, tìm kiếm, phục hồi, bàn phím và phóng to.
+
+## Chưa phát hành · HV-01 · Dữ liệu Hán Việt
+
+- Bổ sung dòng âm theo từng nghĩa và dữ liệu phân tích chữ cho 1.367 từ chính và 1.747 mục chỉ tra. 968 mục không có Hán tự không nhận dòng âm. Giữ nguyên gói 12.0, thẻ, lịch ôn, bộ lọc, câu hỏi và đáp án.
+- API [Hán Việt theo từ](HAN_VIET.md) kiểm phiên bản và mục đang hiển thị. Tách dấu lặp, xử lý âm theo ngữ cảnh, bỏ liên kết sai chữ hoặc sai âm. Hiển thị trên thẻ học thuộc HV-02.
+- Thêm bộ kiểm 20 bài, phép dựng lại, thử khi thiếu dữ liệu và khi đổi bài. Tách mã React để dùng lại qua bộ nhớ đệm. Đưa ghi công KANJIDIC2 vào giấy phép Pages.
+
 ## Bốn phương án A–D
 
 - Phiên mới của 20 bài chính thức có bốn lựa chọn cho mỗi câu trắc nghiệm. Có 2.798 câu thuận và 2.517 câu ngược. Dùng chung khi luyện một mục, một phần, nhiều bài, bộ học, câu sai và thi. Nhiễu bổ sung lấy từ mục đã duyệt cùng bài, nhóm kiến thức và kỹ năng.

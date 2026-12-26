@@ -63,7 +63,7 @@ assert.equal(expected.size,21)
 assert.deepEqual(new Set(inputs),expected)
 assert.ok(courseBytes<15*1024*1024,'Dữ liệu bộ học vượt trần 15 MiB: '+courseBytes)
 
-const licenses=[]
+const licenses=[await readFile('tools/hanViet/NOTICE.txt','utf8')]
 for(const pkg of ['@fontsource-variable/noto-sans-jp','@fontsource/be-vietnam-pro','react','react-dom','scheduler','react-router','react-router-dom','cookie','set-cookie-parser','lucide-react','zod','ts-fsrs','wanakana','tailwindcss']){
   const dir='node_modules/'+pkg
   const file=(await readdir(dir)).find(f=>/^license(\.md|\.txt)?$/i.test(f))

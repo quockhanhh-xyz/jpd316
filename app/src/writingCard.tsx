@@ -7,9 +7,9 @@ export const writingLabel=(q:Question)=>q.rule==='vietnamese'?'Nhật → Việt
 export const writingPlaceholder=(q:Question)=>q.rule==='vietnamese'?'Có thể gõ không dấu':q.rule==='kana'?'Gõ kana hoặc romaji':
   q.rule==='japanese'?'Gõ từ Nhật, kana hoặc romaji':q.rule==='kanji'?'Nhập từ có Kanji':'Nhập mẫu câu'
 
-export function WritingCard({q,draft,ask,retry,star,submit,hintFocus,input,feedback,next,skip}:{
+export function WritingCard({q,draft,ask,retry,star,submit,hintFocus,input,feedback,sound,next,skip}:{
   q:Question,draft:string,ask:boolean,retry:boolean,star:ReactNode,submit:()=>void,hintFocus:()=>void,
-  input:ReactNode,feedback:ReactNode,next:ReactNode,skip:ReactNode
+  input:ReactNode,sound:ReactNode,feedback:ReactNode,next:ReactNode,skip:ReactNode
 }){
   const [hints,reveal]=useState(0)
   const vi=q.rule==='vietnamese',jp=q.rule==='japanese',kana=q.rule==='kana'
@@ -26,7 +26,7 @@ export function WritingCard({q,draft,ask,retry,star,submit,hintFocus,input,feedb
         <span>{writingLabel(q)}{retry?' · Thử lại':''}</span>{star}
       </div>
       <div className="writeCenter">
-        <h1 className={'writeFront'+(front.length>10?' longer':'')} lang={jp?'vi':'ja'}>{front}</h1>
+        <h1 className={'writeFront'+(front.length>10?' longer':'')} lang={jp?'vi':'ja'}>{front}</h1>{!ask&&sound}
         {secondary&&<p className="writeSub" lang={vi?'ja':'vi'}>{secondary}</p>}
         {ask&&<p className="task">{q.task}</p>}
         {ask?<>

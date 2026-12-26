@@ -167,8 +167,10 @@ export function ReviewSettings(){
 }
 
 import { Annotated } from './annotation.tsx'
+import {AnswerLookup} from './answerLookup.tsx'
+import {scheduledReading,type AnswerReading} from './hanAnswer.ts'
 import { reviewAnswerDisplay } from './kanjiCard.ts'
-export function Explanation({t,c,compact=false}:{t:Template,c:Scheduled,compact?:boolean}){
+export function Explanation({t,c,compact=false,sound}:{t:Template,c:Scheduled,compact?:boolean,sound?:AnswerReading}){
   const {options}=useStudy()
   const {pathname,key}=useLocation()
   const place=preferred(t,c.anchor)
@@ -204,6 +206,7 @@ export function Explanation({t,c,compact=false}:{t:Template,c:Scheduled,compact?
   if(compact){
     return <div className="srsAnswer compact">
       <h2 lang={['meaning','use'].includes(t.skill)?'vi':'ja'}>{display.answer}</h2>
+      {sound&&<AnswerLookup key={sound.key} data={sound} term={display.answer!==sound.word.ja}/>}
       {display.showReading&&<p className="srsReading">{display.readingPrefix}<span lang="ja">{display.reading}</span></p>}
       {display.showSubMeaning&&['reading','part'].includes(t.skill)&&<p className="srsSub">{display.subMeaning}</p>}
       <div className="srsTools">
@@ -226,6 +229,7 @@ export function Explanation({t,c,compact=false}:{t:Template,c:Scheduled,compact?
   return <div className="srsAnswer">
     <h2 lang={['meaning','use'].includes(t.skill)?'vi':'ja'}>{display.answer}</h2>
     <p><b lang="ja">{display.term}{display.showHeaderReading&&'（'+display.headerReading+'）'}</b>{display.showSubMeaning&&' · '+display.subMeaning}</p>
+    {sound&&<AnswerLookup key={sound.key} data={sound}/>}
     {model&&<div className="srsActions">Cách đọc <OptionSwitch name="ruby" label="Cách đọc lời giải ôn"/></div>}
     {display.kanjiNote&&<p className="srsMeta">{display.kanjiNote}</p>}
     <div className="srsExample">{sampleBlock}
@@ -233,6 +237,7 @@ export function Explanation({t,c,compact=false}:{t:Template,c:Scheduled,compact?
   </div>
 }
 export function Manage(){
+  const {options}=useStudy()
   const {models,demo,save,library,reading}=useBooks()
   const scopeId=useLocation().state?.scope
   const [scope,setScope]=useState(models.some(m=>m.deck.id===scopeId)?String(scopeId):'')
@@ -317,7 +322,7 @@ export function Manage(){
         {reason?<p role="alert">{reason} <Link className="textlink" to="/library">Xem học liệu hiện tại</Link></p>:t&&<>
           <div className="titleLine"><h3>{t.front}</h3>
             <button type="button" className="secondary" disabled={busy} onClick={()=>send({type:'pause',card:c})}>{c.paused?<Play size={15}/>:<Pause size={15}/>}{c.paused?'Bật lại':'Tạm dừng'}</button></div>
-          <p>{t.task}</p><Explanation t={t} c={c}/>
+          <p>{t.task}</p><Explanation t={t} c={c} sound={options.hanViet?scheduledReading(t,models):undefined}/>
           <p className="srsMeta">{t.deckTitle??'Bài nhà ga · Tự biên soạn'} · {t.version} · {c.model}</p>
         </>}
         <h3>Lịch sử ({history.length})</h3>

@@ -1,3 +1,5 @@
+import {AnswerLookup} from './answerLookup.tsx'
+import {scheduledReading} from './hanAnswer.ts'
 import {useStudy} from './ui.tsx'
 import {Sun,Moon} from 'lucide-react'
 import { Cancel,StarButton } from './quick.tsx'
@@ -22,6 +24,7 @@ function shortInterval(ms:number){
 function SessionView({s,focusOnEnd=false}:{s:SessionSrs,focusOnEnd?:boolean}){
   const {result,data,now,send,busy,engine,notice}=useReview()
   const {options,toggle}=useStudy()
+  const {models}=useBooks()
   const navigate=useNavigate()
   const [draft,setDraft]=useState('')
   const [clock,tick]=useState(now)
@@ -125,6 +128,8 @@ function SessionView({s,focusOnEnd=false}:{s:SessionSrs,focusOnEnd?:boolean}){
   if(!c||!t||!engine)return <main className="page reviewPage"><BackReview/><Notice/>
     <p role="status">Đang đối chiếu thẻ với lịch hiện tại…</p>
     {notice&&<button type="button" disabled={busy} className="secondary" onClick={()=>send({type:'sync',session:s})}>Thử lại</button>}</main>
+  const hv=s.back&&options.hanViet?scheduledReading(t,models):undefined
+  const underPrompt=hv&&t.front===hv.word.ja
   const estimates=s.back?predict(engine,c.card,preview):[]
   return <main className="page reviewPage srsRun"
     onPointerDownCapture={e=>{imePointer.current=composing.current&&!(e.target instanceof HTMLInputElement);if(imePointer.current)e.preventDefault()}}
@@ -141,9 +146,10 @@ function SessionView({s,focusOnEnd=false}:{s:SessionSrs,focusOnEnd?:boolean}){
         <div className="srsCardMeta"><span className="eyebrow">{labelsSrs[t.skill]}</span><span>{phase[c.card.state]} · Còn {q.ready.length} thẻ</span></div>
         <div className="srsPrompt">
           <h1 tabIndex={-1} ref={focus} lang={t.skill==='reverse'?'vi':'ja'}>{t.front}</h1>
+          {underPrompt&&<AnswerLookup key={hv.key} data={hv}/>}
           {!s.back&&<p>{t.task}</p>}
         </div>
-        {s.back?<>{draft&&<p className="srsDraftEcho">Nháp · {draft}</p>}<Explanation t={t} c={c} compact/></>:
+        {s.back?<>{draft&&<p className="srsDraftEcho">Nháp · {draft}</p>}<Explanation t={t} c={c} compact sound={underPrompt?undefined:hv}/></>:
           <input className="srsDraft" value={draft} placeholder="Gõ nháp nếu muốn…" aria-label="Nháp" autoComplete="off" spellCheck={false}
             onCompositionStart={()=>{composing.current=true}} onCompositionEnd={()=>{composing.current=false}} onChange={e=>setDraft(e.target.value)}/>}
       </div>

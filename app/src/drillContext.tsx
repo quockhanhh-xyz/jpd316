@@ -189,7 +189,7 @@ export function DrillProvider({children}:{children:ReactNode}){
   const errors=scoped?view.errors.filter(e=>e.key.startsWith(deck.id+'/')):view.errors
   const stars=view.stars
   return <Context.Provider value={{...parent,deck,saved:model?reading.find(r=>r.id===deck.id)?.place:parent.saved}}>
-    <Drills.Provider value={{allRuns:view.runs,sources:sourceModels,runs,errors,stars,bank,send,saveSets,sets:view.sets,flips:view.flips,saving:pending>0,writable:!issue,create,star:key=>apply({star:key,add:!current.current.stars.includes(key)})}}>
+    <Drills.Provider value={{allRuns:view.runs,sources:past&&model?sourceModels.map(s=>s.deck.id===model.deck.id?model:s):sourceModels,runs,errors,stars,bank,send,saveSets,sets:view.sets,flips:view.flips,saving:pending>0,writable:!issue,create,star:key=>apply({star:key,add:!current.current.stars.includes(key)})}}>
     {(past||editions&&sourceModels.some(a=>!models.includes(a)))&&<p className="warning">Bạn đang xem phiên theo nội dung đã lưu trước khi chỉnh sửa. Mở phiên mới để dùng bản hiện hành.</p>}
     {issue==='blocked'&&<p className="warning" role="alert">Không lưu được phiên luyện. Lượt vừa làm chưa được lưu. Tải lại để mở phiên đã lưu gần nhất. <button onClick={()=>location.reload()}>Thử lại</button></p>}
     {pending>0&&<span className="saving" role="status">Đang lưu…</span>}

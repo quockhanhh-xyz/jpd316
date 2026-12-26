@@ -59,5 +59,5 @@ export default defineConfig({
   server:{host, port:5173, strictPort:true, cors:false, headers,
     fs:{strict:true,allow:[root,modules],deny:['**/.env*','**/*.pdf','**/local/**','**/lo-trinh/**','**/.git/**','**/*.md']}},
   preview:{host, port:4173, strictPort:true, cors:false, headers},
-  build:{outDir,rollupOptions:{output:{manualChunks:{validation:['zod'],scheduler:['ts-fsrs']}}},emptyOutDir:true,sourcemap:false,assetsInlineLimit:0},
+  build:{outDir,rollupOptions:{output:{manualChunks:{react:['react','react-dom/client'],validation:['zod'],scheduler:['ts-fsrs']}}},emptyOutDir:true,sourcemap:false,assetsInlineLimit:0},
 })

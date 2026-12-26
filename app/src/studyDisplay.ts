@@ -1,5 +1,5 @@
 import type {Bank} from './demo/drills.ts'
-import type {Pack,Unit} from './pack.ts'
+import type {Pack,StudyModel,Unit} from './pack.ts'
 import {matchUnitWithReason,normalizeQuery} from './librarySearch.ts'
 import {hasSourceFilter,primaryRef,sanitizeFilter,unitMatchesFilter,type SourceFilter} from './sourceFilters.ts'
 
@@ -54,6 +54,7 @@ export function resetDraftFilters():DraftFilters{
 
 export function filterStudyRows(opts:{
   units:Unit[]
+  model?:StudyModel
   query:string
   sf:SourceFilter
   status:string
@@ -69,8 +70,11 @@ export function filterStudyRows(opts:{
 }):Unit[]{
   const {units,query,sf,status,packSources,deckId,stars,seen,answered,eligible,cards,needs,errors}=opts
   const key=normalizeQuery(query)
+  const exact=new Set<Unit>()
   const rows=units.filter(u=>{
-    if(key&&!matchUnitWithReason(u,key))return false
+    const reason=matchUnitWithReason(u,key,opts.model)
+    if(!reason)return false
+    if(reason.exact)exact.add(u)
     if(!unitMatchesFilter(u,sf,packSources))return false
     if(!status)return true
     const fullKey=deckId+'/'+u.id
@@ -86,6 +90,7 @@ export function filterStudyRows(opts:{
   if(hasSourceFilter(sf)){
     rows.sort((a,b)=>(primaryRef(a,sf,packSources)?.order??a.order)-(primaryRef(b,sf,packSources)?.order??b.order))
   }
+  if(exact.size)rows.sort((a,b)=>Number(exact.has(b))-Number(exact.has(a)))
   return rows
 }
 
@@ -164,6 +169,7 @@ export function formatUnitListReading(
 
 export type InLessonRowDisplay={
   primaryJa:string
+  sound?:string
   reading?:ListReadingDisplay
   meaning?:string
   matchNote?:string
@@ -173,9 +179,10 @@ export type InLessonRowDisplay={
 export function formatInLessonRow(
   u:Unit,
   normalizedQuery:string,
-  options:{vi:boolean,ruby:boolean}
+  options:{vi:boolean,ruby:boolean,hanViet?:boolean,hanVietInList?:boolean},
+  model?:StudyModel
 ):InLessonRowDisplay{
-  const reason=normalizedQuery?matchUnitWithReason(u,normalizedQuery):undefined
+  const reason=normalizedQuery?matchUnitWithReason(u,normalizedQuery,model):undefined
   if(reason?.kind==='compound'&&reason.compound){
     const c=reason.compound
     const extras=reason.extraCompounds?` · +${reason.extraCompounds} từ ghép khác`:''
@@ -193,12 +200,14 @@ export function formatInLessonRow(
     }
   }
   let matchNote=''
-  if(reason?.kind==='han'&&reason.matchedText)matchNote=`Âm Hán: ${reason.matchedText}`
+  const sound=options.hanViet&&options.hanVietInList?model?.hanViet(u)?.text:undefined
+  if(reason?.kind==='hanViet'&&!sound)matchNote='Khớp âm Hán Việt'
+  else if(reason?.kind==='han'&&reason.matchedText)matchNote=`Âm Hán: ${reason.matchedText}`
   else if(reason?.kind==='on')matchNote=options.ruby&&reason.matchedText?`Âm On: ${reason.matchedText}`:'Khớp âm On'
   else if(reason?.kind==='kun')matchNote=options.ruby&&reason.matchedText?`Âm Kun: ${reason.matchedText}`:'Khớp âm Kun'
   else if(reason?.kind==='form'&&reason.matchedText)matchNote=`Dạng trong bài: ${reason.matchedText}`
   return {
-    primaryJa:u.ja,
+    primaryJa:u.ja,sound,
     reading:formatUnitListReading(u,options.ruby),
     meaning:options.vi&&u.vi?u.vi:undefined,
     matchNote:matchNote||undefined

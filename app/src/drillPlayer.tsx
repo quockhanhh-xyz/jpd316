@@ -1,3 +1,5 @@
+import { AnswerLookup } from './answerLookup.tsx'
+import { questionReading } from './hanAnswer.ts'
 import {practiceChoice} from './choices.ts'
 import { WritingCard,writingPlaceholder } from './writingCard.tsx'
 import { reversedChoice } from './quizBank.ts'
@@ -20,6 +22,11 @@ import { Feedback,Missing,WorkedExample } from './drillReview.tsx'
 import { skills,subjects } from './demo/drills.ts'
 import { icons,resultPath } from './drillSetup.tsx'
 import { matchKanjiCompound } from './kanjiCard.ts'
+
+// The answer inspector lives in a portal. Its keyboard events still bubble through React.
+function inspecting(target:EventTarget){
+  return target instanceof Element&&!!target.closest('.hvRead,.hvPanel,dialog[open]')
+}
 
 export function Player(){
   const {id}=useParams()
@@ -114,6 +121,7 @@ function Flashcard({r,act}:{r:Run,act:Send}){
   const answer=solution(q,r.filter)
   const unit=sources.find(m=>m.deck.id===q.deckId)?.units.find(x=>x.id===q.itemId)
   const subject=unit??deck.items.find(x=>x.id===q.itemId)
+  const hv=revealed&&options.hanViet?questionReading(r,q,sources):undefined
   const wordNote=revealed&&options.vi&&unit&&entryNotes(unit).wordNote
   const rawKana=q.skill==='use'?'':(subject?.kana??'')
   const term=isReverse?answer:f.prompt
@@ -123,14 +131,16 @@ function Flashcard({r,act}:{r:Run,act:Send}){
   const flashSubMeaning=isKanjiReading&&options.vi?(compound?.meaning||(subject?.vi?'Nghĩa của chữ '+subject.ja+': '+subject.vi:'')):''
   return <section className="card flash">
     <div className="titleLine"><span className="eyebrow"><Layers3 size={17}/>{subjects[q.group]}</span><div className="flex gap-2">
+      {hv&&<Enroll items={[q.itemId]} anchor={r.contexts[id].anchor}/>}
       {r.order.length>1&&<button type="button" className="icon" aria-label="Xáo trộn" onClick={()=>act({type:'shuffle'})}><Shuffle size={19}/></button>}
       <StarButton id={key}/></div></div>
     <p className="task">{f.task}</p>
     <div className="flashFace" tabIndex={0} aria-label="Nội dung thẻ">
       <div className="flashTerm"><h1 lang={isReverse?'vi':'ja'}>{isMeaning&&kana?<Segment part={{text:f.prompt,kana}}/>:f.prompt}</h1>
       {revealed&&<>
+        {!isReverse&&hv&&<AnswerLookup key={hv.key} data={hv} term={term!==hv.word.ja}/>}
         {isMeaning&&kana&&<div className="flashReading" lang="ja">{kana}</div>}
-        <div className="backFace" lang={isMeaning?'vi':'ja'}>{answer}{isReverse&&kana&&<span className="flashReadingInline" lang="ja">{kana}</span>}</div>
+        <div className="backFace" lang={isMeaning?'vi':'ja'}>{answer}{isReverse&&hv&&<AnswerLookup key={hv.key} data={hv} term={term!==hv.word.ja}/>}{isReverse&&kana&&<span className="flashReadingInline" lang="ja">{kana}</span>}</div>
         {isKanjiReading&&q.skill==='part'&&compound&&options.ruby&&compound.read!==answer&&<div className="flashReading">Cả từ · <span lang="ja">{compound.read}</span></div>}
         {flashSubMeaning&&<p className="srsSub">{flashSubMeaning}</p>}
       </>}</div>
@@ -138,7 +148,7 @@ function Flashcard({r,act}:{r:Run,act:Send}){
         <div className="flashExample"><WorkedExample q={q}/>
           {wordNote&&<p className="vWordNote">{wordNote}</p>}
         </div>
-        <Enroll items={[q.itemId]} anchor={r.contexts[id].anchor}/>
+        {!hv&&<Enroll items={[q.itemId]} anchor={r.contexts[id].anchor}/>}
       </>}
     </div>
     <div className="flashDock">
@@ -163,7 +173,7 @@ function Flashcard({r,act}:{r:Run,act:Send}){
 }
 function Active({r}:{r:Run}){
   const {options,toggle,deck}=useStudy()
-  const {send,star,writable}=useDrills()
+  const {send,star,writable,sources}=useDrills()
   const composing=useRef(false)
   const pointerDuringIme=useRef(false)
   const settled=useRef(0)
@@ -222,6 +232,12 @@ function Active({r}:{r:Run}){
     }
   },[r.stage,id])
   const written=!exam&&!!q.writtenFrom
+  const response=latest(r,id)
+  const hv=!exam&&writable&&options.hanViet&&r.stage==='answer'&&response&&
+    (written||response.verdict!=='right')&&response.verdict!=='excluded'?questionReading(r,q,sources):undefined
+  const belowPrompt=hv&&hv.word.ja===(written?q.prompt.split(' · ')[0]:questionFace.prompt)
+  const promptSound=belowPrompt&&<AnswerLookup key={hv.key} data={hv}/>
+  const feedback=!ask&&!exam&&<Feedback q={q} a={response} hv={belowPrompt?undefined:hv}/>
   const field=ask&&questionFace.input?<label className="response">{!written&&(q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu tiếng Nhật':'Nhập kana (hiragana / katakana)')}
     <input key={id} lang={q.rule==='vietnamese'?'vi':'ja'} aria-label={written?q.task:undefined} ref={input} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={160}
     defaultValue={draft} placeholder={written?writingPlaceholder(q):q.rule==='kanji'?'Nhập Kanji':q.rule==='pattern'?'Nhập mẫu câu':'Nhập kana'}
@@ -247,7 +263,7 @@ function Active({r}:{r:Run}){
         e.stopPropagation()
         return
       }
-      if(e.repeat||(e.key==='Enter'&&performance.now()<settled.current)){
+      if(e.repeat||(e.key==='Enter'&&performance.now()<settled.current&&!inspecting(e.target))){
         e.preventDefault();e.stopPropagation()
       }
     }}
@@ -255,7 +271,7 @@ function Active({r}:{r:Run}){
       const native=e.nativeEvent
       if(e.defaultPrevented||e.repeat||e.ctrlKey||e.altKey||e.metaKey||composing.current||native.isComposing||native.keyCode===229)return
       const el=e.target instanceof HTMLElement?e.target:null
-      if(el?.closest('dialog[open]')||document.querySelector('dialog[open]'))return
+      if(inspecting(e.target)||document.querySelector('dialog[open]'))return
       const editable=!!el?.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]')||!!el?.isContentEditable
       if(editable)return
       const interactive=!!el?.closest('a,button,summary')
@@ -280,7 +296,7 @@ function Active({r}:{r:Run}){
       }
     }}
     onClickCapture={e=>{
-      const block=composing.current||pointerDuringIme.current||e.detail>1||performance.now()<settled.current&&e.detail===0
+      const block=composing.current||pointerDuringIme.current||e.detail>1||performance.now()<settled.current&&e.detail===0&&!inspecting(e.target)
       pointerDuringIme.current=false
       if(block){e.preventDefault();e.stopPropagation()}
     }}>
@@ -296,7 +312,7 @@ function Active({r}:{r:Run}){
       {mode==='match'?<Pairs r={r} act={act}/>:mode==='cards'?<Flashcard r={r} act={act}/>:
         written?<WritingCard key={id+'-'+r.round} q={q} ask={ask} draft={draft} retry={!!r.first[id]&&ask}
           star={<StarButton id={targetKey(q)}/>} input={field} submit={submit} hintFocus={()=>input.current?.focus()}
-          next={next} skip={skip} feedback={<Feedback q={q} a={latest(r,id)}/>}/>:
+          next={next} skip={skip} feedback={feedback} sound={promptSound}/>:
         r.stage==='confirm'?<section className="card confirmExam">
           <h1>Kiểm tra trước khi nộp</h1>
           <p>Đã trả lời {given}/{r.order.length} câu · Đánh dấu xem lại {r.flags.length} câu</p>
@@ -311,7 +327,7 @@ function Active({r}:{r:Run}){
                 <Flag size={16} fill={r.flags.includes(id)?'currentColor':'none'}/>{r.flags.includes(id)?'Đã đánh dấu':'Xem lại câu'}</button>}
               {!exam&&ask&&r.first[id]&&<b className="again">Lượt thử lại</b>}</div>
             <h1 className="task">{questionFace.task}</h1>
-            <div className={'stimulus '+(questionFace.prompt.length>6?'long':'')} lang={reverse?'vi':'ja'}>{questionFace.prompt}</div>
+            <div className={'stimulus '+(questionFace.prompt.length>6?'long':'')} lang={reverse?'vi':'ja'}>{questionFace.prompt}{promptSound}</div>
             {field}
             {!questionFace.input&&<div className={'options'+(q.options.some(o=>o.text.length>48)?' longOptions':'')}>{r.options[id].map((k,i)=>{
               const option=q.options.find(o=>o.id===k)!
@@ -330,7 +346,7 @@ function Active({r}:{r:Run}){
                 {wrong?<X size={19} aria-label="Bạn đã chọn sai"/>:correct?<Check size={19} aria-label="Đáp án đúng"/>:selected&&<CircleDot size={19} aria-hidden="true"/>}
               </button>
             })}</div>}
-            {!ask&&<Feedback q={q} a={latest(r,id)}/>}
+            {feedback}
             {exam&&<ExamMap r={r} act={act}/>}
             </div>
             {ask?<div className="runNav">

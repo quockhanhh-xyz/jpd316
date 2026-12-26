@@ -104,7 +104,9 @@ function SettingsPage(){
     ['auto','Tự chuyển khi trả lời đúng','Câu chọn đáp án trong Trắc nghiệm và Học có hướng dẫn tự chuyển sau 0,8 giây.'],
     ['dark','Giao diện tối','Dùng nền tối dịu mắt trên mọi màn hình.'],
     ['ruby','Furigana','Hiện cách đọc kana phía trên chữ Hán.'],
-    ['vi','Nghĩa Việt','Hiện bản dịch tiếng Việt khi học và tra cứu.']
+    ['vi','Nghĩa Việt','Hiện bản dịch tiếng Việt khi học và tra cứu.'],
+    ['hanViet','Âm Hán Việt','Hiện âm ngay dưới từ tiếng Nhật khi học mới hoặc xem chi tiết.'],
+    ['hanVietInList','Hiện trong danh sách',options.hanViet?'Hiện thêm âm Hán Việt trong danh sách từ và kết quả tìm kiếm.':'Bật Âm Hán Việt để dùng lựa chọn này.']
   ] as const
   return <main className="page compact">
     <h1>Cài đặt</h1>
@@ -159,7 +161,7 @@ function SettingsPage(){
     </div>
   </main>
 }
-const optionNames:Record<keyof Options,string>={auto:'Tự chuyển khi trả lời đúng',dark:'Giao diện tối',ruby:'Furigana',vi:'Nghĩa Việt'}
+const optionNames:Record<keyof Options,string>={hanViet:'Âm Hán Việt',hanVietInList:'Hiện trong danh sách',auto:'Tự chuyển khi trả lời đúng',dark:'Giao diện tối',ruby:'Furigana',vi:'Nghĩa Việt'}
 function applyThemeClass(dark:boolean){
   const root=document.documentElement
   root.classList.add('still')
@@ -256,7 +258,7 @@ function App(){
   },[])
   useEffect(()=>{
     const sync=()=>{
-      try{setOptions(loadOptions())}catch{setOptions(defaults)}
+      try{setOptions(loadOptions());setStorageFeedback(undefined)}catch{setError(true)}
     }
     const onStorage=(e:StorageEvent)=>{if(e.key==='jpd316:display'||e.key===null)sync()}
     const onShow=(e:PageTransitionEvent)=>{if(e.persisted)sync()}

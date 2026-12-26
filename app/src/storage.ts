@@ -1,11 +1,15 @@
 import {compress} from './history.ts'
 import type {Place} from './model.ts'
 
-export type Options = {dark:boolean, ruby:boolean, vi:boolean,auto?:boolean}
-export const defaults:Options={dark:false,ruby:true,vi:true,auto:true}
+export type Options = {dark:boolean, ruby:boolean, vi:boolean,auto:boolean,hanViet:boolean,hanVietInList:boolean}
+export const defaults:Options={dark:false,ruby:true,vi:true,auto:true,hanViet:true,hanVietInList:false}
 export function loadOptions():Options{
   const saved=JSON.parse(localStorage.getItem('jpd316:display')??'{}')
-  return {dark:saved?.dark===true,ruby:saved?.ruby!==false,vi:saved?.vi!==false,auto:saved?.auto!==false}
+  return displayOptions(saved)
+}
+export function displayOptions(saved?:Partial<Options>|null):Options{
+  return {dark:saved?.dark===true,ruby:saved?.ruby!==false,vi:saved?.vi!==false,auto:saved?.auto!==false,
+    hanViet:saved?.hanViet!==false,hanVietInList:saved?.hanVietInList===true}
 }
 export function storeOptions(o:Options){localStorage.setItem('jpd316:display',JSON.stringify(o))}
 export const oldStores=['sessions','runs','attempts','mistakes','stars']

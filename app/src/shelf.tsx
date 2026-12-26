@@ -272,6 +272,7 @@ export function BookList({home=false}:{home?:boolean}){
                   <div>
                     <div className="resultHead">
                       <strong lang="ja">{disp.primaryJa}</strong>
+                      {disp.sound&&<span lang="vi" className="vHanList">{disp.sound}</span>}
                       {disp.reading&&<span className="resultReading" lang="ja">（{disp.reading}）</span>}
                       {disp.meaning&&<span className="resultVi"> · {disp.meaning}</span>}
                     </div>
