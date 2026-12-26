@@ -81,7 +81,7 @@ progress::-webkit-progress-value{background:var(--green);border-radius:10px}
 .options button,.pairGrid button,.jump button{background:var(--card);border:1px solid var(--line);border-radius:13px;display:flex;align-items:center;gap:11px;text-align:left;line-height:1.6;font-size:16px;font-weight:500;padding:15px;min-height:65px}
 .options button>span{display:grid;place-items:center;font-weight:600;border-radius:8px;background:var(--soft);font-size:13px;width:30px;height:30px;flex:none;color:var(--muted)}
 .options button svg{margin-left:auto}
-@media (hover:hover){.options button:hover,.pairGrid button:not(:disabled):hover,.jump button:hover{border-color:var(--green)}}
+@media (hover:hover){.options button:not(:disabled):hover,.pairGrid button:not(:disabled):hover,.jump button:hover{border-color:var(--green)}}
 .options button[aria-pressed=true],.pairGrid button[aria-pressed=true],.jump .filled{color:var(--green);border-color:var(--green);background:var(--wash)}
 .dialogueExtract{background:var(--soft);padding:15px 20px;margin-bottom:20px;border-radius:12px}
 .dialogueExtract p{display:flex;gap:13px;line-height:1.9;font-size:18px;padding:6px 0}

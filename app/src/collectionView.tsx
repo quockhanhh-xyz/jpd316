@@ -1,3 +1,4 @@
+import {officialChoice,practiceChoice} from './choices.ts'
 import { useMemo,useState,type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight,CalendarDays,ChevronRight,Clock3,Library,Play,RotateCcw,Star,ListChecks,NotebookPen } from 'lucide-react'
@@ -137,7 +138,9 @@ function Quiz({m,open,show}:{m:StudyModel,open:boolean,show:(value:boolean)=>voi
  const filter=useMemo<Filter>(()=>({...standard,quiz:true,groups,skill,scope,current:scope==='current'?item?.id:undefined}),[groups,skill,scope,item])
  const rows=useMemo(()=>quizRows(m.bank,filter,stars,weak,anchors),[m,filter,stars,weak,anchors])
  const all=useMemo(()=>quizRows(m.bank),[m])
- if(!all.forward.length)return null
+ const incomplete=m.bank.filter(q=>officialChoice(q)&&q.approved&&!practiceChoice(q)).length
+ if(!all.forward.length)return m.bank.some(q=>q.form==='choice'&&q.skill!=='story')?
+  <p className="muted">Chưa có câu trắc nghiệm đủ điều kiện. Bạn có thể chọn Thẻ ghi nhớ hoặc đổi bài.</p>:null
  const direction=all.reverse.length?pref.direction:'forward'
  const available=direction==='both'?rows.forward.length+rows.reverse.length:rows[direction].length
  const count=pref.count>=available?0:pref.count
@@ -163,6 +166,7 @@ function Quiz({m,open,show}:{m:StudyModel,open:boolean,show:(value:boolean)=>voi
   <button className="vLine" aria-expanded={open} onClick={()=>show(!open)}>
    <ListChecks/>Trắc nghiệm<small>{count||available} câu</small><ChevronRight/></button>
   {open&&<section className="quizSetup" aria-label="Thiết lập trắc nghiệm">
+   {!!incomplete&&<p role="status">{incomplete} câu chưa có đủ phương án đã xác minh. Bạn vẫn có thể học các mục này bằng thẻ.</p>}
    <fieldset><legend>Chiều luyện tập</legend><div className="quizDirections">
     {(Object.keys(directions) as Direction[]).map(d=><button key={d} aria-pressed={d===direction}
       disabled={d!=='forward'&&!all.reverse.length} onClick={()=>save({...pref,direction:d})}>{directions[d]}</button>)}

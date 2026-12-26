@@ -1,3 +1,4 @@
+import {indexChoices} from './choices.ts'
 import {registerWord} from './writing.ts'
 import {pageKeys,pageMap} from './pageMap.ts'
 import {z} from 'zod'
@@ -271,6 +272,7 @@ function buildModel(b:Book,historical:boolean){
   const deck:Deck={id:p.deckId,schemaVersion:1,datasetVersion:p.datasetVersion,status:'demo',source:p.sources[0].id,
     sources:p.sources.map(x=>({id:x.id,label:x.title})),items,lesson:{id:p.lesson,title:p.title,role:a.role,goal:a.goal,
       activity:{id:a.id,title:a.title,dialogue},practice:{id:a.id,title:a.title,ask:a.task,hint:a.hint,sample:dialogue[0],explain:a.answer}}}
+  indexChoices(b,units,bank,variant)
   return {deck,bank,cards,units,places,book:b}
 }
 export type StudyModel=ReturnType<typeof studyModel>

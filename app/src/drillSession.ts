@@ -1,3 +1,4 @@
+import {officialChoice,practiceChoice} from './choices.ts'
 import {sessionBank} from './quizBank.ts'
 import type {StudySet,Flip} from './studySets.ts'
 import {origin} from './retry.ts'
@@ -19,29 +20,51 @@ export type Run={
 }
 export type Progress={sets:StudySet[],flips:Flip[],runs:Run[],stars:string[],errors:Mistake[]}
 export const emptyProgress=():Progress=>({sets:[],flips:[],runs:[],stars:[],errors:[]})
-function signature(rows:Bank,deck:Deck){
-  if(rows[0]?.origins)return JSON.stringify(rows.map(q=>[q.id,q.signature,q.answers,q.rule,q.options.map(o=>o.text),q.approved]))
+function signature(rows:Bank,deck:Deck,options:Run['options']){
+  if(rows[0]?.origins)return JSON.stringify(rows.map(q=>[q.id,q.signature,q.answers,q.rule,q.options.map(o=>o.text),q.approved,
+    ...(q.presentation?[q.presentation,q.options.map(o=>o.id),options[q.id]]:[])]))
   const lines=deck.lesson.activity.dialogue
   return JSON.stringify([deck.datasetVersion,rows.map(q=>[q,...q.related.map(id=>lines.find(s=>s.id===id)?.ja)])])
 }
 export function compatible(r:Run,bank:Bank,deck:Deck){
   const available=sessionBank(bank,r.questions)
-  const rows=r.questions.map(q=>available.find(x=>x.deckId===q.deckId&&x.id===q.id))
-  return r.version===(r.questions[0]?.origins?'pack-1':revision)&&rows.length>0&&rows.every(Boolean)&&r.signature===signature(rows as Bank,deck)
-    &&r.signature===signature(r.questions,deck)
-    &&r.order.every(id=>rows.some(q=>q?.id===id))&&!!r.order[r.cursor]
+  const byId=new Map(available.map(q=>[q.id,q]))
+  const rows=r.questions.map(q=>byId.get(q.id))
+  const selected=new Set(r.questions.map(q=>q.id))
+  const modern=r.questions.some(q=>q.presentation!==undefined)
+  if(modern&&r.filter.mode!=='guide'&&r.filter.mode!=='exam')return false
+  if(!r.questions.every((q,i)=>{
+    const source=rows[i],order=r.options[q.id]
+    if(!source||source.deckId!==q.deckId||source.presentation!==q.presentation)return false
+    if(!order||order.length!==source.options.length||new Set(order).size!==order.length||
+       !source.options.every(o=>order.includes(o.id)))return false
+    if(!officialChoice(source))return true
+    if(modern&&!source.presentation)return false
+    return q.prompt===source.prompt&&q.itemId===source.itemId&&q.direction===source.direction&&q.skill===source.skill&&
+      q.options.length===source.options.length&&source.options.every((o,j)=>o.id===q.options[j].id&&o.why===q.options[j].why)&&
+      (!q.presentation||!r.drafts[q.id]||source.options.some(o=>o.text===r.drafts[q.id]))
+  }))return false
+  return r.version===(r.questions[0]?.origins?'pack-1':revision)&&rows.length>0&&rows.every(Boolean)&&r.signature===signature(rows as Bank,deck,r.options)
+    &&r.signature===signature(r.questions,deck,r.options)
+    &&r.order.every(id=>selected.has(id))&&!!r.order[r.cursor]
 }
 export function createRun(rows:Bank,filter:Filter,deck:Deck,seed:number,from?:Place,parent?:string,links?:Record<string,Place>):Run{
   if(!rows.length||filter.mode==='match'&&rows.length<2||new Set(rows.map(q=>q.id)).size!==rows.length)
     throw Error('Không đủ câu hợp lệ')
+  if(filter.mode==='guide'||filter.mode==='exam')rows=rows.map(q=>{
+    const prepared=practiceChoice(q)
+    if(!prepared)throw Error('Chưa có đủ phương án đã xác minh cho câu này.')
+    return prepared
+  })
+  const options=Object.fromEntries(rows.map((q,i)=>[q.id,shuffled(q.options.map(o=>o.id),seed+i*101)]))
   const order=rows.map(q=>q.id)
   const pairLeft=shuffled(order,seed+37),pairRight=shuffled(order,seed+173)
   if(order.length>1&&pairRight.every((k,i)=>pairLeft[i]===k))pairRight.push(pairRight.shift()!)
   return {id:crypto.randomUUID(),version:rows[0].origins?'pack-1':revision,rev:0,updated:Date.now(),source:'free',filter,questions:rows,
-    signature:signature(rows,deck),from,parent,order,cursor:0,stage:'ask',drafts:{},flags:[],first:{},
+    signature:signature(rows,deck,options),from,parent,order,cursor:0,stage:'ask',drafts:{},flags:[],first:{},
     attempts:[],round:0,pairLeft,pairRight,matches:[],flipped:[],
     contexts:Object.fromEntries(rows.map(q=>[q.id,links?.[q.id]?origin(q,links[q.id]):contextOf(q,deck,from)])),
-    options:Object.fromEntries(rows.map((q,i)=>[q.id,shuffled(q.options.map(o=>o.id),seed+i*101)]))}
+    options}
 }
 export const question=(r:Run,id=r.order[r.cursor])=>r.questions.find(q=>q.id===id)!
 export const latest=(r:Run,id:string)=>r.attempts.findLast(a=>a.question===id)

@@ -751,3 +751,57 @@ html[data-keyboard] .vDetailBody{scroll-padding-block:12px}
  .shell .questionBody:not(:has(.examMap))>.options+.explanation{grid-area:2/1;font-size:14px;margin:0;padding:6px 10px}
  .shell .questionBody .options+.explanation .vAnswerWhy{margin-top:2px;line-height:1.4}
 }
+/* Reserve the verdict column before answering, including multi-line kana. */
+.shell .questionCard .options button{
+ display:grid;grid-template-columns:auto minmax(0,1fr) 19px;gap:10px;min-height:48px;
+ padding:13px 14px;line-height:1.5;-webkit-tap-highlight-color:transparent
+}
+.shell .questionCard .options button:focus-visible{outline-offset:-4px}
+.shell .questionCard .options button.isDraft{
+ color:var(--ink);border-color:var(--muted);background:var(--soft)
+}
+.shell .questionCard .options button.isDraft>span{background:var(--card);color:var(--ink)}
+.shell .questionCard .options.longOptions{grid-template-columns:minmax(0,1fr);gap:8px}
+.shell .questionCard .options button small{white-space:normal;max-width:100%;margin:0;padding-left:.5em}
+@media(max-width:690px),(max-height:540px){
+ .shell .questionCard .options button{min-height:44px;padding:6px 8px;gap:7px}
+ .shell .questionCard .options button>span{width:27px;height:27px}
+}
+@media(max-height:620px) and (max-width:499px){
+ .shell .questionCard .task{font-size:16px;line-height:1.4}
+ .shell .questionCard .stimulus{font-size:30px;line-height:1.35;padding-block:3px 9px}
+ .shell .questionCard .stimulus.long{font-size:21px}
+ .shell .questionCard .options{gap:5px}
+}
+@media(forced-colors:active){
+ .shell .questionCard .options button[aria-pressed=true]{border:2px solid Highlight}
+}
+@media(min-width:500px) and (max-height:380px){
+ .shell .questionBody:not(:has(.examMap)):has(.options:not(.longOptions)){
+  grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:8px;padding-block:2px
+ }
+ .shell .questionBody:not(:has(.examMap))>.options:not(.longOptions){
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:5px
+ }
+ .shell .questionCard .options button{gap:4px;padding-inline:5px;font-size:14px}
+ .shell .questionCard .options button>span{width:23px;height:25px}
+ .shell .questionBody:not(:has(.examMap))>.options+.explanation{padding:4px 6px;line-height:1.3}
+ .shell .questionBody .options+.explanation .vAnswerWhy{line-height:1.3}
+}
+@media(max-width:499px) and (max-height:620px){
+ .shell .questionBody:has(.options+.explanation){display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+ .shell .questionBody:has(.options+.explanation) .titleLine{grid-area:1/1;justify-content:flex-end}
+ .shell .questionBody:has(.options+.explanation) .eyebrow{display:none}
+ .shell .questionBody:has(.options+.explanation) .stimulus{grid-area:1/1;padding:0 42px;align-self:center;pointer-events:none}
+ .shell .questionBody .options+.explanation .vAnswerWhy{line-height:1.4}
+}
+/* Programmatic reading stops get a compact cue. Keep the full focus ring on controls. */
+.shell .questionBody:has(.options) :is(.task,.explanation)[tabindex="-1"]:focus-visible{
+ outline:none;background-image:linear-gradient(var(--focus),var(--focus));background-size:36px 2px;
+ background-position:left bottom;background-repeat:no-repeat
+}
+@media(max-width:390px){
+ .shell .questionBody:has(.examMap) .titleLine{flex-wrap:nowrap;gap:3px}
+ .shell .questionBody:has(.examMap) .eyebrow{font-size:12px;padding-inline:6px;line-height:1.4}
+ .shell .questionBody .flag{flex:none;min-height:44px;padding-inline:4px;gap:4px}
+}
