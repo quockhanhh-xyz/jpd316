@@ -347,7 +347,7 @@ try{
   await page.getByRole('button',{name:'Tùy chọn'}).click()
   for(const name of ['Furigana','Nghĩa Việt'])await page.getByRole('switch',{name}).click()
   assert.equal(await page.locator('.gloss rt,.gloss h3,.vExample p').count(),0)
-  await page.getByRole('button',{name:'Học mới'}).click()
+  await page.locator('dialog[open]').getByRole('button',{name:'Học mới'}).click()
   await page.locator('.journey .advanced summary').click()
   const count=page.locator('.journey input[type=number]')
   await count.fill('3')

@@ -2,7 +2,8 @@ import { Gloss } from './gloss.tsx'
 import { Dialog } from './overlay.tsx'
 import { Row,SearchField,position,AddSet,StarButton,DirectEnroll,FlipStart,groups,categories } from './quick.tsx'
 import { category,member } from './studySets.ts'
-import { Library,BookOpen } from 'lucide-react'
+import {LessonPicker} from './lessonPicker.tsx'
+import { BookOpen } from 'lucide-react'
 import { matchUnitWithReason } from './librarySearch.ts'
 import { internal,keep,recall } from './navigation.tsx'
 import { ChevronLeft,ChevronRight,SlidersHorizontal } from 'lucide-react'
@@ -16,6 +17,7 @@ import { archived,cardGuard,changes,code,shelf,type Journey } from './books.ts'
 import { useBooks } from './bookContext.tsx'
 import { useReview } from './reviewContext.tsx'
 import { progress,journeyPlace,journeyScopeMissing } from './progress.ts'
+import {identity,saveMarker,type StudyRange} from './journeyScope.ts'
 import { JourneyPanel } from './journey.tsx'
 import { useDrills } from './drillContext.tsx'
 import { Enroll } from './enroll.tsx'
@@ -129,7 +131,9 @@ function Study(){
   const {deck}=useParams(),{models}=useBooks()
   const current=models.find(m=>m.deck.id===deck)
   const {state}=useLocation()
-  const part=useLocation().pathname.split('/')[6]
+  // The short lesson link opens the vocabulary list. Canonicalizing the
+  // address must not remount that same list while a row has keyboard focus.
+  const part=useLocation().pathname.split('/')[6]??'word'
   const stamp=state?.returnTo&&state.edition
   const [prior,set]=useState<StudyModel>()
   useEffect(()=>{
@@ -157,11 +161,12 @@ function Reader({m}:{m:StudyModel}){
   try{
    const raw=JSON.parse(sessionStorage.getItem('jpd316:'+memory)??'null')
    if(raw&&Object.entries(initialFilters).every(([k,v])=>typeof raw[k]===typeof v))
-    return {...initialFilters,...raw} as typeof initialFilters
+    return {...initialFilters,...raw,query:''} as typeof initialFilters
   }catch{/* Tab storage can be disabled. */}
   return initialFilters
  })
  const [draft,open]=useState<typeof initialFilters>(),[pick,select]=useState<string[]>()
+ const picking=state?.studyOptions==='group'
  const tools=!!state?.studyOptions
  const body=useRef<HTMLDivElement>(null),moving=useRef(false)
  const [pending,wait]=useState(false)
@@ -188,9 +193,24 @@ function Reader({m}:{m:StudyModel}){
  const rank=rows.findIndex(u=>u.id===x?.id)
  const scopeStats=computeScopeStats(rows,m.bank)
  const change=(next:typeof filters)=>{
-  try{sessionStorage.setItem('jpd316:'+memory,JSON.stringify(next))}catch{/* in-memory fallback */}
+  try{sessionStorage.setItem('jpd316:'+memory,JSON.stringify({...next,query:''}))}catch{/* Search text stays only in memory. */}
   keep(memory,next);keep(memory+':scroll',0);set(next)
   if(list.current)list.current.scrollTop=0
+ }
+ function openGroup(whole=false){
+  const token=crypto.randomUUID()
+  const limits=whole?initialFilters:sf
+  const proof:StudyRange={
+   context:identity(b.id,b.stamp,token,{kind:tab,...limits}),
+   range:whole||!(query||status||sf.source||sf.section||sf.group)?'all':rows.map(u=>u.id)
+  }
+  keep('picker:'+token,proof)
+  saveMarker(proof)
+  if(whole)change(initialFilters)
+  nav(whole?base:loc.pathname,{replace:picking,state:{...(!whole?state:{}),studyOptions:'group',pickerToken:token}})
+ }
+ function refilter(){
+  nav(base,{replace:picking,state:{tabReturn:true,focusFilter:crypto.randomUUID()}})
  }
  const fromOutside=state?.returnTo??(state?.backPath&&!state.backPath.startsWith('/study/')?state.backPath:undefined)
  function close(){
@@ -259,6 +279,8 @@ function Reader({m}:{m:StudyModel}){
    if(body.current)body.current.scrollTop=0
    if(!small&&view.clientHeight&&active&&state?.row&&!state?.stepping)active.focus({preventScroll:true})
    else if(!state?.stepping||!detail.current?.contains(document.activeElement))detail.current?.focus({preventScroll:true})
+  }else if(state?.focusFilter&&!document.querySelector('dialog[open]')){
+   document.querySelector<HTMLInputElement>('.vStudy .vSearch input')?.focus()
   }else if(prior){
    prior.focus({preventScroll:true})
    const r=prior.getBoundingClientRect(),bounds=view.getBoundingClientRect()
@@ -269,7 +291,7 @@ function Reader({m}:{m:StudyModel}){
   const el=small?window:view
   el.addEventListener('scroll',save)
   return ()=>el.removeEventListener('scroll',save)
- },[memory,small,x,state?.row,state?.stepping,state?.resume])
+ },[memory,small,x,state?.row,state?.stepping,state?.resume,state?.focusFilter])
  useEffect(()=>{
   const key=(e:KeyboardEvent)=>{
    if(!(e.target instanceof Element)||e.defaultPrevented||e.altKey||e.metaKey||e.shiftKey||e.ctrlKey||e.isComposing||e.keyCode===229||document.querySelector('dialog[open]')||(e.target as Element).closest('input,textarea,select,[contenteditable]'))return
@@ -298,16 +320,17 @@ function Reader({m}:{m:StudyModel}){
  const schedule=canEdit&&x&&<DirectEnroll key={'schedule-'+x.id} ids={[b.id+'/'+x.id]}/>
  const options=<button className={small&&x?'vIcon':'vBare'} aria-label="Tùy chọn" onClick={showTools} aria-haspopup="dialog" aria-expanded={tools}>{small&&x?<SlidersHorizontal/>:'Tùy chọn'}</button>
  const filterButton=<button className="vIcon" aria-label="Bộ lọc" title="Bộ lọc" aria-pressed={advanced} onClick={()=>open(filters)}><SlidersHorizontal/></button>
- const jump=path&&!group&&!summary&&canEdit?<button className="vSoft vJump" onClick={()=>valid?void go({...path,index:Math.max(path.index,0)}):showTools()}>
-  {!valid?'Kiểm tra nhóm':path.index===path.ids.length?'Xem tổng kết':'Quay lại nhóm'}</button>:null
+ const jump=path&&!state?.focusFilter&&!group&&!summary&&canEdit?<button className="vPrimary vJump" onClick={()=>valid?void go({...path,index:Math.max(path.index,0)}):showTools()}>
+  {!valid?'Kiểm tra nhóm':path.index===path.ids.length?'Xem tổng kết':x?'Quay lại nhóm':'Tiếp tục nhóm'}</button>:null
  return <main className={'vPage vStudy'+(x?' vReading':'')} data-book={b.id}>
- <div className="vSpace vHeading"><h1>{title[0]}{' '}<span lang="ja">{title.slice(1).join(' · ')}</span></h1><Link className="vBare" to="/library"><Library/>Đổi bài</Link></div>
+ <div className="vSpace vHeading"><h1>{title[0]}{' '}<span lang="ja">{title.slice(1).join(' · ')}</span></h1><LessonPicker current={b.id}/></div>
  <div className="vSpace vToolbar"><div className="bookTabs vTabs">{categories.map(k=><Link key={k} to={url(position(m,undefined,k))} className="vTab" aria-current={k===tab?'page':undefined}>{groups[k]}</Link>)}</div>
  {!(small&&x)&&!summary&&<div className="vTools">
- {jump}<span aria-hidden={tools||undefined}>{filterButton}</span>
+ <span aria-hidden={tools||undefined}>{filterButton}</span>
  {canEdit&&options}
+ {canEdit&&(jump??(!group&&<button className="vPrimary vStartGroup" aria-hidden={tools||undefined} aria-haspopup="dialog" onClick={()=>openGroup()}>Học mới</button>))}
  <FlipStart scope={b.id+':'+tab} rows={rows.map(x=>({m,x}))} label="Ôn thẻ"/></div>}</div>
- {canEdit&&<JourneyPanel m={m} p={p} track={track} visible={tools} go={go} close={closeTools} summaryOpen={summary}>
+ {canEdit&&<JourneyPanel key={picking?state?.pickerToken??'direct':'tools'} refilter={refilter} whole={()=>openGroup(true)} direct={picking?{token:state?.pickerToken,kind:tab,...sf,rows:rows.map(u=>u.id),filtered:!!(query||status),label:groups[tab]}:undefined} m={m} p={p} track={track} visible={tools} go={go} close={closeTools} summaryOpen={summary}>
  <div className="vDisplay">{([['vi','Nghĩa Việt'],['ruby','Furigana'],['hanViet','Âm Hán Việt'],['hanVietInList','Hiện trong danh sách']] as const).map(([k,label])=>{
   return <div className="vSpace" key={k}>{label}<OptionSwitch name={k} label={label}/></div>
  })}</div>

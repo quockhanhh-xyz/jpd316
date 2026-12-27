@@ -156,14 +156,14 @@ async function flip(p){
   const expected=ja===fee?sound:lookupSound
   await hidden(p,expected)
   await shot(p,'flip-'+ja+'-front')
-  await btn(p,'Lật thẻ').click()
+  await p.locator('.vFace').click()
   await wait(p,'.vBack')
   await shown(p,expected)
   await shot(p,'flip-'+ja+'-back')
   await inspect(p,'flip-'+ja,ja===fee)
   for(const [width,height] of sizes){
    await p.setViewportSize({width,height})
-   await hit(p,btn(p,'Lật thẻ'),'flip')
+   await hit(p,p.locator('.vFace'),'flip')
    await hit(p,p.locator('.hvRead'),'inspect')
   }
   await btn(p,'Đảo chiều thẻ').click()
@@ -578,7 +578,7 @@ async function flipped(p){
  await btn(p,'Ôn ngay').click()
  await wait(p,'.vFace')
  await hidden(p)
- await btn(p,'Lật thẻ').click()
+ await p.locator('.vFace').click()
  await shown(p)
 }
 async function preferences(p){
@@ -621,7 +621,7 @@ async function zoom(percent){
    const size=await p.evaluate(()=>({ratio:devicePixelRatio,width:innerWidth,height:innerHeight,outer:outerWidth}))
    assert.ok(Math.abs(size.ratio-percent/100)<.01&&size.width<=size.outer*100/percent+2)
    metrics.push(size)
-   await hit(p,btn(p,'Lật thẻ'),'zoom '+percent)
+   await hit(p,p.locator('.vFace'),'zoom '+percent)
    await hit(p,p.locator('.hvRead'),'zoom '+percent)
    await shot(p,'zoom-'+percent)
    await inspect(p,'zoom-'+percent)
@@ -631,7 +631,7 @@ async function zoom(percent){
 async function group(p){
  await lesson(p)
  await btn(p,'Tùy chọn').click()
- await btn(p,'Học mới').click()
+ await btn(p.locator('dialog[open]'),'Học mới').click()
  const pane=p.locator('dialog .journey')
  await pane.locator('summary').click()
  await pane.getByLabel('Phạm vi').selectOption({label:'Tự chọn'})

@@ -174,7 +174,7 @@ try{
     for(const [w,h] of matrix){
       await page.setViewportSize({width:w,height:h})
       await page.goto(root+'#/practice/jp-l01')
-      await waitReady(page,'.bookTrail a')
+      await waitReady(page,'.bookTrail .vChange')
       await page.evaluate(()=>window.scrollTo(0,0))
       await assertNoOverflow(page,`H1.1 ${w}x${h}`)
 
@@ -191,7 +191,7 @@ try{
       for(let i=0;i<5;i++){
         await assertHit(page,'.vBar nav a',`H1.1 nav[${i}] at ${w}x${h}`,{index:i,minHeight:36,minWidth:40})
       }
-      const doiBai=await assertHit(page,'.bookTrail a',`H1.1 Đổi bài at ${w}x${h}`,{minHeight:30,minWidth:44})
+      const doiBai=await assertHit(page,'.bookTrail .vChange',`H1.1 Đổi bài at ${w}x${h}`,{minHeight:30,minWidth:44})
       report.h1_1_matrix.push({w,h,overlap:geom.overlap,navBottom:geom.navBottom,trailTop:geom.trailTop,doiBaiTop:doiBai.top})
       if((w===750&&h===768)||(w===674&&h===336)||(w===320&&h===500)||(w===568&&h===320)){
         await shot(page,`h1-1-header-${w}x${h}`)
@@ -202,22 +202,24 @@ try{
     for(const [w,h] of [[750,768],[674,336],[320,500],[568,320],[741,500],[760,768]]){
       await page.setViewportSize({width:w,height:h})
       await page.goto(root+'#/practice/jp-l01')
-      await waitReady(page,'.bookTrail a')
-      const hit=await assertHit(page,'.bookTrail a',`H1.1 real click ${w}x${h}`,{minHeight:30,minWidth:44})
+      await waitReady(page,'.bookTrail .vChange')
+      const hit=await assertHit(page,'.bookTrail .vChange',`H1.1 real click ${w}x${h}`,{minHeight:30,minWidth:44})
       await page.mouse.click(hit.cx,hit.cy)
-      await waitReady(page,'.vChoose')
-      assert.equal(new URL(page.url()).hash,'#/choose-practice',`Coordinate click on Đổi bài at ${w}x${h} must land on #/choose-practice`)
+      await waitReady(page,'.vLessons .vLesson')
+      assert.equal(new URL(page.url()).hash,'#/practice/jp-l01',`Coordinate click on Đổi bài at ${w}x${h} must open the picker over the lesson`)
       await page.goBack()
+      await page.locator('.vLessons').waitFor({state:'detached'})
       await waitReady(page,'.configuration')
       assert.equal(new URL(page.url()).hash,'#/practice/jp-l01',`Back at ${w}x${h} must return to #/practice/jp-l01`)
       // Enter key check
-      await page.locator('.bookTrail a').focus()
+      await page.locator('.bookTrail .vChange').focus()
       await page.keyboard.press('Enter')
-      await waitReady(page,'.vChoose')
-      assert.equal(new URL(page.url()).hash,'#/choose-practice',`Enter on Đổi bài at ${w}x${h} must land on #/choose-practice`)
+      await waitReady(page,'.vLessons .vLesson')
+      assert.equal(new URL(page.url()).hash,'#/practice/jp-l01',`Enter on Đổi bài at ${w}x${h} must open the picker over the lesson`)
       await page.goBack()
+      await page.locator('.vLessons').waitFor({state:'detached'})
       await waitReady(page,'.configuration')
-      report.h1_1_clicks.push({w,h,clickTarget:'#/choose-practice',enterTarget:'#/choose-practice',backOk:true})
+      report.h1_1_clicks.push({w,h,clickTarget:'lesson picker',enterTarget:'lesson picker',backOk:true})
     }
 
     // Check pages without .bookTrail at tricky sizes
@@ -233,7 +235,7 @@ try{
       }
     }
     await ctx.close()
-    console.log('PASS H1.1: 28 boundary viewports (0px overlap), coordinate clicks + Enter + Back -> #/choose-practice, all pages clean')
+    console.log('PASS H1.1: 28 boundary viewports (0px overlap), coordinate clicks + Enter + Back -> lesson picker, all pages clean')
   }
 
   // === BLOCK 2: H1.1 Real Chrome Browser Zoom 125% & 200% (1366x768 window) ===
@@ -254,19 +256,19 @@ try{
     await zp.goto(root+'#/')
     await waitReady(zp,'.vHero')
     await zp.goto(root+'#/practice/jp-l01')
-    await waitReady(zp,'.bookTrail a')
+    await waitReady(zp,'.bookTrail .vChange')
     const meta=await zp.evaluate(()=>({iw:window.innerWidth,ih:window.innerHeight,dpr:window.devicePixelRatio}))
     assert.ok(Math.abs(meta.dpr-pct/100)<0.05,`Expected DPR ~${pct/100}, got ${meta.dpr}`)
     await assertNoOverflow(zp,`Real Chrome zoom ${pct}%`)
-    const hit=await assertHit(zp,'.bookTrail a',`Real Chrome zoom ${pct}% Đổi bài`,{minHeight:30,minWidth:44})
+    const hit=await assertHit(zp,'.bookTrail .vChange',`Real Chrome zoom ${pct}% Đổi bài`,{minHeight:30,minWidth:44})
     if(pct===200)await shot(zp,'h1-1-real-zoom-200')
     await zp.mouse.click(hit.cx,hit.cy)
-    await waitReady(zp,'.vChoose')
-    assert.equal(new URL(zp.url()).hash,'#/choose-practice',`Zoom ${pct}% click Đổi bài must open #/choose-practice`)
-    report.h1_1_zoom[`zoom_${pct}`]={...meta,landed:'#/choose-practice',doiBaiTop:hit.top}
+    await waitReady(zp,'.vLessons .vLesson')
+    assert.equal(new URL(zp.url()).hash,'#/practice/jp-l01',`Zoom ${pct}% click Đổi bài must open the picker over the lesson`)
+    report.h1_1_zoom[`zoom_${pct}`]={...meta,landed:'lesson picker',doiBaiTop:hit.top}
     await zctx.close()
   }
-  console.log('PASS H1.1-zoom: Real Chrome 125% & 200% zoom verified with coordinate click -> #/choose-practice')
+  console.log('PASS H1.1-zoom: Real Chrome 125% & 200% zoom verified with coordinate click -> lesson picker')
 
   // === BLOCK 3: H1.2 Short-viewport Setup + Modal Dialogs + H1.3 Write Shrink & IME ===
   {

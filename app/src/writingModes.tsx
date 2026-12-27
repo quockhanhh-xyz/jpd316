@@ -1,13 +1,13 @@
 import type {Filter} from './drillPlan.ts'
 
 const main=[
-  ['toJa','Việt → Nhật','Nhìn nghĩa và chữ Nhật, gõ cách đọc. Từ chỉ có kana sẽ ẩn chữ Nhật.'],
+  ['toJa','Việt → Nhật','Gõ cách đọc bằng kana theo nghĩa và chữ Nhật. Từ chỉ có kana sẽ ẩn chữ Nhật.'],
   ['toVi','Nhật → Việt','Nhìn từ và cách đọc, gõ một nghĩa đã học. Có thể gõ không dấu.'],
   ['parallel','Song song','Luân phiên gõ cách đọc và nghĩa Việt. Mỗi từ có hai lượt, mỗi chiều một lượt.'],
   ['writing','Cách đọc → Kanji','Nhìn cách đọc và nghĩa, viết từ có Kanji.']
 ] as const
 const other=[
-  ['all','Tổng hợp'],['meaning','Nghĩa Việt → Viết từ Nhật (ẩn chữ Nhật)'],['reading','Chỉ luyện cách đọc'],
+  ['all','Tổng hợp'],['meaning','Nghĩa Việt → Viết từ Nhật (ẩn chữ Nhật)'],['reading','Gõ cách đọc bằng kana'],
   ['part','Âm trong từ ghép'],['gap','Điền mẫu câu']
 ] as const
 

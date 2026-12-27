@@ -160,8 +160,8 @@ try{
       await assertFocusedVisible(page,'After start')
     }
     await page.setViewportSize({width:390,height:844})
-    await page.getByRole('link',{name:'Chọn bài'}).click()
-    await page.locator('.chapter .lessonName').last().click()
+    await page.getByRole('button',{name:'Đổi bài'}).click()
+    await page.locator('.vLessons .vLesson').last().click()
     await page.locator('.wordList a').first().waitFor()
     assert.ok(page.url().includes('jp-l20'))
     await ctx.close()

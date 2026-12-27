@@ -1,4 +1,5 @@
 import './validationConfig.ts'
+import {LessonPicker} from './lessonPicker.tsx'
 import { signal } from './included.ts'
 import { Layers,ListChecks } from 'lucide-react'
 import { SetsPage,FlipPlayer,SessionsPage } from './quick.tsx'
@@ -78,7 +79,7 @@ function Header(){
   </div>
   {nav.contextTrail&&<div className="bookTrail">
     <span>{nav.contextTrail.sectionLabel} · <b>{nav.contextTrail.title}</b></span>
-    <Link className="textlink" to={nav.contextTrail.switchTo}>{nav.contextTrail.switchLabel} <ChevronRight size={16}/></Link>
+    {pathname.startsWith('/practice/')?<LessonPicker current={deck.id} practice/>:<Link className="textlink" to={nav.contextTrail.switchTo}>{nav.contextTrail.switchLabel} <ChevronRight size={16}/></Link>}
   </div>}
   </header>
 }

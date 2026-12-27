@@ -3,7 +3,7 @@ import {formatUnitListReading} from './studyDisplay.ts'
 import { entryNotes,hanName } from './learningText.ts'
 import { useMemo,useState,useLayoutEffect,useRef,useEffect } from 'react'
 import { Link,useLocation,useNavigate,useParams } from 'react-router-dom'
-import { Star,Check,CalendarPlus,ChevronLeft,ChevronRight,FolderPlus,Repeat2,Shuffle,ArrowRightLeft,Pause,Plus,Play,X,Search,Layers } from 'lucide-react'
+import { Star,Check,CalendarPlus,ChevronLeft,ChevronRight,FolderPlus,Ellipsis,Shuffle,ArrowRightLeft,Pause,Plus,Play,X,Search,Layers } from 'lucide-react'
 import { useBooks } from './bookContext.tsx'
 import { useStudy } from './ui.tsx'
 import { useDrills } from './drillContext.tsx'
@@ -15,7 +15,7 @@ import { placeFor,type StudyModel,type Unit } from './pack.ts'
 import { AnswerLookup } from './answerLookup.tsx'
 import { readingFor } from './hanAnswer.ts'
 import { modes,shuffled,standard,pool,choose,type Filter } from './drillPlan.ts'
-import { progress } from './progress.ts'
+import { progress,resumePlace } from './progress.ts'
 import { sources,mixedBank } from './mix.ts'
 import { createRun } from './drillSession.ts'
 import { waitPractice } from './drillStore.ts'
@@ -89,7 +89,7 @@ export function DirectEnroll({ids,batch=false}:{ids:string[],batch?:boolean}){
  if(!eligible.length||!loaded)return null
  const has=eligible.some(t=>{const c=existing.get(t.id);return c&&!quarantine(c,result)})
  if(!choices.length)return has?<span className="vScheduled" role="status" title="Đã có lịch"><Check size={18}/><span className="vScheduleLabel">Đã có lịch</span></span>:null
- return <><button className={batch?'vSoft':'vPrimary'} title="Thêm vào lịch" disabled={busy||!engine} onClick={()=>{set(true);void send({type:'enroll',choices})}}><CalendarPlus size={18}/><span className="vScheduleLabel">Thêm vào lịch{batch?' ('+fmt(choices.length)+' thẻ)':''}</span></button>{tried&&notice&&<p role="alert">{notice}</p>}</>
+ return <><button className={batch?'vSoft':'vPrimary'} title="Thêm vào lịch" disabled={busy||!engine} onClick={()=>{set(true);void send({type:'enroll',choices})}}><CalendarPlus size={18}/><span className="vScheduleLabel">Thêm vào lịch{batch?' ('+fmt(choices.length)+' thẻ)':''}</span></button> {batch&&<small>Gắn sao để lưu. Thêm vào lịch để ôn theo ngày.</small>}{tried&&notice&&<p role="alert">{notice}</p>}</>
 }
 export function SetDialog({close,initial=[],rename,created}:{close:()=>void,initial?:Member[],rename?:StudySet,created?:(id:string)=>void}){
  const {sets,saveSets}=useDrills(),stars=useCollections()[0]
@@ -134,17 +134,23 @@ export function FlipStart({rows,scope,label='Ôn ngay'}:{rows:Entry[],scope:stri
   catch(e){tell((e as Error).message);wait(false);select(undefined)}
  }
  if(!members.length)return null
- return <><button className="vPrimary" disabled={busy} onClick={()=>{ask(false);if(old)select(old);else void start()}}>{label==='Ôn ngay'?<Play/>:<Layers/>}{label}</button>
+ return <><button className={label==='Ôn thẻ'?'vSoft':'vPrimary'} aria-label={label} aria-description={members.length+' thẻ'} disabled={busy} onClick={()=>{ask(false);if(old)select(old);else void start()}}>{label==='Ôn ngay'?<Play/>:<Layers/>}{label}{label==='Ôn thẻ'&&<span className="vDeckSize">{members.length}</span>}</button>
  {prior&&<Dialog title={restart?'Bắt đầu lại?':'Bạn có một phiên đang dở'} close={()=>select(undefined)}>
  {restart?<><p>Phần chưa làm sẽ bị bỏ. Kết quả đã lưu vẫn được giữ.</p><button data-dialog-focus="" onClick={()=>select(undefined)}>Giữ lại</button><button className="vPrimary" disabled={busy} onClick={()=>void start()}>Bắt đầu lại</button></>:<div className="vTools">
  <Link className="vPrimary" to={'/flip/'+prior.id}>Tiếp tục</Link><button className="vSoft" onClick={()=>ask(true)}>Bắt đầu lại</button>
  <Cancel rows={[{kind:'flips',...prior}]} done={()=>select(undefined)}/></div>}
  </Dialog>}{error&&<p role="alert">{error}</p>}</>
 }
-export function Cancel({rows,done,all=false}:{rows:Pending[],done?:()=>void,all?:boolean}){
+export function Cancel({rows,done,all=false,menu=false}:{menu?:boolean,rows:Pending[],done?:()=>void,all?:boolean}){
  const [open,ask]=useState(false),[busy,wait]=useState(false),[error,tell]=useState('')
  const {saveSets}=useDrills(),{refresh}=useReview()
  const [snap,set]=useState<Pending[]>([])
+ const [expanded,expand]=useState(false)
+ const trigger=useRef<HTMLButtonElement>(null)
+ const confirm=()=>{
+  if(menu){trigger.current?.focus({preventScroll:true});expand(false)}
+  set(rows);tell('');ask(true)
+ }
  async function drop(){
   wait(true)
   try{
@@ -156,10 +162,19 @@ export function Cancel({rows,done,all=false}:{rows:Pending[],done?:()=>void,all?
    ask(false);done?.()
   }catch(e){tell((e as Error).message)}finally{wait(false)}
  }
- return <><button className="vBare" onClick={()=>{set(rows);tell('');ask(true)}}>{all?'Hủy tất cả phiên dở ('+rows.length+')':'Hủy phiên'}</button>
+ return <>{menu?<div className="vSessionOptions" onBlur={e=>{
+  if(!e.currentTarget.contains(e.relatedTarget))expand(false)
+ }} onKeyDown={e=>{
+  if(!expanded)return
+  e.stopPropagation()
+  if(e.key==='Escape'){e.preventDefault();expand(false);trigger.current?.focus()}
+ }}>
+ <button className="vIcon" ref={trigger} aria-label="Tùy chọn phiên" aria-expanded={expanded} onClick={()=>expand(!expanded)}><Ellipsis/></button>
+ {expanded&&<button className="vBare" onClick={confirm}>Hủy phiên</button>}
+ </div>:<button className="vBare" onClick={confirm}>{all?'Hủy tất cả phiên dở ('+rows.length+')':'Hủy phiên'}</button>}
  {open&&<Dialog title={all?'Hủy '+snap.length+' phiên đang dở?':'Hủy phiên này?'} close={()=>ask(false)}>
  <p>Bỏ phần chưa làm? Kết quả đã lưu và lịch ôn vẫn được giữ.</p>
- {error&&<p role="alert">{error}</p>}<div className="vTools"><button className="vSoft" onClick={()=>ask(false)}>Giữ lại</button><button className="vDanger" disabled={busy} onClick={()=>void drop()}>{all?'Hủy tất cả':'Hủy phiên'}</button></div></Dialog>}</>
+ {error&&<p role="alert">{error}</p>}<div className="vTools"><button data-dialog-focus="" className="vSoft" onClick={()=>ask(false)}>Giữ lại</button><button className="vDanger" disabled={busy} onClick={()=>void drop()}>{all?'Hủy tất cả':'Hủy phiên'}</button></div></Dialog>}</>
 }
 export function useSessions(){
  const {flips,sets,allRuns}=useDrills(),{models,demo}=useBooks(),{data}=useReview()
@@ -182,10 +197,16 @@ export function FlipPlayer(){
  const f=flips.find(s=>s.id===id)
  return f?<Face key={id} f={f}/>:<main className="vPage vEmpty">Phiên đã kết thúc. <Link to="/sets">Về Bộ học</Link></main>
 }
+let turned=false
+function showHint(){
+ try{return !turned&&!sessionStorage.getItem('jpd316:turned')}catch{return !turned}
+}
 function Face({f}:{f:Flip}){
  const index=useIndex(),{saveSets,sets}=useDrills(),{options}=useStudy(),nav=useNavigate()
  const {members,index:i,back,reverse}=f
  const m=members[i],entry=index.get(m.key),x=entry?.x
+ const [hint,setHint]=useState(showHint)
+ const gesture=useRef<{x:number,y:number,drag:boolean}|null>(null)
  const scroll=useRef<HTMLDivElement>(null)
  useLayoutEffect(()=>{
   const box=scroll.current
@@ -201,6 +222,11 @@ function Face({f}:{f:Flip}){
   try{
    await saveSets({type:'flip',flip:{...f,...patch,rev:f.rev+1,updated:Date.now()},remove})
    tell('')
+   if(patch.back===true){
+    turned=true
+    try{sessionStorage.setItem('jpd316:turned','1')}catch{/* In-memory fallback. */}
+    setHint(false)
+   }
    if(remove)nav('/flip-done',{replace:true})
   }catch(e){tell((e as Error).message)}finally{lock.current=false}
  }
@@ -223,32 +249,48 @@ function Face({f}:{f:Flip}){
   document.addEventListener('keydown',onKey)
   return ()=>document.removeEventListener('keydown',onKey)
  })
- return <main className="vPage vPlayer"><div className="vSpace vHeading"><h2>Thẻ ghi nhớ · {sets.find(s=>s.id===f.scope)?.name??(f.scope==='stars'?'Đã gắn sao':f.scope==='wrong'?'Cần luyện lại':entry?.m.book.pack.title)}</h2>
- <Link className="vBare" to="/sessions"><Pause/>Tạm dừng</Link></div>
+ return <main className="vPage vPlayer"><div className="vSpace vHeading"><h2>Thẻ ghi nhớ · {sets.find(s=>s.id===f.scope)?.name??(f.scope==='stars'?'Đã gắn sao':f.scope==='wrong'?'Cần luyện lại':entry?.m.book.pack.title.split(' · ')[0])}</h2>
+ <div className="vPause"><Link className="vBare" to="/sessions"><Pause/>Tạm dừng</Link>
+ <Cancel menu rows={[{kind:'flips',id:f.id,rev:f.rev}]} done={()=>nav('/sessions',{replace:true})}/></div></div>
  <section className="vPanel vFlash"><div className="vSpace"><b aria-live="polite">{i+1} / {members.length}</b>
  <div className="vTools">
  <button className="vIcon" aria-label="Đảo chiều thẻ" aria-pressed={reverse} onClick={()=>change({reverse:!reverse,back:false})}><ArrowRightLeft/></button>
- <button className="vIcon" aria-label="Trộn thẻ còn lại" disabled={members.length-i<2} onClick={()=>{
-  const rest=shuffled(members.slice(i),Date.now())
-  if(rest[0]===m)rest.push(rest.shift()!)
-  void change({members:[...members.slice(0,i),...rest],back:false})
+ <button className="vIcon" aria-label="Trộn thẻ còn lại" disabled={members.length-i<3} onClick={()=>{
+  const rest=shuffled(members.slice(i+1),Date.now())
+  if(rest[0]===members[i+1])rest.push(rest.shift()!)
+  void change({members:[...members.slice(0,i+1),...rest]})
  }}><Shuffle/></button>
  {ready&&<StarButton id={m.key}/>}</div></div><progress value={i+1} max={members.length}/>
  <div className="vFaceScroll" ref={scroll}>
- {ready&&x?<><button className={'vFace'+(back?' revealed':'')} aria-pressed={back} onClick={flip}>
+ {ready&&x?<><button className={'vFace'+(back?' revealed':'')} aria-pressed={back}
+ aria-description={(back?'Đang xem đáp án. ':'Đang xem câu hỏi. ')+'Nhấn Enter hoặc phím cách để lật.'}
+ onPointerDown={e=>{gesture.current={x:e.clientX,y:e.clientY,drag:false}}}
+ onPointerMove={e=>{
+  const start=gesture.current
+  if(start&&e.buttons&&Math.hypot(start.x-e.clientX,start.y-e.clientY)>8)start.drag=true
+ }}
+ onPointerCancel={()=>{if(gesture.current)gesture.current.drag=true}}
+ onClick={e=>{
+  const selection=window.getSelection()
+  if(e.detail&&(gesture.current?.drag||selection&&!selection.isCollapsed&&e.currentTarget.contains(selection.anchorNode)))return
+  void flip()
+ }}>
  <strong lang={reverse?'vi':'ja'}>{reverse?x.vi:x.ja}</strong>{!reverse&&line}
+ {!back&&<small className="vFlipHint" aria-hidden="true">{hint?(matchMedia('(pointer:coarse)').matches?'Chạm':'Nhấp')+' để lật':null}</small>}
  {back&&<span className="vBack"><b lang={reverse?'ja':'vi'}>{reverse?x.ja:x.vi}</b>{reverse&&line}{options.ruby&&x.kana&&x.kana!==x.ja&&<span lang="ja">{x.kana}</span>}
  {x.examples[0]?.ja&&<small lang="ja">{x.examples[0].ja}</small>}
  {wordNote&&<small className="vWordNote">{wordNote}</small>}</span>}</button>
  {hv&&<AnswerLookup key={hv.key} data={hv} separate/>}</>:<p>Mục này đã thay đổi. Kiểm tra lại bộ học.</p>}
  </div>
- <div className="vTools vControls"><button aria-label="Thẻ trước" className="vIcon" disabled={!i} onClick={()=>change({index:i-1,back:false})}><ChevronLeft/></button>
- {ready&&<button className="vPrimary" aria-pressed={back} onClick={flip}><Repeat2/>Lật thẻ</button>}
- <button className="vSoft" onClick={next}>{i===members.length-1?'Hoàn tất':'Tiếp theo'}<ChevronRight/></button></div></section>
- {error&&<p role="alert">{error}</p>}<Cancel rows={[{kind:'flips',id:f.id,rev:f.rev}]} done={()=>nav('/sessions',{replace:true})}/></main>
+ <div className="vTools vControls"><button className="vSoft" disabled={!i} onClick={()=>change({index:i-1,back:false})}><ChevronLeft/>Trước</button>
+ <button className="vPrimary" onClick={next}>{i===members.length-1?'Hoàn tất':'Tiếp theo'}<ChevronRight/></button></div></section>
+ {error&&<p role="alert">{error}</p>}</main>
 }
 export function SetsPage(){
  const {id='stars'}=useParams(),nav=useNavigate()
+ const {models,reading}=useBooks()
+ const last=reading.slice().sort((a,b)=>b.at-a.at).find(r=>models.some(m=>m.deck.id===r.id))
+ const current=models.find(m=>m.deck.id===last?.id)??models[0]
  const index=useIndex(),collections=useCollections(),{sets,saveSets,create}=useDrills()
  const g=collections.find(s=>s.id===id),custom=sets.find(s=>s.id===id)
  const [modal,show]=useState<{action:'new'|'rename'|'delete',snapshot?:StudySet}>(),[error,tell]=useState('')
@@ -291,7 +333,10 @@ export function SetsPage(){
  {id==='wrong'&&<Link className="vBare" to="/again">Xem lỗi theo bài</Link>}
  {!filtered.length&&<button className="vSoft" onClick={()=>{tab('');select('')}}>Xóa bộ lọc</button>}
  {filtered.map(({m,x})=>{const key=m.deck.id+'/'+x.id;return <Row key={key} m={m} x={x} caption={m.book.pack.title.split(' · ')[0]} extra={custom&&<button className="vIcon" aria-label={'Bỏ khỏi bộ '+x.ja} onClick={()=>update(custom,key)}><X/></button>}/>})}
- </>:<div className="vEmpty"><p>{id==='stars'?'Chọn ☆ để lưu mục muốn ôn.':id==='wrong'?'Bạn chưa có mục cần luyện lại.':'Chọn “Thêm vào bộ” khi xem mục học.'}</p><Link className="vSoft" to="/library">Mở thư viện</Link></div>}
+ </>:<div className="vEmpty"><p>{id==='stars'?'Chọn ☆ cạnh từ muốn ôn.':id==='wrong'?'Bạn chưa có mục cần luyện lại.':'Chọn “Thêm vào bộ” khi xem mục học.'}</p>
+ {id==='wrong'?<Link className="vSoft" to="/choose-practice">Luyện tập</Link>:<>
+ {id==='stars'&&current&&<Link className="vSoft" to={last?url(resumePlace(last,current)):'/study/'+current.deck.id} state={{resume:true}}>Mở {current.book.pack.title.split(' · ')[0]}</Link>}
+ <Link className="vBare" to="/library">Mở thư viện</Link></>}</div>}
  </section></div>
  {(modal?.action==='new'||modal?.action==='rename')&&<SetDialog close={()=>show(undefined)} rename={modal.snapshot} created={id=>nav('/sets/'+id)}/>}
  {modal?.action==='delete'&&modal.snapshot&&<Dialog title={'Xóa bộ “'+modal.snapshot.name+'”?'} close={()=>show(undefined)}><p>Bộ có {modal.snapshot.members.length} mục. Nội dung gốc, sao, lỗi và lịch ôn vẫn được giữ.</p><div className="vTools"><button className="vSoft" onClick={()=>show(undefined)}>Giữ lại</button><button className="vDanger" onClick={()=>update(modal.snapshot!)}>Xóa bộ</button></div></Dialog>}

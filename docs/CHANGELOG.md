@@ -1,5 +1,18 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành · Phạm vi học và thiết lập từng bài
+
+- Giữ thứ tự danh sách khi học qua nhiều nhóm. Nếu thiếu thông tin sau tải lại hoặc khôi phục, giữ nhóm đã học và cho chọn **Lọc lại** hoặc **Học cả phần** trước khi học thêm.
+- Chọn lại đúng chế độ hoặc phạm vi giữ số câu, chiều viết, bộ lọc và thứ tự câu. Khi đổi bài, lấy bản sao thiết lập gần nhất của bài đích trong cùng tab. Quay lại bằng trình duyệt giữ lựa chọn riêng của từng lần mở.
+- Mở rộng kiểm thử trình duyệt trong `test:ux-learning`. Kiểm tra lại trường hợp phục hồi vào hồ sơ mới ở mốc D, gồm bước chủ động chọn lại phần trước khi học tiếp.
+
+## Chưa phát hành · Học lần đầu, đổi bài và ôn thẻ
+
+- Đặt **Đổi bài** bên cạnh hành động chính trên Trang chủ. Dùng chung danh sách tìm theo số hoặc tên Nhật ở Trang chủ, màn học và thiết lập luyện. Từ danh sách, **Học mới** mở thẳng nhóm nhỏ theo phạm vi đang xem.
+- Chạm vào thẻ để lật hoặc dùng Enter và phím cách. Giữ **Trước** và **Tiếp theo** ở chân thẻ. Đặt **Hủy phiên** trong **Tùy chọn phiên** cạnh **Tạm dừng**. Giữ riêng thao tác tự chấm và ôn theo lịch.
+- Lưu riêng thiết lập **Một bài** và **Nhiều bài** theo tab. Giữ điểm về, số lượng mong muốn, thứ tự đề và bộ lọc. Nút bắt đầu cho biết số câu thực. Yêu cầu chọn lại nếu phạm vi cũ hết hiệu lực.
+- Bổ sung kiểm thử `test:ux-learning` cho thao tác, dữ liệu và bố cục. Giữ nguyên học liệu 12.0, âm Hán Việt, lịch FSRS và định dạng sao lưu.
+
 ## Chưa phát hành · Kiểm tra trước khi tích hợp Hán Việt
 
 - Quay lại hoặc đóng từng lớp tra chữ trong Ôn ngay, khi luyện và ôn theo lịch. Giữ đúng mặt thẻ, vị trí và tiêu điểm. Tách nút phân tích khỏi nội dung cuộn ở màn hình ngang thấp.

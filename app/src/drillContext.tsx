@@ -180,7 +180,7 @@ export function DrillProvider({children}:{children:ReactNode}){
     <Link className="textlink" to="/review/backup">Sao lưu và phục hồi</Link>
   </main>
   if(!loaded||waiting||past&&history?.book.stamp!==stamp)return <main className="page" role="status">Đang khôi phục phiên…</main>
-  if(['practice','errors'].includes(section)&&slug&&slug!=='run'&&!active)return <main className="page">Bộ học liệu không có trong thư viện. <Link to="/">Về trang chủ</Link></main>
+  if(['practice','errors'].includes(section)&&slug&&slug!=='run'&&!active)return <main className="page">Bộ học liệu không có trong thư viện. <Link to="/choose-practice">Chọn bài khác</Link> · <Link to="/">Về trang chủ</Link></main>
   if(issue==='conflict')return <main className="page compact" role="alert"><h1>Phiên đã thay đổi ở thẻ khác</h1>
     <p className="lead">Lần ghi cũ đã bị chặn. Tải lại để nhận phiên bản vừa lưu trước khi tiếp tục.</p>
     <button className="primary" onClick={()=>window.location.reload()}>Tải lại phiên</button></main>

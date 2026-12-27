@@ -14,8 +14,13 @@ export function useResumeTarget():ResumePlan{
   const {data,result,now,loaded}=useReview()
   const {saved}=useStudy()
   const f=flips.slice().sort((a,b)=>b.updated-a.updated)[0]
+  const lesson=f&&models.find(m=>m.deck.id===f.scope.split(':')[0])?.book.pack.title.split(' · ')[0]
+  const title=sets.find(s=>s.id===f?.scope)?.name??(
+    f?.scope==='stars'?'Đã gắn sao':f?.scope==='wrong'?'Cần luyện lại':
+    lesson?'Thẻ ghi nhớ · '+lesson:'Thẻ ghi nhớ'
+  )
   return useMemo(()=>computeResumePlan({
-    flip:f&&{...f,title:sets.find(s=>s.id===f.scope)?.name??(f.scope==='stars'?'Đã gắn sao':'Thẻ ghi nhớ')},
+    flip:f&&{...f,title},
     models,
     library,
     reading,
@@ -28,7 +33,7 @@ export function useResumeTarget():ResumePlan{
     demoSaved:saved,
     ready,
     hasCourseSignal:!!signal
-  }),[f,sets,models,library,reading,allRuns,data,result,loaded,now,demo,saved,ready])
+  }),[f,title,models,library,reading,allRuns,data,result,loaded,now,demo,saved,ready])
 }
 
 export function ResumeAction({mark=false,showSecondary=false}:{mark?:boolean,showSecondary?:boolean}){
