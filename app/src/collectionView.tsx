@@ -1,7 +1,9 @@
+import {readDraft,writeDraft,drafts} from './practiceDraft.ts'
+import {LessonPicker} from './lessonPicker.tsx'
 import {officialChoice,practiceChoice} from './choices.ts'
 import { useMemo,useState,type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight,CalendarDays,ChevronRight,Clock3,Library,Play,RotateCcw,Star,ListChecks,NotebookPen } from 'lucide-react'
+import { ArrowRight,CalendarDays,ChevronRight,Clock3,Play,RotateCcw,Star,ListChecks,NotebookPen } from 'lucide-react'
 import train from './art/train.svg'
 import { useBooks } from './bookContext.tsx'
 import { useDrills } from './drillContext.tsx'
@@ -58,14 +60,15 @@ export function Personal({search=false}:{search?:boolean}){
  const selected=m.units.find(x=>x.id===reading?.item)
  const ongoing=['review','drill','flip'].includes(p.kind)
  return <main className="vPage personal">
- <div className="vSpace vHeading"><h1>Hôm nay</h1><Link className="vBare" to="/library"><Library/>Chọn bài</Link></div>
+ <div className="vSpace vHeading"><h1>Hôm nay</h1></div>
  <Update/>
  <div className="vHero">
  <section className="vLand"><img className="vTrain" alt="" src={train}/><div className="vLandText">
  <b>{ongoing?'Phiên đang dở':info.shortNum}</b>
  <h2 lang={ongoing?'vi':'ja'}>{ongoing?p.contextTitle:info.ja.replace(/^Bài \d+ · /,'')}</h2>
  <p>{ongoing?p.contextDetail:selected?<><span lang="ja">{selected.ja}</span> · {groups[category(selected)]}</>:seen?'Đã xem '+seen+' / '+m.units.length+' mục':m.units.length+' mục học'}</p>
- <Link data-resume-study="" className="vPrimary" to={p.to} state={p.state}><Play/>{p.label}</Link></div></section>
+ {ongoing&&<small className="vCurrentLesson">Bài đang học · {info.shortNum}</small>}
+ <div className="vLearnLinks"><Link data-resume-study="" className="vPrimary" to={p.to} state={p.state}><Play/>{p.label}</Link><LessonPicker current={m.deck.id}/></div></div></section>
  <section className="vPanel vQuick"><h2>Ôn tập</h2><QuickList/></section></div>
  <div className="vSpace vBelow"><h2>Khám phá {info.shortNum}</h2><div className="vTools">
  {(['grammar','kanji'] as const).map(k=><Link key={k} className="vBare" to={url(position(m,undefined,k))}>{groups[k]}</Link>)}</div></div>
@@ -98,13 +101,21 @@ function LibraryPage(){
 }
 export function PracticeHub(){
  const {models}=useBooks(),plan=useResumeTarget()
- const [id,set]=useState('')
- const [quizOpen,toggleQuiz]=useState(false)
+ const recent=readDraft('last',drafts.target)
+ const [id,set]=useField('practiceLesson',recent?.id??'')
+ const [visit,advance]=useField('quizVisit',0)
+ const [quizOpen,toggleQuiz]=useField('quizOpen',false)
  const m=models.find(m=>m.deck.id===id)??plan.currentModel
- return <main className="vPage"><div className="vSpace vHeading"><h1>Luyện tập</h1><Link className="vBare" to="/mix">Luyện nhiều bài <ArrowRight/></Link></div>
+ function selectLesson(id:string){
+  const lesson=models.find(x=>x.deck.id===id)
+  if(!lesson)return
+  set(id);advance(n=>n+1)
+  writeDraft('last',drafts.target,{id,stamp:lesson.book.stamp})
+ }
+ return <main className="vPage"><div className="vSpace vHeading"><h1>Luyện tập</h1><Link className="vBare" to="/mix" onClick={()=>{if(m&&m.deck.id!==recent?.id)selectLesson(m.deck.id)}}>Luyện nhiều bài <ArrowRight/></Link></div>
  <section className="vPanel vNarrow"><h2>Chọn bài</h2>
- {m&&<><select className="vChoose" aria-label="Bài luyện tập" value={m.deck.id} onChange={e=>set(e.target.value)}>{models.map(b=><option key={b.deck.id} value={b.deck.id}>{b.book.pack.title}</option>)}</select>
- <Quiz key={'quiz-'+m.deck.id} m={m} open={quizOpen} show={toggleQuiz}/><FlipStart key={m.deck.id} rows={m.units.map(x=>({m,x}))} scope={m.deck.id+':all'} label="Thẻ ghi nhớ"/>
+ {m&&<><select className="vChoose" aria-label="Bài luyện tập" value={m.deck.id} onChange={e=>selectLesson(e.target.value)}>{models.map(b=><option key={b.deck.id} value={b.deck.id}>{b.book.pack.title}</option>)}</select>
+ <Quiz key={'quiz-'+m.deck.id} visit={visit} m={m} open={quizOpen} show={toggleQuiz}/><FlipStart key={m.deck.id} rows={m.units.map(x=>({m,x}))} scope={m.deck.id+':all'} label="Thẻ ghi nhớ"/>
  <QuickLink to={'/practice/'+m.deck.id} icon={<NotebookPen/>} label="Luyện một bài" count="5 chế độ"/>
  <Link className="vBare" to={'/errors/'+m.deck.id}>Sổ lỗi</Link></>}
  <QuickList practice/>
@@ -120,14 +131,16 @@ function quizPreference():{direction:Direction,count:number}{
  return {direction:'both',count:10}
 }
 const quizScopes={all:'Cả bài',current:'Mục đang xem',stars:'Đã gắn sao',weak:'Cần luyện lại'}
-function Quiz({m,open,show}:{m:StudyModel,open:boolean,show:(value:boolean)=>void}){
+function Quiz({m,open,show,visit}:{m:StudyModel,visit:number,open:boolean,show:(value:boolean)=>void}){
  const {create,stars,allRuns,errors}=useDrills()
  const {reading}=useBooks()
  const [pref,setPref]=useState(quizPreference)
- const [scope,chooseScope]=useState<keyof typeof quizScopes>('all')
- const [groups,pick]=useState<Group[]>([])
- const [skill,chooseSkill]=useState<Skill|'all'>('all')
- const [source,setSource]=useState(emptySourceFilter)
+ const key='quiz:'+m.deck.id+':'+m.book.stamp+':'+visit
+ const [scope,chooseScope]=useField<keyof typeof quizScopes>(key+'scope','all')
+ const [groups,pick]=useField<Group[]>(key+'groups',[])
+ const [skill,chooseSkill]=useField<Skill|'all'>(key+'skill','all')
+ const [source,setSource]=useField(key+'source',emptySourceFilter)
+ const [expanded,expand]=useField(key+'expanded',false)
  const currentId=reading.find(r=>r.id===m.deck.id)?.place.item
  const item=m.deck.items.find(x=>x.id===currentId)
  const sources=m.book.pack.sources
@@ -175,7 +188,7 @@ function Quiz({m,open,show}:{m:StudyModel,open:boolean,show:(value:boolean)=>voi
     {counts.filter(n=>!n||n<available).map(n=><button key={n} aria-pressed={count===n}
       onClick={()=>save({...pref,count:n})}>{n||'Tất cả'}</button>)}
    </div></fieldset>
-   <details className="advanced quizFilters">
+   <details className="advanced quizFilters" open={expanded} onToggle={e=>expand(e.currentTarget.open)}>
     <summary>Bộ lọc{!!active.length&&' · Đang lọc'}</summary>
     <fieldset><legend>Phạm vi</legend><div className="vTools">
      {(Object.keys(quizScopes) as (keyof typeof quizScopes)[]).map(k=><button key={k} aria-pressed={scope===k}

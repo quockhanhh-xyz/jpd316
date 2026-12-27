@@ -51,6 +51,7 @@ jobs:
           npm run test:han-ui
           npm run test:han-review
           npm run test:han-merge
+          npm run test:ux-learning
           node tests/mocD.mjs
           node tests/mocE.mjs
           node tests/mocF.mjs

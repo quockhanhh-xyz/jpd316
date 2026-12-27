@@ -5,7 +5,7 @@ export function Dialog({title,close,children}:{title:string,close:()=>void,child
  useLayoutEffect(()=>{
   const d=ref.current!,back=document.activeElement as HTMLElement
   d.showModal()
-  d.querySelector<HTMLInputElement>('input[type=text]')?.focus()
+  d.querySelector<HTMLElement>('[data-dialog-focus],input[type=text]')?.focus({preventScroll:true})
   return ()=>{d.close();back?.focus?.({preventScroll:true})}
  },[])
  // Replacing the step can remove the focused control while the dialog stays open.

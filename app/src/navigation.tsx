@@ -10,8 +10,8 @@ export function keep<T>(key:string,value:T){
 }
 // A lookup is a step in browser history, not a new page. Reuse the owner's
 // cache and scroll identity while navigating between the two dialog layers.
-function pageKey(loc:ReturnType<typeof useLocation>){
-  return loc.state?.answerPanel?.pageKey??loc.key
+export function pageKey(loc:ReturnType<typeof useLocation>){
+  return loc.state?.lessonPicker??loc.state?.answerPanel?.pageKey??loc.key
 }
 export function useField<T>(name:string,initial:T){
   const loc=useLocation(),key=pageKey(loc)+':'+loc.pathname+':'+name
@@ -36,6 +36,10 @@ export function focusAt(n?:HTMLElement|null){
   n.focus({preventScroll:true})
 }
 export const internal=(key?:string)=>!!key&&!!recall('route:'+key)&&window.history.state?.idx>0
+
+export function immediatelyBefore(key?:string,path?:string){
+  return !!key&&!!path&&internal(key)&&recall('route:'+key)===path&&recall('index:'+key)===history.state?.idx-1
+}
 
 export type PageMark={
   pane?:number
@@ -76,6 +80,7 @@ export function Navigation(){
   useLayoutEffect(()=>{
     const type=entryType.current
     keep('route:'+key,pathname)
+    keep('index:'+key,history.state?.idx)
     if(/^\/(learn|study)\//.test(pathname))return
     const saved=type==='POP'?recall<PageMark>('page:'+pathname+':'+key):undefined
     const main=document.querySelector('main')

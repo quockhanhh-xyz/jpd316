@@ -91,7 +91,7 @@ async function historyTest(root){
  if(await p.locator('.vFace strong').innerText()!==fee)await B(p,'Tiếp theo').click()
  await p.locator('.vFace strong').filter({hasText:fee}).waitFor()
  await p.setViewportSize({width:390,height:844})
- await B(p,'Lật thẻ').tap()
+ await p.locator('.vFace').tap()
  await wait(p,'.hvRead')
  await idle(p)
  const url=p.url(),base=await historyKey(p)
@@ -134,10 +134,10 @@ async function historyTest(root){
  await original()
 
  // The new face must not consume a Forward intended for the previous answer.
- const next=await B(p,'Tiếp theo').isVisible()?'Tiếp theo':'Thẻ trước'
+ const next=await B(p,'Tiếp theo').isVisible()?'Tiếp theo':'Trước'
  await B(p,next).click()
  await p.locator('.hvRead').waitFor({state:'detached'})
- await B(p,'Lật thẻ').click()
+ await p.locator('.vFace').click()
  await wait(p,'.hvRead')
  const changed=await p.locator('.hvLine').innerText()
  assert.notEqual(changed,'THAM GIA PHÍ')
@@ -145,9 +145,9 @@ async function historyTest(root){
  await p.waitForFunction(k=>history.state.key===k,base)
  await atDepth(p,0,url)
  assert.equal(await p.locator('.hvLine').innerText(),changed)
- await B(p,next==='Tiếp theo'?'Thẻ trước':'Tiếp theo').click()
+ await B(p,next==='Tiếp theo'?'Trước':'Tiếp theo').click()
  await p.locator('.hvRead').waitFor({state:'detached'})
- await B(p,'Lật thẻ').click()
+ await p.locator('.vFace').click()
  await panel(p)
  await kanji(p)
  const peer=await p.context().newPage()
@@ -173,9 +173,11 @@ async function geometry(root,word){
   if(reverse)await B(p,'Đảo chiều thẻ').click()
   for(const [width,height] of sizes){
    await p.setViewportSize({width,height})
-   const button=B(p,'Lật thẻ')
+   const button=p.locator('.vFace')
    await idle(p)
-   const before=await button.boundingBox()
+   const controls=p.locator('.vControls')
+   assert.equal(await controls.locator('button').count(),2)
+   const before=await controls.boundingBox()
    await button.tap()
    await wait(p,'.hvRead')
    await idle(p)
@@ -186,7 +188,7 @@ async function geometry(root,word){
     const r=await measure(p,el,tag+'-'+label)
     assert.ok(r.hits.every(Boolean)&&r.height>=43.9&&!r.scroll&&r.overflow<2&&r.top>=0&&r.bottom<=height+.1,JSON.stringify(r))
     if(label==='lookup')assert.ok(r.visible>=r.height-.1)
-    if(label==='flip')assert.deepEqual(await el.boundingBox(),before)
+    if(label==='flip')assert.deepEqual(await controls.boundingBox(),before)
    }
    if(width===568||width===390)await shot(p,tag+'-'+width)
    if(width===568){
@@ -209,7 +211,7 @@ async function backups(root,withCompatibility){
  const p=await start(root)
  await star(p,root,fee)
  await flip(p)
- await B(p,'Lật thẻ').click()
+ await p.locator('.vFace').click()
  await wait(p,'.vBack')
  await idle(p)
  await p.goto(root+'#/review/backup')

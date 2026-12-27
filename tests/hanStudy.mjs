@@ -32,7 +32,7 @@ async function lesson(p){
 }
 async function group(p,custom=[],kind=false){
   await select(p,'Tùy chọn').click()
-  await select(p,'Học mới').click()
+  await select(p.locator('dialog[open]'),'Học mới').click()
   const pane=p.locator('dialog .journey')
   if(custom.length||kind)await pane.locator('summary').click()
   if(kind)await pane.getByLabel('Loại kiến thức').selectOption('word')

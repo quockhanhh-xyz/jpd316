@@ -1,5 +1,7 @@
 import {activeRun} from './studySets.ts'
-import {Link} from 'react-router-dom'
+import {useResumeTarget} from './resumeAction.tsx'
+import {drafts,resolveTarget,readDraft,type PracticeTarget} from './practiceDraft.ts'
+import {Link,useLocation} from 'react-router-dom'
 import {BookMarked,ChevronRight,History,NotebookPen,Play} from 'lucide-react'
 import {useBooks} from './bookContext.tsx'
 import {deckPath} from './pack.ts'
@@ -9,12 +11,20 @@ import {modes} from './drillPlan.ts'
 import {formatResumeRunLabel} from './practiceDisplay.ts'
 export const runPath=(id:string)=>'/practice/run/'+id
 export const resultPath=(id:string)=>'/results/'+id
-export function PracticeSwitch({mode}:{mode:'single'|'multi'}){
+export function PracticeSwitch({mode,origin}:{mode:'single'|'multi',origin?:PracticeTarget}){
   const {models}=useBooks()
+  const loc=useLocation(),plan=useResumeTarget()
   if(!models.length)return null
+  const versions=new Map(models.map(m=>[m.deck.id,m.book.stamp]))
+  const previous=drafts.target.safeParse(loc.state?.practiceOrigin).data
+  const recent=previous??readDraft('last',drafts.target)
+  const target=recent?.entry&&versions.has(recent.id)?recent:resolveTarget(recent,versions,plan.currentModel?.deck.id)
+  const here=loc.pathname+loc.search
+  const single=target?'/practice/'+target.id+(target.write?'?mode=write':''):'/choose-practice'
   return <nav className="practiceSwitch" aria-label="Phạm vi bài luyện">
-    <Link to="/choose-practice" aria-current={mode==='single'?'page':undefined}>Một bài</Link>
-    <Link to="/mix" aria-current={mode==='multi'?'page':undefined}>Nhiều bài</Link>
+    <Link to={mode==='single'?here:single} state={target?.entry?{practiceKey:target.entry}:undefined}
+      onClick={e=>{if(mode==='single')e.preventDefault()}} aria-current={mode==='single'?'page':undefined}>Một bài</Link>
+    <Link to="/mix" state={mode==='single'?{practiceOrigin:origin}:undefined} onClick={e=>{if(mode==='multi')e.preventDefault()}} aria-current={mode==='multi'?'page':undefined}>Nhiều bài</Link>
   </nav>
 }
 export function DrillLinks({home=false,hideDrafts=false}:{home?:boolean,hideDrafts?:boolean}){
