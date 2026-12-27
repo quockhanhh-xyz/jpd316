@@ -204,7 +204,13 @@ async function firstSteps(){
  console.log('PASS picker search, dismiss, focus, three steps, 1 → 8 → 20 → 1')
 }
 
-const route=(p,path)=>p.waitForURL('**/#/'+path)
+const route=async(p,path)=>{
+ await p.waitForURL('**/#/'+path)
+ // A hash change can precede React committing the new lesson. Both lessons
+ // have a configuration form, so wait for the destination title as well.
+ const lesson=path.match(/^practice\/jp-l(\d+)(?:\?|$)/)
+ if(lesson)await p.locator('.bookTrail b',{hasText:new RegExp('Bài '+Number(lesson[1])+'\\b')}).waitFor({state:'attached'})
+}
 const single=async(p,id)=>{
  await tab(p,false).click()
  await route(p,'practice/'+id)
