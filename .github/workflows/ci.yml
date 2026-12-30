@@ -42,9 +42,11 @@ jobs:
         if: matrix.suite == 'pages'
         run: |
           set -eu
-          unset JPD_SITE JPD_PACK JPD_CATALOG
+          unset JPD_SITE JPD_PACK JPD_CATALOG JPD_BROWSER
           npm run lint
+          npm run typecheck
           npm test
+          npm run han:check
           npm run build
           npm run test:pages
           npm run test:han
@@ -52,6 +54,7 @@ jobs:
           npm run test:han-review
           npm run test:han-merge
           npm run test:ux-learning
+          npm run test:catalog
           node tests/mocD.mjs
           node tests/mocE.mjs
           node tests/mocF.mjs
@@ -65,7 +68,7 @@ jobs:
         if: matrix.suite == 'demo'
         run: |
           set -eu
-          unset JPD_SITE JPD_PACK JPD_CATALOG
+          unset JPD_SITE JPD_PACK JPD_CATALOG JPD_BROWSER
           npm run build:demo
           for suite in browser drills review pack recovery lessons course batch; do
             npm run "test:$suite" -- --clean

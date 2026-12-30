@@ -12,7 +12,7 @@ import {
   classifyBookOrigin,
   formatSearchHitDisplay,
   normalizeQuery,
-  searchLibrary
+  searchLibrary,matchUnitWithReason
 } from '../app/src/librarySearch.ts'
 import {defaultsSrs,type ReviewData} from '../app/src/reviewPlan.ts'
 import {library as schedLib,model as schedModel} from '../app/src/scheduler.ts'
@@ -245,18 +245,22 @@ test('E4: chuẩn hóa tìm kiếm chặn truy vấn rỗng giả, lý do khớp
     assert.equal(bothOff.primaryJa,'米国')
   }
 
-  // 日 across all 20 lessons -> exact 52 hits in 17 lessons, zero duplicate keys
+  // 52 raw matches; four reviewed pairs share a row.
+  const raw=models.flatMap(m=>m.units.filter(x=>matchUnitWithReason(x,'日',m)).map(x=>[m.deck.id,x.ja]))
+  assert.equal(raw.length,52)
+  assert.deepEqual(raw.filter(([d,t],i)=>raw.findIndex(([a,b])=>d===a&&t===b)!==i).map(x=>x[1]).sort(),['曜日によって変わる','日替わりメニュー','休館日','先日'].sort())
   const hi=searchLibrary(models,course,{query:'日'})
-  assert.equal(hi.total,52)
+  assert.equal(hi.total,48)
+  assert.deepEqual(new Set(hi.hits.map(h=>h.deckId+'/'+h.unit.ja)),new Set(raw.map(r=>r.join('/'))))
   assert.equal(hi.lessonCount,17)
-  assert.equal(new Set(hi.hits.map(h=>h.key)).size,52)
+  assert.equal(new Set(hi.hits.map(h=>h.key)).size,48)
 
   // Dynamic kind filter separated from source group
   const kinds=availableKinds(models)
   assert.ok(kinds.some(k=>k.value==='word'&&k.label==='Từ vựng'))
   assert.ok(kinds.some(k=>k.value==='kanji'&&k.label==='Kanji'))
   const hiKanji=searchLibrary(models,course,{query:'日',kind:'kanji'})
-  assert.ok(hiKanji.total>0&&hiKanji.total<52)
+  assert.ok(hiKanji.total>0&&hiKanji.total<48)
   assert.ok(hiKanji.hits.every(h=>h.unit.kind==='kanji'))
 
   // Duplicate unit IDs across two different decks must BOTH be kept

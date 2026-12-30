@@ -145,6 +145,8 @@ async function flip(p){
  await lesson(p)
  await star(p,fee)
  assert.equal(await p.locator('.vHanLine').innerText(),sound)
+ await btn(p,'Danh sách').click()
+ await btn(p,'Mở rộng').click()
  await star(p,lookup)
  await p.getByRole('link',{name:'Bộ học',exact:true}).first().click()
  await btn(p,'Ôn ngay').click()

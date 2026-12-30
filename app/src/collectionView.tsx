@@ -1,3 +1,4 @@
+import {project,catalogFor,role} from './learningCatalog.ts'
 import {readDraft,writeDraft,drafts} from './practiceDraft.ts'
 import {LessonPicker} from './lessonPicker.tsx'
 import {officialChoice,practiceChoice} from './choices.ts'
@@ -12,7 +13,6 @@ import { url } from './model.ts'
 import { lessonDisplay,firstPlaceOf } from './resumeTarget.ts'
 import { useResumeTarget } from './resumeAction.tsx'
 import { Row,SearchField,position,fmt,FlipStart,useSessions,useCollections,groups,categories } from './quick.tsx'
-import { category } from './studySets.ts'
 import { useField } from './navigation.tsx'
 import { classifyBookOrigin,searchLibrary } from './librarySearch.ts'
 import { counts,directions,planQuiz,quizAnchors,quizRows,type Direction } from './quizPlan.ts'
@@ -54,7 +54,7 @@ export function Personal({search=false}:{search?:boolean}){
  if(!m)return <main className="vPage"><Intake/></main>
  const info=lessonDisplay(m,library),seen=plan.latestReading?.reading.seen.filter(id=>m.places.has(id)).length??0
  const peek=m.units.filter(x=>x.kind==='word').slice(0,4)
- const lookups=m.units.filter(x=>x.kind==='lookup'&&!x.targets.length)
+ const lookups=project(m,catalogFor(m).units('word',true)).map(row=>row.unit)
  const sample=lookups.find(x=>/^[ぁ-ん]+っと$/.test(x.ja))??lookups[0]
  const reading=plan.latestReading?.place
  const selected=m.units.find(x=>x.id===reading?.item)
@@ -66,7 +66,7 @@ export function Personal({search=false}:{search?:boolean}){
  <section className="vLand"><img className="vTrain" alt="" src={train}/><div className="vLandText">
  <b>{ongoing?'Phiên đang dở':info.shortNum}</b>
  <h2 lang={ongoing?'vi':'ja'}>{ongoing?p.contextTitle:info.ja.replace(/^Bài \d+ · /,'')}</h2>
- <p>{ongoing?p.contextDetail:selected?<><span lang="ja">{selected.ja}</span> · {groups[category(selected)]}</>:seen?'Đã xem '+seen+' / '+m.units.length+' mục':m.units.length+' mục học'}</p>
+ <p>{ongoing?p.contextDetail:selected?<><span lang="ja">{selected.ja}</span> · {role(m,selected)}</>:seen?'Đã xem '+seen+' / '+m.units.length+' mục':catalogFor(m).units('word').filter(x=>x.kind==='word').length+' từ chính'}</p>
  {ongoing&&<small className="vCurrentLesson">Bài đang học · {info.shortNum}</small>}
  <div className="vLearnLinks"><Link data-resume-study="" className="vPrimary" to={p.to} state={p.state}><Play/>{p.label}</Link><LessonPicker current={m.deck.id}/></div></div></section>
  <section className="vPanel vQuick"><h2>Ôn tập</h2><QuickList/></section></div>
@@ -79,7 +79,7 @@ export function Personal({search=false}:{search?:boolean}){
 function LibraryPage(){
  const {library,models,reading}=useBooks()
  const [query,set]=useField('query',''),[kind,tab]=useField('category',''),[deck,select]=useField('book',''),[limit,more]=useField('limit',20)
- const hits=useMemo(()=>searchLibrary(models,library,{query,deckId:deck}).hits.filter(h=>!kind||category(h.unit)===kind),[models,library,query,kind,deck])
+ const hits=useMemo(()=>searchLibrary(models,library,{query,deckId:deck,tab:kind}).hits,[models,library,query,kind,deck])
  const n=new Set(hits.map(h=>h.deckId)).size
  return <main className="vPage personal"><div className="vSpace vHeading"><h1>Thư viện</h1><small>{models.length} bài</small></div>
  <Update/>
@@ -87,7 +87,7 @@ function LibraryPage(){
  {query.trim()?<>
  <div className="vSpace vPad"><span role="status">{fmt(hits.length)} mục trong {n} bài</span><div className="vTools"><select aria-label="Bài" value={deck} onChange={e=>select(e.target.value)}><option value="">Tất cả bài</option>{models.map(m=><option key={m.deck.id} value={m.deck.id}>{m.book.pack.title}</option>)}</select>
  <select aria-label="Loại kiến thức" value={kind} onChange={e=>tab(e.target.value)}><option value="">Tất cả nhóm</option>{categories.map(k=><option key={k} value={k}>{groups[k]}</option>)}</select></div></div>
- {hits.length?<section className="vPanel vRows">{hits.slice(0,limit).map(h=><div key={h.key} data-result-key={h.key} className="resultRow"><Row m={h.model} x={h.unit} caption={h.lessonLabel+' · '+(h.unit.kind==='lookup'?'Chỉ tra':groups[category(h.unit)])} compound={h.reason.kind==='compound'?h.reason.compound?.text:undefined}/></div>)}</section>:<div className="vEmpty">Không tìm thấy “{query}”. <button className="vBare" onClick={()=>{set('');tab('');select('')}}>Xóa tìm kiếm và bộ lọc</button></div>}
+ {hits.length?<section className="vPanel vRows">{hits.slice(0,limit).map(h=><div key={h.key} data-result-key={h.key} className="resultRow"><Row m={h.model} x={h.unit} caption={h.lessonLabel+' · '+role(h.model,h.unit)} compound={h.reason.kind==='compound'?h.reason.compound?.text:undefined}/></div>)}</section>:<div className="vEmpty">Không tìm thấy “{query}”. <button className="vBare" onClick={()=>{set('');tab('');select('')}}>Xóa tìm kiếm và bộ lọc</button></div>}
  {hits.length>limit&&<button className="vSoft" onClick={()=>more(limit+20)}>Xem thêm</button>}</>:<div className="vBooks">
  {models.map(m=>{
   const info=lessonDisplay(m,library),r=reading.find(r=>r.id===m.deck.id)

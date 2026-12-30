@@ -81,7 +81,7 @@ test('HV-02 · search exact and partial sounds, filters, accented Vietnamese, ka
   const exact=query('THAM GIA').hits
   assert.ok(exact.findIndex(h=>h.unit.ja==='参加')<exact.findIndex(h=>h.unit.ja==='参加費'))
   const count=query('日')
-  assert.deepEqual([count.total,count.lessonCount],[52,17])
+  assert.deepEqual([count.total,count.lessonCount],[48,17])
 })
 
 test('HV-02 · indexed readings belong only to the matching model, including lookup-only entries',()=>{

@@ -92,7 +92,9 @@ async function test(name,run,width=1366,height=768,touch=false){
 async function reader(p){
  await lesson(p)
  const ids=await p.locator('[data-unit]').evaluateAll(a=>a.map(e=>e.dataset.unit))
- assert.equal(ids.length,232)
+ const original=JSON.parse(fs.readFileSync('course/books/01.json','utf8')).items
+ assert.equal(original.filter(x=>['lookup','word'].includes(x.kind)).length,232)
+ assert.deepEqual(ids,original.filter(x=>x.kind==='word').map(x=>x.id))
  assert.equal(ids[1],secondId)
  await open(p,firstId)
  const n=next(p)
@@ -115,7 +117,7 @@ async function reader(p){
     assert.equal(after.windowY,0)
     assert.ok(await p.locator('.vDetailTop .vPrimary,.vDetailTop .vScheduled').count()<=1)
     assert.ok(Math.abs(x-after.points[0].x)<1&&Math.abs(y-after.points[0].y)<1,'stationary target')
-    assert.equal(after.progress,(k+1)+' / 232')
+    assert.equal(after.progress,(k+1)+' / '+ids.length)
     assert.equal(await p.evaluate(()=>history.length),len)
     assert.ok(await row(p,ids[k]).evaluate(el=>{
      const a=el.getBoundingClientRect(),b=el.closest('.vItems').getBoundingClientRect()

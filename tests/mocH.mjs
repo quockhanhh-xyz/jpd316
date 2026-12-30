@@ -155,7 +155,8 @@ async function openWb1Handoff(page){
   await page.locator('dialog').getByLabel('Nhóm').selectOption('1')
   await page.getByRole('button',{name:'Áp dụng'}).click()
   await page.locator('.vPractice',{hasText:'3 mục · 7 câu'}).waitFor()
-  assert.equal(await page.locator('[data-unit]').count(),12)
+  assert.deepEqual(await page.locator('[data-unit]').evaluateAll(els=>els.map(x=>x.dataset.unit).sort()),
+    ['unit-ca4e7b1b1f','unit-trace-8659fa0774','unit-trace-4fa648330e'].sort())
 }
 
 try{

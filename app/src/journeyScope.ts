@@ -4,11 +4,11 @@ import type {Journey} from './books.ts'
 type Limits=Pick<Journey,'source'|'section'|'group'|'kind'>
 const marker=z.object({
  token:z.uuid(),stamp:z.uuid(),deck:z.string().min(1),kind:z.string(),
- source:z.string(),section:z.string(),group:z.string(),state:z.enum(['all','empty'])
+ source:z.string(),section:z.string(),group:z.string(),state:z.enum(['all','primary','empty'])
 })
 const markers=z.array(marker).max(40)
 const key='jpd316:study-range:v1'
-export type Range='all'|string[]
+export type Range='all'|'primary'|string[]
 export function identity(deck:string,stamp:string,token:string|undefined,s:Limits){
  return {deck,stamp,token:token??'',kind:s.kind??'',source:s.source??'',section:s.section??'',group:s.group??''}
 }
@@ -21,8 +21,8 @@ function saved(){
 // A persisted marker can authorize a deliberate whole section or indicate
 // exhaustion. A subset, even one that matches the whole list, stays in RAM.
 export function saveMarker({context,range}:StudyRange){
- if(range!=='all'&&range.length)return
- const value=marker.safeParse({...context,state:range==='all'?'all':'empty'})
+ if(Array.isArray(range)&&range.length)return
+ const value=marker.safeParse({...context,state:Array.isArray(range)?'empty':range})
  if(!value.success)return
  try{
   const others=saved().filter(v=>v.token!==context.token)
@@ -34,11 +34,11 @@ export function resolveRange(expected:Identity,live?:StudyRange):Range|undefined
  const actual=live?.context??saved().find(v=>v.token===expected.token)
  if(!actual||Object.keys(expected).some(k=>expected[k as keyof Identity]!==actual[k as keyof Identity]))return
  if(live)return live.range
- if('state' in actual)return actual.state==='all'?'all':[]
+ if('state' in actual)return actual.state==='empty'?[]:actual.state==='primary'?'primary':actual.state==='all'?'all':undefined
 }
 export function withinRange<T extends {id:string}>(range:Range|undefined,eligible:T[]){
  if(range==='all')return eligible
- if(!range)return []
+ if(!range||range==='primary')return []
  const byId=new Map(eligible.map(x=>[x.id,x]))
  return range.flatMap(id=>byId.get(id)??[])
 }

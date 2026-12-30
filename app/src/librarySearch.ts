@@ -1,3 +1,4 @@
+import {catalogFor,project} from './learningCatalog.ts'
 import {hanName} from './learningText.ts'
 import {fold} from './model.ts'
 import type {Book,StudyModel,Unit} from './pack.ts'
@@ -16,7 +17,7 @@ export const kindLabels:Record<string,string>={
 export const kindOrder=['word','grammar','kanji','read','lookup'] as const
 
 export function normalizeQuery(raw:string):string{
-  return fold(raw).replace(/\s+/g,' ')
+  return fold(raw).normalize('NFC').replace(/\s+/g,' ')
 }
 
 export type BookOriginKind='bundled'|'bundled-edited'|'bundled-outdated'|'custom-newer'|'personal'|'neutral'
@@ -99,6 +100,19 @@ function rankCompound(c:Unit['compounds'][number],key:string):{score:number,matc
 }
 
 // Keep searchable readings separate from both the learner's display settings and answer matching.
+const forms=new WeakMap<Unit,{ja:string,kana:string,vi:string}>()
+function searchable(u:Unit){
+ let value=forms.get(u)
+ if(!value){
+  value={ja:normalizeQuery(u.ja),kana:normalizeQuery(u.kana||''),vi:normalizeQuery(u.vi||'')}
+  forms.set(u,value)
+ }
+ return value
+}
+// Match whole patterns only. Never strip long vowels or voicing.
+function pattern(text:string){
+ return text.replace(/〜|~|\.{3}|_{2,}/gu,'')
+}
 const soundKeys=new WeakMap<StudyModel,WeakMap<Unit,string>>()
 function soundKey(m:StudyModel,u:Unit){
   let keys=soundKeys.get(m)
@@ -111,12 +125,12 @@ function soundKey(m:StudyModel,u:Unit){
 }
 export function matchUnitWithReason(u:Unit,normalizedKey:string,m?:StudyModel):MatchReason|undefined{
   if(!normalizedKey)return {kind:'filter'}
-  const ja=normalizeQuery(u.ja)
-  const kana=u.kana?normalizeQuery(u.kana):''
-  const vi=u.vi?normalizeQuery(u.vi):''
+  const {ja,kana,vi}=searchable(u)
   const direct=ja.includes(normalizedKey)||kana.includes(normalizedKey)||vi.includes(normalizedKey)
 
   if(ja===normalizedKey||kana===normalizedKey||vi===normalizedKey)return {kind:'direct',exact:true}
+  if(m&&catalogFor(m).location(u).tab==='grammar'&&pattern(normalizedKey).length>=2&&
+   ja.split('/').some(form=>pattern(form)===pattern(normalizedKey)))return {kind:'form',matchedText:u.ja}
   const hv=m&&(u.kind==='word'||u.kind==='lookup')&&/^[a-z ]+$/.test(normalizedKey)?soundKey(m,u):''
   if(hv===normalizedKey)return {kind:'hanViet',exact:true}
   const han=normalizeQuery(hanName(u.han))
@@ -173,7 +187,7 @@ export function shortLessonLabel(m:StudyModel,library?:Collection):string{
 export function searchLibrary(
   models:StudyModel[],
   library:Collection|undefined,
-  opts:{query:string,deckId?:string,kind?:string}
+  opts:{query:string,deckId?:string,kind?:string,tab?:string}
 ):LibrarySearchResult{
   const normalized=normalizeQuery(opts.query)
   const deckId=opts.deckId??''
@@ -189,12 +203,18 @@ export function searchLibrary(
     if(deckId&&m.deck.id!==deckId)continue
     const lessonLabel=shortLessonLabel(m,library)
     const sortedUnits=m.units.slice().sort((a,b)=>a.order-b.order)
+    const reasons=new Map<Unit,MatchReason>()
+    const catalog=catalogFor(m)
     for(const u of sortedUnits){
-      if(kind&&u.kind!==kind)continue
-      const key=`${m.deck.id}/${u.id}`
-      if(seen.has(key))continue
+      if(kind&&u.kind!==kind||opts.tab&&catalog.location(u).tab!==opts.tab)continue
       const reason=matchUnitWithReason(u,normalized,m)
-      if(!reason)continue
+      if(reason)reasons.set(u,reason)
+    }
+    for(const row of project(m,[...reasons.keys()])){
+      const u=kind||opts.tab&&catalog.location(row.main).tab!==opts.tab?row.unit:row.main
+      const key=m.deck.id+'/'+u.id
+      if(seen.has(key))continue
+      const reason=reasons.get(u)??reasons.get(row.unit)!
       seen.add(key)
       lessons.add(m.deck.id)
       hits.push({

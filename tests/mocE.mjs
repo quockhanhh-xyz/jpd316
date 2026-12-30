@@ -218,18 +218,18 @@ try{
     assert.doesNotMatch(await page.locator('.gloss').innerText(),/べいこく|nước Mỹ/)
     await page.goBack()
     await search.waitFor()
-    // 日: 52 results in 17 lessons, paginated 20 -> 40 -> 52 with zero loss/duplication
+    // 日: 48 results in 17 lessons, paginated 20 -> 40 -> 48 with zero loss/duplication
     await search.fill('日')
-    assert.match(await page.locator('.vPage [role=status]').innerText(),/52 mục trong 17 bài/)
+    assert.match(await page.locator('.vPage [role=status]').innerText(),/48 mục trong 17 bài/)
     assert.equal(await page.locator('.resultRow').count(),20)
     await page.getByRole('button',{name:/Xem thêm/}).click()
     assert.equal(await page.locator('.resultRow').count(),40)
     await page.getByRole('button',{name:/Xem thêm/}).click()
-    assert.equal(await page.locator('.resultRow').count(),52)
-    const keys52=await page.locator('.resultRow').evaluateAll(els=>els.map(e=>e.dataset.resultKey))
-    assert.equal(new Set(keys52).size,52,'All 52 keys must be unique')
+    assert.equal(await page.locator('.resultRow').count(),48)
+    const keys48=await page.locator('.resultRow').evaluateAll(els=>els.map(e=>e.dataset.resultKey))
+    assert.equal(new Set(keys48).size,48,'All 48 keys must be unique')
 
-    // Keyboard Enter -> Escape on last item (#52) preserves query, 52 loaded items, exact focus, <=8px drift
+    // Keyboard Enter -> Escape on last item (#48) preserves query, 48 loaded items, exact focus, <=8px drift
     const lastRow=page.locator('.resultRow').last().locator('a')
     const targetKey=await lastRow.locator("xpath=ancestor::*[@data-result-key][1]").getAttribute('data-result-key')
     await lastRow.scrollIntoViewIfNeeded()
@@ -241,7 +241,7 @@ try{
     await search.waitFor()
     await waitFonts(page)
     assert.equal(await search.inputValue(),'日')
-    assert.equal(await page.locator('.resultRow').count(),52,'Loaded batch count must be restored')
+    assert.equal(await page.locator('.resultRow').count(),48,'Loaded batch count must be restored')
     const afterEnter=await page.evaluate(k=>{
       const ae=document.activeElement
       const el=document.querySelector(`[data-result-key="${k}"]`)
@@ -278,10 +278,10 @@ try{
     await search.waitFor()
     await page.locator('select[aria-label="Loại kiến thức"]').selectOption('kanji')
     const kanjiCount=await page.locator('.resultRow').count()
-    assert.ok(kanjiCount>0&&kanjiCount<52)
+    assert.ok(kanjiCount>0&&kanjiCount<48)
 
     await ctx.close()
-    console.log('PASS Library, IME safe search, 日 52/17, 米国, navigation')
+    console.log('PASS Library, IME safe search, 日 48/17, 米国, navigation')
 
   }
 
