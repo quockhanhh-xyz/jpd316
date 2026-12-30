@@ -21,6 +21,9 @@ const go=(p,part)=>p.goto(root+'#/'+part)
 const list=p=>p.locator('.vItems [data-unit]')
 const input=p=>p.getByLabel('Tìm trong bài')
 const ids=p=>list(p).evaluateAll(els=>els.map(e=>e.dataset.unit))
+// The hash router can commit after the key/click handler returns. On narrow
+// screens the selected lane stays in the DOM but only the other button shows.
+const selectedLane=(p,name)=>p.locator('.vLanes [aria-pressed=true]').filter({hasText:name}).waitFor({state:'attached'})
 const idle=p=>p.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
 const shot=async(p,name)=>{
  await idle(p)
@@ -201,6 +204,7 @@ async function scenarios(){
  await p.setViewportSize({width:390,height:844})
  await shot(p,'sou-hint')
  await p.getByRole('button',{name:'Xem 1 mẫu trong Ngữ pháp'}).press('Enter')
+ await selectedLane(p,'Mẫu bổ sung')
  assert.equal(await q.inputValue(),'そうです')
  assert.deepEqual(await ids(p),['unit-wm-ce4ccfa0c6'])
  assert.ok(await B(p,'Học mới').isDisabled())
@@ -222,6 +226,7 @@ async function scenarios(){
  await p.locator('.vStudy[data-book=jp-l01]').waitFor()
  assert.equal(await q.inputValue(),'そうです')
  await p.getByRole('link',{name:'Ngữ pháp',exact:true}).first().click()
+ await selectedLane(p,'Mẫu chính')
  for(const term of ['から…にかけて','から...にかけて','から〜にかけて','から～にかけて','からにかけて','でしょう']){
   await q.fill(term)
   assert.deepEqual(await ids(p),[term==='でしょう'?'unit-grammar-6da371a05f':'unit-grammar-04d518052c'])
