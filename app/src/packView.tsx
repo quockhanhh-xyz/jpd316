@@ -1,7 +1,8 @@
 import { Gloss } from './gloss.tsx'
 import { Dialog } from './overlay.tsx'
 import { Row,SearchField,position,AddSet,StarButton,DirectEnroll,FlipStart,groups,categories } from './quick.tsx'
-import { category,member } from './studySets.ts'
+import {catalogFor,project,lanes,sourceName,type Tab} from './learningCatalog.ts'
+import { member } from './studySets.ts'
 import {LessonPicker} from './lessonPicker.tsx'
 import { BookOpen } from 'lucide-react'
 import { matchUnitWithReason } from './librarySearch.ts'
@@ -27,7 +28,7 @@ import { normalizeQuery } from './librarySearch.ts'
 import {
 computeScopeStats,filterStudyRows
 } from './studyDisplay.ts'
-import { groupOptions,primaryRef,sectionOptions,sourceOptions,type PracticeHandoff } from './sourceFilters.ts'
+import { sanitizeFilter,groupOptions,primaryRef,sectionOptions,sourceOptions,type PracticeHandoff } from './sourceFilters.ts'
 const initialFilters={query:'',status:'',source:'',section:'',group:'',grid:true}
 
 const kinds={word:'Từ vựng',kanji:'Kanji',grammar:'Ngữ pháp',lookup:'Tra cứu',read:'Chỉ đọc'}
@@ -133,7 +134,7 @@ function Study(){
   const {state}=useLocation()
   // The short lesson link opens the vocabulary list. Canonicalizing the
   // address must not remount that same list while a row has keyboard focus.
-  const part=useLocation().pathname.split('/')[6]??'word'
+  const [part='word',,item]=useLocation().pathname.split('/').slice(6)
   const stamp=state?.returnTo&&state.edition
   const [prior,set]=useState<StudyModel>()
   useEffect(()=>{
@@ -144,17 +145,22 @@ function Study(){
   },[stamp,current,deck])
   const m=stamp&&stamp!==current?.book.stamp?prior?.book.stamp===stamp?prior:undefined:current
   if(!m&&stamp)return <main className="page"><Link to={state.returnTo}>Quay lại lời giải</Link></main>
-  return m?<Reader key={m.deck.id+'/'+(state?.edition??'current')+'/'+part} m={m}/>:<main className="page"><Link to="/library">Chưa có bài này. Mở Thư viện</Link></main>
+  const catalog=m&&catalogFor(m),unit=catalog?.byId.get(item)
+  const tab=unit?catalog!.location(unit).tab:categories.find(k=>k===part)??'word'
+  const extra=unit?catalog!.location(unit).extra:state?.extra===true
+  return m?<Reader key={m.deck.id+'/'+(state?.edition??'current')+'/'+tab+Number(extra)} m={m} tab={tab} extra={extra}/>:<main className="page"><Link to="/library">Chưa có bài này. Mở Thư viện</Link></main>
 }
-function Reader({m}:{m:StudyModel}){
+function Reader({m,tab,extra}:{m:StudyModel,tab:Tab,extra:boolean}){
  const loc=useLocation(),nav=useNavigate(),{reading,mark}=useBooks(),{stars,errors,runs}=useDrills(),{data}=useReview()
  const {options:display}=useStudy()
  const b=m.book,pack=b.pack,state=loc.state,track=reading.find(t=>t.id===b.id)
- const [rawTab,anchor,id]=loc.pathname.split('/').slice(6)
- const x=m.units.find(u=>u.id===id)
- const tab=x?category(x):categories.find(k=>k===rawTab)??'word'
+ const [,anchor,id]=loc.pathname.split('/').slice(6)
+ const catalog=catalogFor(m),x=catalog.byId.get(id)
+ const current=x&&catalog.concept(x)
  const p=useMemo(()=>position(m,x,tab,anchor),[m,x,tab,anchor]),base=url(position(m,undefined,tab)),canonical=url(p)
- const memory='list:'+b.id+':'+b.hash+':'+tab
+ const namespace='list:'+b.id+':'+b.hash+':'
+ const memory=namespace+tab+(extra?':extra':'')
+ const units=catalog.units(tab,extra)
  const [filters,set]=useState(()=>{
   const saved=recall<typeof initialFilters>(memory)
   if(saved)return saved
@@ -187,11 +193,40 @@ function Reader({m}:{m:StudyModel}){
   return ()=>media.removeEventListener('change',sync)
  },[])
  const stats=useMemo(()=>progress(m.bank,runs,track),[m,runs,track])
- const units=useMemo(()=>m.units.filter(u=>category(u)===tab),[m,tab])
- const {query,status,grid,...sf}=filters
- const rows=filterStudyRows({units,model:m,query,status,sf,packSources:pack.sources,deckId:b.id,stars,errors,cards:data.cards,...stats})
- const rank=rows.findIndex(u=>u.id===x?.id)
+ const {query,status,grid}=filters
+ const sf=sanitizeFilter(filters,units,pack.sources)
+ const args={model:m,query,status,sf,packSources:pack.sources,deckId:b.id,stars,errors,cards:data.cards,...stats}
+ const matchedRows=filterStudyRows({...args,units})
+ const view=project(m,matchedRows,stars)
+ const rows=view.map(r=>r.unit)
+ const studyIds=view.flatMap(r=>r.eligible.map(x=>x.id))
+ const rank=view.findIndex(row=>row.key===current?.key)
+ const hints=rows.length||!query.trim()&&!status?[]:categories.flatMap(t=>[false,true].flatMap(second=>{
+  if(t===tab&&second===extra)return []
+  const other=catalog.units(t,second)
+  const hits=project(m,filterStudyRows({...args,units:other}))
+  if(!hits.length)return []
+  return [{t,second,count:hits.length}]
+ }))
+ function switchList(t:Tab,second:boolean){
+  const next=namespace+t+(second?':extra':'')
+  const dest=catalog.units(t,second)
+  const nextSource=sanitizeFilter(sf,dest,pack.sources)
+  const limits={...initialFilters,...nextSource,status:second&&!['Sao','Đã xem','Chỉ tra'].includes(status)?'':status}
+  try{sessionStorage.setItem('jpd316:'+next,JSON.stringify(limits))}catch{/* in-memory only */}
+  keep(next,{...limits,query})
+  keep(next+':scroll',0)
+  keep(next+':focused','')
+  nav(url(position(m,undefined,t)),{state:{extra:second,focusFilter:true}})
+ }
  const scopeStats=computeScopeStats(rows,m.bank)
+ const faces=new Set<string>()
+ const distinct=new Set<string>()
+ for(const row of view){
+  const face=row.unit.ja
+  if(faces.has(face))distinct.add(face)
+  faces.add(face)
+ }
  const change=(next:typeof filters)=>{
   try{sessionStorage.setItem('jpd316:'+memory,JSON.stringify({...next,query:''}))}catch{/* Search text stays only in memory. */}
   keep(memory,next);keep(memory+':scroll',0);set(next)
@@ -202,7 +237,7 @@ function Reader({m}:{m:StudyModel}){
   const limits=whole?initialFilters:sf
   const proof:StudyRange={
    context:identity(b.id,b.stamp,token,{kind:tab,...limits}),
-   range:whole||!(query||status||sf.source||sf.section||sf.group)?'all':rows.map(u=>u.id)
+   range:whole||!(extra||query||status||sf.source||sf.section||sf.group)?'primary':studyIds
   }
   keep('picker:'+token,proof)
   saveMarker(proof)
@@ -241,7 +276,7 @@ function Reader({m}:{m:StudyModel}){
  }
  function practice(){
   const key=crypto.randomUUID()
-  const payload:PracticeHandoff={deckId:b.id,stamp:b.stamp,tab,filter:sf,status,hasQuery:!!query,itemIds:rows.map(u=>u.id),label:pack.title.split(' · ')[0]+' · '+groups[tab],backPath:loc.pathname}
+  const payload:PracticeHandoff={deckId:b.id,stamp:b.stamp,tab,filter:sf,status,hasQuery:!!query,itemIds:studyIds,label:pack.title.split(' · ')[0]+' · '+groups[tab],backPath:loc.pathname}
   keep('handoff:'+key,payload)
   nav('/practice/'+b.id,{state:{handoff:key,from:p,backKey:loc.key,backPath:loc.pathname}})
  }
@@ -271,7 +306,7 @@ function Reader({m}:{m:StudyModel}){
    view.scrollTop=recall<number>(memory+':scroll')??0
   }
   if(x){
-   keep(memory+':focused',x.id)
+   keep(memory+':focused',active?.dataset.unit??x.id)
    if(!small&&view.clientHeight&&active){
     const v=view.getBoundingClientRect(),r=active.getBoundingClientRect()
     if(r.top<v.top||r.bottom>v.bottom)view.scrollTop+=r.top-v.top-v.height/3
@@ -317,7 +352,7 @@ function Reader({m}:{m:StudyModel}){
  const title=pack.title.split(' · ')
  const advanced=!!(sf.source||sf.section||sf.group||status)
  const matched=state?.matchedCompound??(x?matchUnitWithReason(x,normalizeQuery(query),m)?.compound?.text:undefined)
- const schedule=canEdit&&x&&<DirectEnroll key={'schedule-'+x.id} ids={[b.id+'/'+x.id]}/>
+ const schedule=canEdit&&x&&catalog.approved.has(x.id)&&<DirectEnroll key={'schedule-'+x.id} ids={[b.id+'/'+x.id]}/>
  const options=<button className={small&&x?'vIcon':'vBare'} aria-label="Tùy chọn" onClick={showTools} aria-haspopup="dialog" aria-expanded={tools}>{small&&x?<SlidersHorizontal/>:'Tùy chọn'}</button>
  const filterButton=<button className="vIcon" aria-label="Bộ lọc" title="Bộ lọc" aria-pressed={advanced} onClick={()=>open(filters)}><SlidersHorizontal/></button>
  const jump=path&&!state?.focusFilter&&!group&&!summary&&canEdit?<button className="vPrimary vJump" onClick={()=>valid?void go({...path,index:Math.max(path.index,0)}):showTools()}>
@@ -328,9 +363,9 @@ function Reader({m}:{m:StudyModel}){
  {!(small&&x)&&!summary&&<div className="vTools">
  <span aria-hidden={tools||undefined}>{filterButton}</span>
  {canEdit&&options}
- {canEdit&&(jump??(!group&&<button className="vPrimary vStartGroup" aria-hidden={tools||undefined} aria-haspopup="dialog" onClick={()=>openGroup()}>Học mới</button>))}
+ {canEdit&&(jump??(!group&&<button className="vPrimary vStartGroup" aria-hidden={tools||undefined} aria-haspopup="dialog" disabled={!studyIds.length} aria-describedby={studyIds.length?undefined:'tvEmpty'} onClick={()=>openGroup()}>Học mới</button>))}
  <FlipStart scope={b.id+':'+tab} rows={rows.map(x=>({m,x}))} label="Ôn thẻ"/></div>}</div>
- {canEdit&&<JourneyPanel key={picking?state?.pickerToken??'direct':'tools'} refilter={refilter} whole={()=>openGroup(true)} direct={picking?{token:state?.pickerToken,kind:tab,...sf,rows:rows.map(u=>u.id),filtered:!!(query||status),label:groups[tab]}:undefined} m={m} p={p} track={track} visible={tools} go={go} close={closeTools} summaryOpen={summary}>
+ {canEdit&&<JourneyPanel key={picking?state?.pickerToken??'direct':'tools'} refilter={refilter} whole={()=>openGroup(true)} direct={picking?{token:state?.pickerToken,kind:tab,...sf,rows:studyIds,filtered:!!(extra||query||status),label:groups[tab]}:undefined} m={m} p={p} track={track} visible={tools} go={go} close={closeTools} summaryOpen={summary}>
  <div className="vDisplay">{([['vi','Nghĩa Việt'],['ruby','Furigana'],['hanViet','Âm Hán Việt'],['hanVietInList','Hiện trong danh sách']] as const).map(([k,label])=>{
   return <div className="vSpace" key={k}>{label}<OptionSwitch name={k} label={label}/></div>
  })}</div>
@@ -348,6 +383,7 @@ function Reader({m}:{m:StudyModel}){
  </JourneyPanel>}
  {pick&&<div className="vTools vSelection"><AddSet members={selected} onAdded={()=>select(undefined)}/><button className="vBare" onClick={()=>select(undefined)}>Hủy chọn</button></div>}
  {draft&&<Dialog title="Bộ lọc" close={()=>open(undefined)}>
+ {catalog.missingWorkbook&&<small>Chưa có nội dung Workbook cho bài này.</small>}
  <label>Trạng thái<select value={draft.status} onChange={e=>open({...draft,status:e.target.value})}><option value="">Tất cả</option>{statusOptions.map(s=><option key={s} value={s}>{s==='Sao'?'Đã gắn sao':s}</option>)}</select></label>
  <label>Nguồn<select value={draft.source} onChange={e=>open({...draft,source:e.target.value,section:'',group:''})}><option value="">Mọi nguồn</option>{src.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
  {!!secs.length&&<label>Phần<select value={draft.section} onChange={e=>open({...draft,section:e.target.value,group:''})}><option value="">Mọi phần</option>{secs.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>}
@@ -356,29 +392,45 @@ function Reader({m}:{m:StudyModel}){
  <div className="vTools"><button className="vSoft" onClick={()=>open({...initialFilters,query})}>Xóa bộ lọc</button><button className="vPrimary" onClick={()=>{change(draft);open(undefined)}}>Áp dụng</button></div></Dialog>}
  {!summary&&<div className={'vSplit'+(x?' hasDetail':'')}>
  <section className="vIndex vPanel sourcePane">
- <SearchField label="Tìm trong bài" value={query} onChange={v=>change({...filters,query:v})} hint={tab==='kanji'?'Chữ, âm Hán Việt…':tab==='word'?'Từ, nghĩa, âm Hán Việt…':'Tìm trong bài…'} count={small&&!advanced?rows.length:undefined}/>
- {!advanced&&!query&&<small className="vCount">{rows.length} mục · {scopeStats.trainable} mục luyện được</small>}
- {(advanced||!!query)&&<div className="vSpace"><small role="status">{scopeStats.summary}</small><button className="vBare" onClick={()=>change(initialFilters)}>Xóa bộ lọc</button></div>}
- <div className={'vItems '+(grid&&tab==='kanji'?'vGrid letterGrid':'wordList')} ref={list}>
- {rows.map(u=><Row key={u.id} m={m} x={u} grid={grid&&tab==='kanji'} selected={x?.id===u.id}
+ <div className="vFinder"><div className="vLanes" role="group" aria-label={'Phần '+groups[tab]}>{lanes[tab].map((label,i)=>
+  <button key={label} type="button" aria-pressed={extra===!!i} onClick={()=>{if(extra!==!!i)switchList(tab,!!i)}}>{label}</button>)}</div>
+ <SearchField label="Tìm trong bài" value={query} onChange={v=>change({...filters,query:v})} hint={small?lanes[tab][Number(extra)]:tab==='kanji'?'Chữ, âm Hán Việt…':tab==='word'?'Từ, nghĩa, âm Hán Việt…':'Tìm trong bài…'} count={small&&!advanced?rows.length:undefined}/></div>
+ {!advanced&&!query&&<small className="vCount">{rows.length} {tab==='word'&&!extra?'từ chính':'mục'}{scopeStats.trainable>0&&scopeStats.trainable<rows.length&&' · '+scopeStats.trainable+' mục luyện được'}</small>}
+ {(advanced||!!query)&&<div className="vSpace"><small role="status">{extra&&query&&rows.length?lanes[tab][1]+' · '+rows.length+' mục':scopeStats.summary}</small><button className="vBare" onClick={()=>change(initialFilters)}>Xóa bộ lọc</button></div>}
+ <div className={'vItems '+(grid&&!extra&&tab==='kanji'?'vGrid letterGrid':'wordList')} ref={list}>
+ {rows.map(u=><Row key={u.id} m={m} x={u} grid={grid&&!extra&&tab==='kanji'} selected={rows[rank]===u}
+  caption={distinct.has(u.ja)?sourceName(u):undefined}
   check={pick?.includes(u.id)} toggle={pick?()=>select(pick.includes(u.id)?pick.filter(k=>k!==u.id):[...pick,u.id]):undefined}
   makeState={{row:true,replace:!!x,backKey:x?state?.backKey:loc.key,backPath:fromOutside??base,returnTo:state?.returnTo,edition:state?.edition,returnQuestion:state?.returnQuestion,anchor:primaryRef(u,sf,pack.sources)?.id}}
   compound={matchUnitWithReason(u,normalizeQuery(query),m)?.compound?.text}/>)}
- {!rows.length&&<p className="vEmpty">Không có mục phù hợp.</p>}
+ {!rows.length&&<div id="tvEmpty" className="vEmpty">
+ <p>{hints.length?'Có kết quả ở phần khác.':'Không có mục phù hợp.'}</p>
+ {hints.map(({t,second,count})=><button key={t+Number(second)} className="vSoft" onClick={()=>switchList(t,second)}>
+ Xem {count} {t==='grammar'?'mẫu':'mục'} trong {t==='grammar'?'Ngữ pháp':second?lanes[t][1]:groups[t]}</button>)}
+ </div>}
  </div>
- {!!scopeStats.trainable&&<button className="vBare vPractice" onClick={practice}>Luyện phần này · {scopeStats.trainable} mục · {scopeStats.questions} câu</button>}
+ {!!rows.length&&!studyIds.length&&<small id="tvEmpty">{scopeStats.locked?'Chưa có câu được duyệt.':rows.length===1?'Mục này chỉ để tra cứu.':'Các mục này chỉ để tra cứu.'}</small>}
+ {!!scopeStats.trainable&&<button className="vBare vPractice" onClick={practice}>Luyện phần này · {scopeStats.trainable} {tab==='word'&&scopeStats.trainable===1?'từ':'mục'} · {scopeStats.questions} câu</button>}
  </section>
  <section className="vDetail vPanel" tabIndex={-1} ref={detail} data-item={x?.id}>
  {x?<><div className="vSpace vDetailTop">
  <button className="vBare" onClick={close}><ChevronLeft/>{state?.returnTo?'Quay lại':fromOutside?'Trở về':'Danh sách'}</button>
- <div className="vTools">{schedule}{small&&canEdit&&options}{canEdit&&<AddSet key={x.id} compact members={[member(m,x)]}/>}<StarButton id={b.id+'/'+x.id} name={x.ja}/></div></div>
+ <div className="vTools">{schedule}{small&&canEdit&&options}{canEdit&&<AddSet key={x.id} compact members={[member(m,x)]}/>}<StarButton id={b.id+'/'+x.id} name={x.ja} model={m}/></div></div>
  <div className="vDetailBody" ref={body}>
  {small&&jump}
  <Gloss x={x} matchedCompound={matched} pack={pack} model={m}/>
+ {!x.targets.length&&<small>Mục này chỉ để tra cứu.</small>}
+ {current&&current.members.length>1&&<details key={x.id} className="vSources">
+ <summary>Đối chiếu {current.members.length} nguồn{current.members.some(v=>v!==x&&catalog.byId.get(v.id)?.note)?' · Có ghi chú':''}</summary>
+ {current.members.map(v=><div key={v.id}>
+ {v===x?<strong>{sourceName(v)}</strong>:<Link to={url(position(m,v))} state={{...state,journey:undefined,row:true,backKey:loc.key,backPath:loc.pathname}}>
+ {v===current.main&&v.kind==='word'?'Xem từ chính · ':''}{sourceName(v)} · <span lang="ja">{v.ja}</span></Link>}
+ {catalog.byId.get(v.id)?.note&&<p>{catalog.byId.get(v.id)?.note}</p>}</div>)}
+ </details>}
  {canEdit&&<div className="vStudyActions"><div className="vTools vSchedule">
- {x.targets.some(t=>t.checked)&&<Enroll items={[x.id]} anchor={p.anchor}/>}</div>
+ {catalog.approved.has(x.id)&&<Enroll items={[x.id]} anchor={p.anchor}/>}</div>
  <Personal key={x.id} id={x.id}/>
- {x.targets.some(t=>t.checked)&&<Link className="vBare" state={{from:p,single:true}} to={'/practice/'+b.id} aria-label="Luyện mục này"><span>Luyện<span className="vActionSuffix"> mục này</span></span></Link>}</div>}
+ {catalog.approved.has(x.id)&&<Link className="vBare" state={{from:p,single:true}} to={'/practice/'+b.id} aria-label="Luyện mục này"><span>Luyện<span className="vActionSuffix"> mục này</span></span></Link>}</div>}
  </div>
  <div className="vBottom" data-scope={group?'group':'list'}>
  {index>=0?<>

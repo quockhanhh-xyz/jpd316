@@ -81,7 +81,9 @@ async function contrastCases(w,h,name){
  await face(p).waitFor()
  assert.equal(await face(p).locator('strong').innerText(),'新た')
  const current=async()=> (await stores(p,['flips'])).flips[0]
- assert.equal((await current()).members.length,232)
+ const source=JSON.parse(readFileSync('course/books/01.json','utf8')).items
+ assert.equal(source.filter(x=>['lookup','word'].includes(x.kind)).length,232)
+ assert.deepEqual((await current()).members.map(v=>v.key),source.filter(x=>x.kind==='word').map(x=>'jp-l01/'+x.id))
  await shot(p,name+'-card')
  const extra=await B(p,'Lật thẻ').count(),cancel=await B(p,'Hủy phiên').count()
  await face(p).click()
@@ -403,7 +405,13 @@ async function blocked(){
  await p.goto(root+'#/choose-practice')
  await B(p,'Thẻ ghi nhớ').click()
  await face(p).waitFor()
- assert.equal((await stores(p,['flips'])).flips[0].members.length,290)
+ const source=JSON.parse(readFileSync('course/books/01.json','utf8')).items
+ assert.equal(source.length,290)
+ const attached=new Set(['unit-wm-021213add8','unit-wm-43ce3f7399','unit-wm-d63cc0df02','unit-wm-ed04fabe63',
+  'unit-wm-39df6aa16e','unit-wm-a53dce6631','unit-wm-9dfd761d46','unit-586ab31faf','unit-98938504b6','unit-wm-e5160ca9ec','unit-f3fea1fa3c'])
+ const cards=(await stores(p,['flips'])).flips[0].members
+ assert.equal(cards.length,279)
+ assert.deepEqual(cards.map(v=>v.key).sort(),source.filter(x=>!attached.has(x.id)).map(x=>'jp-l01/'+x.id).sort())
  await p.goto(root+'#/study/jp-l01')
  await p.locator('.vItems [data-unit]').first().click()
  await L(p,'Luyện mục này').click()
@@ -418,7 +426,7 @@ async function blocked(){
  assert.ok(await p.locator('[data-start-practice]').isDisabled())
  assert.equal((await stores(p,['runs'])).runs.length,0)
  await p.context().close()
- console.log('PASS 290 lesson cards, blocked storage, memory fallback and safe recovery')
+ console.log('PASS 290 source entries, 279 lesson cards, blocked storage, memory fallback and safe recovery')
 }
 
 async function journeyFlip(){
@@ -651,15 +659,15 @@ async function matrix(){
  const pos=await hit(p,next,'fixed point')
  for(let i=2;i<=11;i++){
   await p.touchscreen.tap(pos.x,pos.y)
-  await p.getByText(i+' / 232',{exact:true}).waitFor()
+  await p.getByText(i+' / 81',{exact:true}).waitFor()
   assert.deepEqual(await hit(p,next,'fixed '+i),pos)
   assert.equal((await read()).index,i-1)
  }
  await card.focus()
  await p.keyboard.press('ArrowLeft')
- await p.getByText('10 / 232',{exact:true}).waitFor()
+ await p.getByText('10 / 81',{exact:true}).waitFor()
  await p.keyboard.press('ArrowRight')
- await p.getByText('11 / 232',{exact:true}).waitFor()
+ await p.getByText('11 / 81',{exact:true}).waitFor()
  await p.emulateMedia({forcedColors:'active',reducedMotion:'reduce'})
  await menu.focus()
  await p.keyboard.press('Tab')

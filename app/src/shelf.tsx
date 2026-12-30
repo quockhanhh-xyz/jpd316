@@ -1,3 +1,4 @@
+import {catalogFor} from './learningCatalog.ts'
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
 import {useField} from './navigation.tsx'
 import {Link,useLocation,useNavigate} from 'react-router-dom'
@@ -329,6 +330,7 @@ export function BookList({home=false}:{home?:boolean}){
               <Link className="textlink" to={'/practice/'+p.deckId}>Luyện tập</Link>
             </div>
             {!home&&<Sources b={m.book} extra={<>
+              {catalogFor(m).missingWorkbook&&<p>Chưa có nội dung Workbook cho bài này.</p>}
               <p>{eligible.size>0?`Đã trả lời ${doneCount}/${eligible.size} mục có câu luyện`:'Bài chỉ tra cứu'} · {self.size} kỹ năng tự đánh giá · {lookupOnlyCount} mục chỉ tra hoặc đọc</p>
               <p>Chưa tự trả lời · {remaining.length} mục</p>
               <p>{dueCount} thẻ có thể ôn · {wrong.size} lỗi đang mở · {unknown.size} chưa nhớ{next?' · Hạn tiếp theo '+time(due(next)):''}</p>

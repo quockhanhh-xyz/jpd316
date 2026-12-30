@@ -53,12 +53,12 @@ export function JourneyPanel({
   function pickerRange(){
     if(!direct)return 'all'
     const original=resolveRange(identity(b.id,b.stamp,direct.token,direct),recall('picker:'+direct.token))
-    if(original==='all'&&(direct.filtered||hasSourceFilter(direct)))return
-    return original
+    if(typeof original==='string'&&(direct.filtered||hasSourceFilter(direct)))return
+    return original==='primary'&&direct.kind!==kind?undefined:original
   }
   const range=pickerRange()
   const lost=expired||range===undefined
-  const items=withinRange(range,direct?withinRange(direct.rows,choices):choices)
+  const items=withinRange(range==='primary'?direct?.rows:range,direct?withinRange(direct.rows,choices):choices)
   const ids=chosen??(mode===studyGroups[3]?[]:items.slice(0,size).map(x=>x.id))
   const active=path&&pack.activities.find(a=>a.id===path.activity)
 
@@ -72,7 +72,8 @@ export function JourneyPanel({
     return resolveRange(identity(b.id,b.stamp,path.token,path),recall('group:'+path.token))
   }
   const initialRows=done?groupRange():undefined
-  const more=path&&done&&!scopeMissing?withinRange(initialRows,candidates(m,stats,{...path,activity:''},studyGroups[0]))
+  const remaining=initialRows==='primary'?m.units.filter(x=>x.kind===path?.kind).map(x=>x.id):initialRows
+  const more=path&&done&&!scopeMissing?withinRange(remaining,candidates(m,stats,{...path,activity:''},studyGroups[0]))
     .filter(x=>!path.ids.includes(x.id)).slice(0,path.size??5).map(x=>x.id):[]
   useEffect(()=>{
     if(!path||path.stamp===b.stamp)return
@@ -103,7 +104,7 @@ export function JourneyPanel({
     // Cache entries can disappear while a dialog or summary is still open.
     const original=continuing?groupRange():pickerRange()
     const available=continuing?more:items.map(x=>x.id)
-    if(!original||!list.length||list.some(id=>!available.includes(id)||original!=='all'&&!original.includes(id))){
+    if(!original||!list.length||list.some(id=>!available.includes(id)||Array.isArray(original)&&!original.includes(id))){
       invalidate(true)
       return
     }
@@ -118,7 +119,7 @@ export function JourneyPanel({
     const manual=!continuing&&(chosen!==undefined||mode!==studyGroups[0])
     const proof:StudyRange={
       context:identity(b.id,b.stamp,next.token,next),
-      range:manual?[]:original==='all'?'all':(continuing?original:available).filter(id=>!list.includes(id))
+      range:manual?[]:typeof original==='string'?original:(continuing?original:available).filter(id=>!list.includes(id))
     }
     keep('group:'+next.token,proof)
     saveMarker(proof)
@@ -170,8 +171,8 @@ export function JourneyPanel({
       <p>Đã xem trong lượt {path.visited?.length??0} mục · Đã thử {summary.tried.size} câu · Chưa nhớ {summary.unknown.size} · Sai {summary.wrong.size+summary.fixed.size} · Đã sửa {summary.fixed.size}</p>
       {!path.token&&<p>Lượt cũ thiếu mã nhóm. Giữ nguyên lịch sử và chỉ tính riêng các lượt mới có mã.</p>}
       {scopeMissing?<p role="alert">Nguồn hoặc phần đã chọn không còn trong bản hiện tại. <button type="button" className="secondary" onClick={()=>reopenPicker(true)}>Chọn lại phạm vi</button></p>:
-        expired||initialRows===undefined?chooseAgain:more.length?<>{initialRows==='all'&&<p>Nhóm kế tiếp · {scopeTag||b.pack.title.split(' · ')[0]} · {more.map(id=>m.units.find(x=>x.id===id)?.ja).join(' · ')}</p>}<button type="button" className="primary" onClick={()=>start(more,{activity:path.activity,group:path.group??'',source:path.source??'',section:path.section,kind:path.kind??''},path.size??5,true)}>Học {more.length} mục tiếp theo</button></>:
-        <><p>Đã hết mục mới trong phạm vi này. Chọn phạm vi khác hoặc tự nhớ lại nhóm.</p>{initialRows!=='all'&&changeRange}</>}
+        expired||initialRows===undefined?chooseAgain:more.length?<>{typeof initialRows==='string'&&<p>Nhóm kế tiếp · {scopeTag||b.pack.title.split(' · ')[0]} · {more.map(id=>m.units.find(x=>x.id===id)?.ja).join(' · ')}</p>}<button type="button" className="primary" onClick={()=>start(more,{activity:path.activity,group:path.group??'',source:path.source??'',section:path.section,kind:path.kind??''},path.size??5,true)}>Học {more.length} mục tiếp theo</button></>:
+        <><p>Đã hết mục mới trong phạm vi này. Chọn phạm vi khác hoặc tự nhớ lại nhóm.</p>{typeof initialRows!=='string'&&changeRange}</>}
       <Enroll items={path.ids}/></div>}
   </section>
   return summaryOpen?<div className="vPanel vGroup vSummary">{panel}</div>:

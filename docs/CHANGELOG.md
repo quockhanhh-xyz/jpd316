@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành · Danh mục học 20 bài
+
+- Tách từ chính, mở rộng, mẫu bổ sung và mục đọc. Liên kết các nguồn cùng cách dùng trong từng bài. Giữ ID, ghi chú, bản sửa, sao, bộ học, lịch sử, FSRS và định dạng bản sao cũ.
+- Hỗ trợ bí danh mẫu, kana và âm Hán Việt. Thư viện đếm sau gộp và trước phân trang. Truy vấn 日 cho 48 dòng từ 52 mục gốc ở 17 bài.
+- Áp dụng bộ lọc trước khi chọn thẻ và câu luyện. Cho tiếp tục phiên cũ hoặc chủ động bắt đầu danh sách mới. Báo giới hạn Workbook từ Bài 13.
+- Thêm kiểm kê và kiểm thử danh mục trên bản Pages cục bộ. Không thay học liệu 12.0.
+
 ## Chưa phát hành · Phạm vi học và thiết lập từng bài
 
 - Giữ thứ tự danh sách khi học qua nhiều nhóm. Nếu thiếu thông tin sau tải lại hoặc khôi phục, giữ nhóm đã học và cho chọn **Lọc lại** hoặc **Học cả phần** trước khi học thêm.

@@ -1,3 +1,4 @@
+import {catalogFor,flashcards,groupEntries,sourceName} from './learningCatalog.ts'
 import { WritingModes } from './writingModes.tsx'
 import {formatUnitListReading} from './studyDisplay.ts'
 import { entryNotes,hanName } from './learningText.ts'
@@ -46,10 +47,20 @@ export function useCollections(){
   return [{id:'stars',name:'Đã gắn sao',members:saved},...sets,{id:'wrong',name:'Cần luyện lại',members:weak}]
  },[models,allRuns,sets,stars,index])
 }
-export function StarButton({id,name}:{id:string,name?:string}){
+export function StarButton({id,name,model}:{id:string,name?:string,model?:StudyModel}){
  const {star,stars}=useDrills()
- const on=stars.includes(id),label=(on?'Bỏ sao':'Gắn sao')+(name?' '+name:'')
- return <button type="button" className="vIcon vStar" aria-pressed={on} title={label} aria-label={label} onClick={()=>star(id)}><Star size={20} fill={on?'currentColor':'none'}/></button>
+ const [editing,edit]=useState(false)
+ const catalog=model&&catalogFor(model),unit=catalog?.byId.get(id.slice(id.indexOf('/')+1))
+ const concept=unit&&catalog?.concept(unit)
+ const saved=concept&&model?concept.members.filter(x=>stars.includes(member(model,x).key)):[]
+ const on=saved.length>0||stars.includes(id)
+ const label=(saved.length>1?'Quản lý sao':on?'Bỏ sao':'Gắn sao')+(name?' '+name:'')
+ const target=concept&&model?member(model,saved[0]??concept.main).key:id
+ return <><button type="button" className="vIcon vStar" aria-pressed={on} title={label} aria-label={label} onClick={()=>saved.length>1?edit(true):star(target)}><Star size={20} fill={on?'currentColor':'none'}/></button>
+ {editing&&model&&<Dialog title="Quản lý sao" close={()=>edit(false)}>
+ <p>Chọn nguồn cần bỏ sao.</p>
+ {saved.map(x=><button key={x.id} className="vBare" onClick={()=>{edit(false);star(member(model,x).key)}}>Bỏ sao · {sourceName(x)}</button>)}
+ </Dialog>}</>
 }
 export function Row({m,x,selected,grid,caption,compound,check,toggle,extra,makeState}:Entry&{selected?:boolean,grid?:boolean,caption?:string,compound?:string,check?:boolean,toggle?:()=>void,extra?:React.ReactNode,makeState?:Record<string,unknown>}){
  const {options:o}=useStudy(),loc=useLocation()
@@ -65,7 +76,7 @@ export function Row({m,x,selected,grid,caption,compound,check,toggle,extra,makeS
    <span><b lang="ja">{match?.text??x.ja}</b>{sound&&<small className="vHanList" lang="vi">{sound}</small>}{reading&&<small lang="ja">{reading}</small>}{label&&<small>{label}</small>}</span>
    {o.vi&&<span>{match?.meaning??(grid?han||x.vi:x.vi)}</span>}
   </Link>
-  <StarButton id={key} name={x.ja}/>{extra}
+  <StarButton id={key} name={x.ja} model={m}/>{extra}
  </div>
 }
 export function SearchField({value,onChange,label='Tìm kiếm',hint='交流する, において, Lưu…',count}:{value:string,onChange:(v:string)=>void,label?:string,hint?:string,count?:number}){
@@ -127,7 +138,8 @@ export function FlipStart({rows,scope,label='Ôn ngay'}:{rows:Entry[],scope:stri
  const {flips,saveSets}=useDrills(),nav=useNavigate()
  const old=flips.find(f=>f.scope===scope)
  const [prior,select]=useState<Flip>(),[restart,ask]=useState(false),[busy,wait]=useState(false),[error,tell]=useState('')
- const members=rows.filter(({x})=>x.ja.trim()&&x.vi.trim()).map(({x,m})=>member(m,x))
+ const members=flashcards(rows).map(({x,m})=>member(m,x))
+ const changed=prior&&(prior.members.length!==members.length||prior.members.some((v,i)=>v.key!==members[i]?.key||v.sense!==members[i].sense))
  async function start(){
   const f={id:crypto.randomUUID(),scope,rev:0,members,updated:Date.now(),index:0,reverse:false,back:false}
   try{wait(true);await saveSets({type:'flip',flip:f,replace:prior});nav('/flip/'+f.id)}
@@ -137,7 +149,8 @@ export function FlipStart({rows,scope,label='Ôn ngay'}:{rows:Entry[],scope:stri
  return <><button className={label==='Ôn thẻ'?'vSoft':'vPrimary'} aria-label={label} aria-description={members.length+' thẻ'} disabled={busy} onClick={()=>{ask(false);if(old)select(old);else void start()}}>{label==='Ôn ngay'?<Play/>:<Layers/>}{label}{label==='Ôn thẻ'&&<span className="vDeckSize">{members.length}</span>}</button>
  {prior&&<Dialog title={restart?'Bắt đầu lại?':'Bạn có một phiên đang dở'} close={()=>select(undefined)}>
  {restart?<><p>Phần chưa làm sẽ bị bỏ. Kết quả đã lưu vẫn được giữ.</p><button data-dialog-focus="" onClick={()=>select(undefined)}>Giữ lại</button><button className="vPrimary" disabled={busy} onClick={()=>void start()}>Bắt đầu lại</button></>:<div className="vTools">
- <Link className="vPrimary" to={'/flip/'+prior.id}>Tiếp tục</Link><button className="vSoft" onClick={()=>ask(true)}>Bắt đầu lại</button>
+ <p>Phiên cũ · Thẻ {prior.index+1}/{prior.members.length}. Danh sách này có {members.length} thẻ.</p>
+ <Link className="vPrimary" to={'/flip/'+prior.id}>{changed?'Tiếp tục phiên cũ':'Tiếp tục'}</Link><button className="vSoft" onClick={()=>ask(true)}>{changed?'Bắt đầu danh sách này':'Bắt đầu lại'}</button>
  <Cancel rows={[{kind:'flips',...prior}]} done={()=>select(undefined)}/></div>}
  </Dialog>}{error&&<p role="alert">{error}</p>}</>
 }
@@ -260,7 +273,7 @@ function Face({f}:{f:Flip}){
   if(rest[0]===members[i+1])rest.push(rest.shift()!)
   void change({members:[...members.slice(0,i+1),...rest]})
  }}><Shuffle/></button>
- {ready&&<StarButton id={m.key}/>}</div></div><progress value={i+1} max={members.length}/>
+ {ready&&<StarButton id={m.key} model={entry?.m}/>}</div></div><progress value={i+1} max={members.length}/>
  <div className="vFaceScroll" ref={scroll}>
  {ready&&x?<><button className={'vFace'+(back?' revealed':'')} aria-pressed={back}
  aria-description={(back?'Đang xem đáp án. ':'Đang xem câu hỏi. ')+'Nhấn Enter hoặc phím cách để lật.'}
@@ -299,7 +312,8 @@ export function SetsPage(){
  const [mode,chooseMode]=useState<keyof typeof modes>('guide')
  if(!g)return <main className="vPage"><Link to="/sets">Về Bộ học</Link></main>
  const rows=g.members.flatMap(v=>{const e=index.get(v.key);return e&&e.x.sense===v.sense?[e]:[]})
- const filtered=rows.filter(e=>(!deck||deck===e.m.deck.id)&&(!kind||category(e.x)===kind))
+ const filtered=rows.filter(e=>(!deck||deck===e.m.deck.id)&&(!kind||catalogFor(e.m).location(e.x).tab===kind))
+ const shown=groupEntries(filtered),cardCount=flashcards(filtered).length
  const ids=filtered.map(({x,m})=>member(m,x).key)
  const only=filtered.flatMap(({m,x})=>x.targets.map(t=>m.deck.id+'/'+t.id))
  const filter={...standard,only,mode,skill:mode==='write'?skill:'all',count:10,collection:id}
@@ -322,6 +336,7 @@ export function SetsPage(){
  <section className="vPanel vGroup"><div className="vSpace"><h2>{g.name}</h2>{custom&&<div className="vTools"><button className="vBare" onClick={()=>show({action:'rename',snapshot:custom})}>Đổi tên bộ</button><button className="vBare" onClick={()=>show({action:'delete',snapshot:custom})}>Xóa bộ</button></div>}</div>
  {error&&<p role="alert">{error} <Link to="/sessions">Xem phiên dở</Link></p>}
  {rows.length<g.members.length&&<p>{g.members.length-rows.length} mục đã thay đổi hoặc tạm thiếu.</p>}
+ {filtered.length!==cardCount&&<small>{filtered.length} mục gốc · {cardCount} thẻ</small>}
  {rows.length?<><div className="vTools vPad"><FlipStart rows={filtered} scope={id}/><DirectEnroll ids={ids} batch/>
  <details><summary>Bộ lọc</summary><select aria-label="Bài" value={deck} onChange={e=>select(e.target.value)}><option value="">Tất cả bài</option>{from.map(m=><option key={m.deck.id} value={m.deck.id}>{m.book.pack.title}</option>)}</select>
  <select aria-label="Nhóm" value={kind} onChange={e=>tab(e.target.value)}><option value="">Tất cả nhóm</option>{categories.map(k=><option key={k} value={k}>{groups[k]}</option>)}</select></details></div>
@@ -332,7 +347,7 @@ export function SetsPage(){
  {questions.length>=(mode==='match'?2:1)?<button className="vSoft" onClick={practice}>Bắt đầu {Math.min(mode==='match'?6:10,questions.length)} {mode==='match'?'cặp':'câu'}</button>:<p>Chưa đủ câu phù hợp. Hãy dùng Ôn ngay.</p>}</div></details>
  {id==='wrong'&&<Link className="vBare" to="/again">Xem lỗi theo bài</Link>}
  {!filtered.length&&<button className="vSoft" onClick={()=>{tab('');select('')}}>Xóa bộ lọc</button>}
- {filtered.map(({m,x})=>{const key=m.deck.id+'/'+x.id;return <Row key={key} m={m} x={x} caption={m.book.pack.title.split(' · ')[0]} extra={custom&&<button className="vIcon" aria-label={'Bỏ khỏi bộ '+x.ja} onClick={()=>update(custom,key)}><X/></button>}/>})}
+ {shown.map(({m,x,matched})=>{const key=m.deck.id+'/'+x.id;return <Row key={key} m={m} x={x} caption={m.book.pack.title.split(' · ')[0]} extra={custom&&(matched.length>1?<details><summary>{matched.length} nguồn</summary>{matched.map(v=><button key={v.id} className="vBare" onClick={()=>update(custom,member(m,v).key)}>Bỏ · {sourceName(v)}</button>)}</details>:<button className="vIcon" aria-label={'Bỏ khỏi bộ '+x.ja} onClick={()=>update(custom,key)}><X/></button>)}/>})}
  </>:<div className="vEmpty"><p>{id==='stars'?'Chọn ☆ cạnh từ muốn ôn.':id==='wrong'?'Bạn chưa có mục cần luyện lại.':'Chọn “Thêm vào bộ” khi xem mục học.'}</p>
  {id==='wrong'?<Link className="vSoft" to="/choose-practice">Luyện tập</Link>:<>
  {id==='stars'&&current&&<Link className="vSoft" to={last?url(resumePlace(last,current)):'/study/'+current.deck.id} state={{resume:true}}>Mở {current.book.pack.title.split(' · ')[0]}</Link>}

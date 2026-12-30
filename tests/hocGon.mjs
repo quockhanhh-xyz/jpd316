@@ -98,6 +98,7 @@ async function path(p,width){
  assert.deepEqual(await p.locator('.vTab').allTextContents(),groups)
  await snap(p,'scene')
  await p.locator('.vSearch input').fill('からっと')
+ await btn(p,'Mở rộng').click()
  const lookup='[data-unit=unit-3132a762ef]'
  await p.locator(lookup).click()
  await wait(p,'.vEntry h2')
@@ -254,6 +255,7 @@ try{
    assert.deepEqual(await list(fresh,'stars'),data.stores.stars)
   }finally{await fresh.context().close()}
   await go(p,'study/jp-l01')
+  await btn(p,'Mở rộng').click()
   await star(p,'からっと')
   const withStar=await copy(p)
   assert(withStar.stores.stars.some(x=>x.key==='jp-l01/unit-3132a762ef'))
@@ -649,6 +651,7 @@ try{
   await wait(p,'.vItems a')
   // Vocabulary appears immediately. Keep testing the existing arrival motion on grammar.
   for(const id of ['unit-3132a762ef','unit-trace-8659fa0774']){
+   await btn(p,id==='unit-3132a762ef'?'Mở rộng':'Từ chính').click()
    const row=p.locator('[data-unit="'+id+'"]')
    await row.focus()
    assert.ok(await row.evaluate(e=>e===document.activeElement))

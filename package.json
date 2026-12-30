@@ -26,6 +26,8 @@
     "test:privacy": "node tests/servers.mjs privacy",
     "build:demo": "npm run typecheck && vite build",
     "build": "npm run build:demo && node tools/pages.mjs",
+    "test:catalog": "node tests/learningCatalog.mjs",
+    "audit:catalog": "node tools/learningCatalog.mjs",
     "test:ux-learning": "node tests/uxLearning.mjs",
     "test:han": "node tests/hanViet.mjs",
     "test:han-ui": "node tests/hanStudy.mjs",

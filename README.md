@@ -28,7 +28,11 @@ Tại **Trang chủ**, chọn **Đổi bài** cạnh nút học. Gõ **8**, **08
 2. Muốn ôn riêng vài từ, chọn ☆ bên cạnh từng từ rồi vào **Bộ học → Đã gắn sao → Ôn ngay**. Chạm hoặc nhấp vào vùng chữ để lật. Khi thẻ đang có tiêu điểm, dùng Enter hoặc phím cách để lật và dùng ← hoặc → để chuyển thẻ. **Trộn thẻ còn lại** chỉ đổi thứ tự sau thẻ hiện tại.
 3. Chọn **Tạm dừng** để giữ vị trí. Để bỏ lượt tự lật, mở **⋯ → Hủy phiên** rồi xác nhận. **Giữ lại** đưa bạn về thẻ. Gắn sao và tự lật giữ nguyên lịch ôn. Chọn **Thêm vào lịch** khi muốn ôn theo ngày.
 
-**Ôn thẻ** dùng danh sách đang xem. Ví dụ, phần Từ vựng Bài 1 có 232 thẻ, còn **Luyện tập → Thẻ ghi nhớ** có 290 thẻ của cả bài. Trong danh sách từ vựng, 81 mục tạo được 152 câu luyện có chấm vì mỗi mục có thể kiểm tra nhiều kỹ năng.
+**Ôn thẻ** dùng danh sách đang xem. Trong bản thử danh mục 12.0/1, Bài 1 mở ở **Từ chính** với 81 từ và 152 câu luyện có chấm. **Mở rộng** có 134 dòng để tự tra. Phần **Ngữ pháp** tách **Mẫu chính** và **Mẫu bổ sung**, phần **Kanji** có **Đọc thêm**. Tìm “そうです” rồi chọn gợi ý đi tới Ngữ pháp. Mục chỉ tra có thể tự lật thẻ khi đủ hai mặt. Nút **Học mới** chỉ bật khi có mục đủ điều kiện.
+
+**Luyện tập → Thẻ ghi nhớ** của Bài 1 có 279 thẻ từ 290 mục gốc. Các cách dùng đã đối chiếu chung một dòng có thể mở riêng trong phần **Đối chiếu nguồn**. Ví dụ, Bài 5 có một dòng chính 津波 với ba câu. Lọc riêng nguồn Workbook chỉ thấy mục tra tương ứng. Nút sao phản ánh các nguồn liên quan và cho chọn nguồn cần bỏ nếu có nhiều sao cũ. Phiên đã lưu giữ nguyên thứ tự và vị trí. Số mục đã xem vẫn đếm từng ID gốc.
+
+Bộ 12.0 chỉ có nội dung Workbook đến Bài 12. Bài 13–20 vẫn có học liệu từ các nguồn khác. Xem **Dữ liệu trên máy** để đối chiếu từng bài.
 
 **Học mới** chỉ lấy mục trong danh sách bạn đã chọn. Sau khi học hết, bạn vẫn có thể **Tự nhớ nhóm này**. Từ khóa và danh sách đã lọc chỉ được giữ tạm trong tab. Nếu tải lại hoặc khôi phục bản sao mà ứng dụng không xác minh được danh sách, chọn **Lọc lại** để tìm đúng mục. Chọn **Học cả phần** nếu bạn muốn mở rộng sang toàn bộ phần kiến thức đang xem. Kiểm tra số mục rồi bấm bắt đầu.
 
@@ -135,3 +139,9 @@ Kiểm tra A–D bằng `npm test` và `npm run test:hoc-gon`. Các liên kết 
 Scale và privacy tự quản lý máy chủ loopback và đồng bộ cổng. Scale mặc định dùng course/books/01.json. Privacy tự tạo chuỗi tổng hợp khi chưa có tệp. test:rc chỉ dùng Pages localhost và từ chối JPD_SITE. Dùng `npm run preview` để xem riêng bản dựng. Bản dựng kiểm chỉ mục, mã, phiên bản, kích thước, băm byte và băm nội dung. Xem giấy phép ở licenses.txt trong bản dựng.
 
 [CI](.github/workflows/ci.yml) kiểm PR vào main và nhánh release/jpd316-rc-*. Hai job tách bản demo và Pages. [Workflow phát hành](.github/workflows/pages.yml) có quyền triển khai khi đẩy lên main hoặc chạy thủ công. Không dùng để thử. Bước triển khai chỉ chạy sau khi bản dựng và cả hai nhóm kiểm thử trên cùng commit đều đạt. Sau khi triển khai, kiểm lại SHA, liên kết sâu, bộ đệm và hồ sơ nâng cấp. Tránh quay lui về bản có ảnh quét. Trước khi phát hành, kiểm thêm thiết bị thật, bàn phím tiếng Nhật và trình đọc màn hình. Xem [nhật ký](docs/CHANGELOG.md).
+
+## Kiểm tra danh mục học
+
+Dùng Node 24 và `npm ci --no-audit --no-fund`. Chạy `npm test`, `npm run build` rồi `npm run test:catalog` trên Chrome. Lệnh `node tools/learningCatalog.mjs` xuất JSON kiểm kê ra stdout. Lưu bên ngoài kho nếu cần đối chiếu. Các nhóm được duyệt theo ID và băm của từng gói trong `app/src/learningRules.ts`. Gói khác băm và nội dung đã sửa riêng không được tự ghép theo mặt chữ.
+
+Để thử nâng cấp, đặt `JPD_TV_BEFORE` trỏ đến thư mục dist của bản trước và `JPD_TV_OUTPUT` trỏ ra ngoài kho. Chạy lại `npm run test:catalog`. Bộ thử dùng một hồ sơ tạm trên localhost, xuất rồi nhập bản sao vào hồ sơ trống và đối chiếu băm trước khi chấm thử. Dùng `JPD_BROWSER=msedge` để kiểm thêm Edge. Bản dựng demo cần thư mục riêng khi chạy song song với Pages.
