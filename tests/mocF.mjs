@@ -181,6 +181,11 @@ try{
   await waitFonts(p)
  }
  const filter=page=>page.getByRole('button',{name:'Bộ lọc',exact:true})
+ const showReadings=async page=>{
+  // The previous lane still has a search field until the router commits.
+  await page.getByRole('button',{name:'Đọc thêm',exact:true}).click()
+  await page.locator('.vLanes [aria-pressed=true]',{hasText:'Đọc thêm'}).waitFor({state:'attached'})
+ }
  const search=p=>p.getByLabel('Tìm trong bài')
  const chapter=p=>p.locator('.lessonName')
  const open=async(p,text)=>{
@@ -307,7 +312,7 @@ try{
   await page.getByText('Áp dụng',{exact:true}).click()
   assert.match(await first.innerText(),/チョ/)
   assert.doesNotMatch(await first.innerText(),/ちょきん/)
-  await page.getByRole('button',{name:'Đọc thêm',exact:true}).click()
+  await showReadings(page)
   await open(page,'叶える')
   assert.match(await first.innerText(),/かなえる/)
   assert.match(await first.innerText(),/Chỉ đọc/)
@@ -322,7 +327,7 @@ try{
   assert.equal(await page.locator('.gloss h2').textContent(),'米')
   assert.equal(await page.locator('.gloss h3').textContent(),'gạo, Mỹ')
   assert.match(await page.locator('[data-matched-compound=true]').textContent(),/米国/)
-  await page.getByRole('button',{name:'Đọc thêm',exact:true}).click()
+  await showReadings(page)
   await open(page,'惣菜')
   assert.match(await page.locator('.gloss').innerText(),/そうざい/)
   await study(page,'12','Kanji')

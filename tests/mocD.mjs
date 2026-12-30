@@ -279,7 +279,9 @@ try{
     assert.deepEqual(await keys(),wb.filter(x=>x.kind==='word').map(x=>x.id).sort())
     await checkViewports(page,'D3-wb1','.vPractice')
     for(const status of ['Chỉ tra','']){
-      await page.getByRole('button',{name:status?'Mở rộng':'Từ chính',exact:true}).click()
+      const lane=status?'Mở rộng':'Từ chính'
+      await page.getByRole('button',{name:lane,exact:true}).click()
+      await page.locator('.vLanes [aria-pressed=true]',{hasText:lane}).waitFor({state:'attached'})
       await filter.click()
       await dialog.getByLabel('Nguồn').selectOption('w')
       await dialog.getByLabel('Nhóm').selectOption('1')
